@@ -41,11 +41,16 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
   chat supports user-created threads. Memory never splits per chat thread.
 - Design memory retrieval around scope, reading progress, relevance and feedback.
   Memory writes and consolidation must account for promotion, conflicts, deduplication,
-  entity identity and forgetting. Context exports use structured, versioned bundles.
+  entity identity and forgetting.
 - Plugins are measured by what a Minecraft mod can do, and their building blocks come from taking
   our own pages apart, never from listing what a plugin might want. Do not add a function or a
   contribution point to the plugin contract unless one of our own features is written on it in the
   same change ([Where Blocks Come From](docs/plugins/plugin-system.md#where-blocks-come-from)).
+- The agent acts on the app through its data and state, never by imitating the interface: no tool
+  opens a page to press a button, moves focus or folds a panel. A tool must be general, answer
+  something a reader would ask for, and not be composable from the tools that exist.
+- All of the reader's data leaves the app through one export (`crates/store/src/data_export.rs`).
+  A new table is listed there as exported, or left out with its reason.
 - `foliate-js` is the single reader engine. Its TypeScript source lives in
   `apps/web/foliate-js/src`; `build:foliate` compiles it into git-ignored static runtime
   modules under `apps/web/public/foliate-js`. Edit the source, never the emitted `.js`.
@@ -213,8 +218,8 @@ historical material, not current status or an automatic work queue.
 
 | Task | Reference |
 | --- | --- |
-| Agent, memory and context design | [Agent architecture](docs/architecture/agent-architecture.md), [identity and profile](docs/architecture/identity-and-profile.md), [context bundles](docs/architecture/context-bundles.md) |
-| Storage or restore | [Data model](docs/architecture/data-model.md), [full backup](docs/features/full-backup.md) |
+| Agent, memory and context design | [Agent architecture](docs/architecture/agent-architecture.md), [identity and profile](docs/architecture/identity-and-profile.md) |
+| Storage or restore | [Data model](docs/architecture/data-model.md), [full backup](docs/features/full-backup.md), [data export](docs/features/data-export.md) |
 | Sync behavior | [Sync engine](docs/architecture/sync-engine.md) |
 | Plugin boundaries | [Plugin system](docs/plugins/plugin-system.md) |
 | Agent behavior evals | `.agents/skills/evals/SKILL.md` |

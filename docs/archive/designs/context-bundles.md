@@ -1,5 +1,10 @@
 # Versioned Context Bundles
 
+> **Retired 2027-01-01.** Nothing in the app used them and no reader asked for one.
+> What is left of the idea is one general ability: [export all data](../../features/data-export.md).
+> The tables went with schema v89 (`retired_tables.rs`); a `context.bundlePublished` event
+> still in a log changes nothing.
+
 ## Product Contract
 
 A context bundle is a structured, reproducible reading-context artifact, not a
@@ -149,7 +154,7 @@ privacy toggles do not apply to their items.
 There is no settings page for bundles. A reader asks ReadAware for one in
 conversation, and the Agent captures it, exports it and saves the file through
 the native save dialog; the `ra` CLI reads book text, notes, the profile,
-memories and conversations directly, without bundles ([cli.md](cli.md)).
+memories and conversations directly, without bundles ([cli.md](../../architecture/cli.md)).
 
 `export` captures the durable source clock before the archive read, performs
 the same fence check, then hands the sealed transport a lease whose revocation

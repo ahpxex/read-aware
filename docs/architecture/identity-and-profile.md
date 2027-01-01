@@ -193,8 +193,7 @@ conflicts and no-ops do not emit fake success events.
 
 Native snapshot/conditional commit, the v34 local checkpoint, typed host service,
 bounded automatic inference/idle production and evidence-validated prompt
-consumption are implemented. Public inspection now uses `inspect_user_profile`
-and memory 2.3 `queries.profileContext` / `events.observe(kind=profileContext)`.
+consumption are implemented. Public inspection uses memory 2.3 `queries.profileContext` / `events.observe(kind=profileContext)`.
 The producer ports remain internal. Schemas 39–40 add durable intermediate pages
 and a compact resume frontier for oversized memory evidence. Oversized registries
 now use a revision-pinned partition scan and exact selected-member hydration.
@@ -379,10 +378,10 @@ or superseded evidence invalidates the derived layer before regeneration.
 
 The shared host service reuses the `profile_context` read transaction; it does
 not expose the internal producer snapshot, raw traits, source text or registry.
-Agent `inspect_user_profile` is available in both scopes, including when
+The Agent reads the profile with `get_user_profile`, in both scopes, including when
 automatic memory building is disabled. The plugin method and observation reuse
 `memory:read` (implied by write), not a new authority or an inference grant.
-Curated `get_user_profile` / `queries.profile` and editing remain unchanged.
+Curated `queries.profile` and editing remain unchanged.
 
 Inspection has three page kinds: `summary` (default 4000, max 16000 UTF-16 units,
 never splitting a surrogate pair), `sources` (saved memory IDs/revisions and

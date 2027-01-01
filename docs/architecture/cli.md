@@ -161,6 +161,8 @@ ra [--data-dir <path> | --dev] [--json] [-v] <command>
   books export <id>... | --all [--to <dir>]
                         把原书文件按“书名 - 作者.扩展名”复制到文件夹（默认当前目录），
                         同名时加 (2)、(3)…，从不覆盖已有文件
+  export [FILE] [--records-only]
+                        全部数据写成一个 ZIP（见 features/data-export.md），从不覆盖已有文件
   books toc <id>        目录：章节编号、标题、字数，读者读到哪一章
   books read <id> <章> [--offset <n>] [--limit <n>] [--so-far]
                         一章正文，分段读出，并给出下一段从哪里开始

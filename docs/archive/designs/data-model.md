@@ -351,7 +351,7 @@ validates returned shapes/scope and withholds late cancelled results. These toke
 do not authorize historical disclosure; public actor policy is still required.
 Authorized queries, resource export and user-facing consumers are not wired yet;
 MEM13 remains partial. See
-[context-bundles](../../architecture/context-bundles.md) for the contract and closing conditions.
+[context-bundles](context-bundles.md) for the contract and closing conditions.
 
 ### 5.4 Blob registry
 

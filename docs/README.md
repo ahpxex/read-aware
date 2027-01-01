@@ -18,7 +18,6 @@
 - [本地数据](./architecture/data-model.md)：事件、投影、本机状态、文件和数据库事实源。
 - [同步引擎](./architecture/sync-engine.md)：加密传输、合并、文件、检查点和新设备引导。
 - [画像与实体身份](./architecture/identity-and-profile.md)：画像投影、人物别名与合并、自动整理。
-- [上下文包](./architecture/context-bundles.md)：有来源版本和授权边界的阅读上下文归档。
 - [命令行 ReadAware](./architecture/cli.md) / [网页版](./architecture/cli.html)：无 Agent 的 `ra`，独立直连同一书库，与 app 共用存储与导入实现；其他 AI 应用通过它和 [ReadAware Skill](../skills/readaware/SKILL.md) 读取阅读数据。
 
 ## 功能契约
@@ -30,6 +29,7 @@
 - [导出笔记](./features/annotation-export.md)：划线、笔记和提问写成 Markdown 文件的范围、排列与写法。
 - [书籍文件的存放位置](./features/book-storage.md)：把书籍原文件放到别的文件夹或磁盘。
 - [完整备份](./features/full-backup.md)：数据覆盖、选择、合并及失败恢复。
+- [导出全部数据](./features/data-export.md)：应用里的全部数据写成一个 ZIP，给其他程序用。
 - [桌面系统集成](./features/desktop-integration.md)：开机启动、文件关联和系统文件接收。
 - [App Store 版](./features/app-store.md)：iPhone 和 iPad 上的套餐购买、登录、AI 授权，以及上线前的配置。
 - [提醒、闹钟与系统通知](./features/reminders.md)：谁能设置提醒、同步后各设备如何响铃、移动端系统闹钟与桌面后台常驻。

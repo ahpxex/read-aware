@@ -21,8 +21,8 @@
 | 插件 | Reminders 1.1（`reminders:read` / `reminders:write`） | 只改自己创建的，最多 16 个；书籍授权下只能读写该书的提醒 |
 | 插件 | Notifications 1.0（`service:notifications`） | 立即发一条本机通知；标题由宿主加插件名前缀，限速 6 次/分钟、60 次/小时 |
 
-插件契约细节见[插件系统](../plugins/plugin-system.md)的“Reminders 1.1, Reminder Delivery 1.0 and
-Notifications 1.0”一节。
+插件契约细节见[插件类型](../../packages/plugin-types/src/index.ts)里 `PluginRemindersDomain`、
+`reminderDelivery` 和 `notifications` 的注释。
 
 ## 提醒插件
 

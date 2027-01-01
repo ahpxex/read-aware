@@ -4,7 +4,7 @@
  * reader toolbar, selection menu, the message fields of the Agent page and a
  * book's chat, and the reader's header and footer strips), and where plugins'
  * blocks stand on the app's pages.
- * (docs/plugins/plugin-system.md §7).
+ * (docs/plugins/plugin-system.md, "In The App's Own Places").
  */
 import { Trans } from "react-i18next";
 import { useAtomValue } from "jotai";

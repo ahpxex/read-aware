@@ -9,8 +9,8 @@
 | --- | --- |
 | AI 阅读助手怎么工作 | [Agent 架构](./architecture/agent-architecture.md) |
 | 数据怎么保存、重建和同步 | [本地数据](./architecture/data-model.md) · [同步引擎](./architecture/sync-engine.md) |
-| 插件能做什么、如何接入 | [插件简明说明](./plugins/plugin-system.html) · [完整契约](./plugins/plugin-system.md) |
-| 宿主、Agent、插件各有哪些能力 | [能力目录](../packages/core/src/capabilities.ts)（唯一来源），插件接口见 [完整契约](./plugins/plugin-system.md) |
+| 插件能做什么、如何接入 | [插件简明说明](./plugins/plugin-system.html) · [插件指南](./plugins/plugin-system.md) |
+| 宿主、Agent、插件各有哪些能力 | [能力目录](../packages/core/src/capabilities.ts)（唯一来源），插件接口见 [公开契约](../packages/plugin-types/src/index.ts) |
 
 ## 架构与数据
 
@@ -36,7 +36,7 @@
 
 ## 插件
 
-- [插件系统](./plugins/plugin-system.md) / [网页简版](./plugins/plugin-system.html)：完整接口参考与简明模型。
+- [插件系统](./plugins/plugin-system.md) / [网页简版](./plugins/plugin-system.html)：插件是什么、能做什么、被什么约束；每个函数的细节在公开契约的注释里。
 - [延迟任务](./plugins/plugin-deferred-tasks.md)：周期及一次性任务的排队、取消和中断语义。
 - [资源限制](./plugins/resource-limits.md)：Worker 通信、存活资源、网络流量和安全重试。
 

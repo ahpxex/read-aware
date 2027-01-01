@@ -63,7 +63,7 @@ export function useShelfHeaderEntries({
   const layout = useMenuLayouts().shelfHeader;
   const describeDestination = useDestination();
   const headerActions = useAtomValue(headerActionsAtom);
-  // Plugin buttons live on the shelf only (docs/plugins/plugin-system.md §5);
+  // Plugin buttons live on the shelf only;
   // plugin PAGES are destinations and stay reachable from every surface.
   const onShelf = activeTopNav === "shelf";
 

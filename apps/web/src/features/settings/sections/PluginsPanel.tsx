@@ -1,7 +1,7 @@
 /**
  * Settings → Plugins: how many are at work, with the way to install one from a
  * file; then Installed / Marketplace tabs, one search field over both.
- * Arrangement is on the Customize page (docs/plugins/plugin-system.md §7).
+ * Arrangement is on the Customize page.
  *
  * An installed plugin is one row: its name and what it does, with the on/off
  * toggle beside it. The row opens the plugin's page, which holds everything

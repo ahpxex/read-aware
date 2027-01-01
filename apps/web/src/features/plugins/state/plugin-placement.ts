@@ -1,4 +1,4 @@
-/** Where the reader pinned plugins' buttons (docs/plugins/plugin-system.md §7). Theirs, not the plugins'. */
+/** Where the reader pinned plugins' buttons. Theirs, not the plugins'. */
 import { atom } from "jotai";
 import { localKV } from "@/platform/local-store";
 import type { ContributionKey } from "../lib/plugin-types";

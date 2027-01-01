@@ -1,4 +1,4 @@
-/** The reader's say before a plugin is installed (docs/plugins/plugin-system.md §2/§4). */
+/** The reader's say before a plugin is installed (docs/plugins/plugin-system.md, "Consent"). */
 import { atom, getDefaultStore } from "jotai";
 import type { PluginBookAccess, PluginManifest } from "../lib/plugin-types";
 import { installedPluginsAtom } from "./installed-plugins";

@@ -6,7 +6,7 @@
  * on these shapes), and the marketplace repo's TypeScript template ships a
  * declaration copy of it so plugins get full typing with zero dependencies.
  *
- * ## Construction rules (docs/plugins/plugin-system.md §4–§6)
+ * ## Construction rules
  *
  * The contract is DERIVED from the app's domain model, not authored beside it:
  *
@@ -196,7 +196,7 @@ export type {
 // ─── Permissions ─────────────────────────────────────────────────────────────
 
 /**
- * Permission domains a manifest may declare (docs/plugins/plugin-system.md §4).
+ * Permission domains a manifest may declare (docs/plugins/plugin-system.md, "Permissions").
  *
  * - `<domain>:read` / `<domain>:write` — data access per domain; write
  *   implies the domain's read surface. Library ownership and reading-state
@@ -3653,7 +3653,7 @@ export type PluginHostServices = {
      * returned. Other methods and all body reads are never replayed. The original
      * deadline includes backoff; Retry-After above 30s returns the HTTP response.
      * Attempts/uploads/read chunks share per-owner and host cumulative quotas;
-     * reactivation does not reset owner debt. policy() reports exact limits.
+     * reactivation does not reset owner debt (docs/plugins/resource-limits.md).
      * Transport failures carry plugin/network-failed; explicit deadlines carry
      * plugin/network-timeout, aborts plugin/cancelled. Existing structured codes
      * survive unchanged. Unclassified native errors are not guessed from prose.

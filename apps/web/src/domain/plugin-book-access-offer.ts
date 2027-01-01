@@ -1,5 +1,5 @@
 /**
- * Whether a plugin's book grant (docs/plugins/plugin-system.md, "Book Object
+ * Whether a plugin's book grant (docs/plugins/plugin-system.md, "Book
  * Access") is a choice worth offering the user.
  *
  * The host enforces the grant on every activation, but it only narrows what a

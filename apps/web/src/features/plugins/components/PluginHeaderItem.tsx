@@ -1,7 +1,7 @@
 /**
  * A plugin's button in a header bar (shelf or reader). Which bar holds it, and
  * what goes into the overflow menu, is the reader's choice
- * (docs/plugins/plugin-system.md §7) and the menu configuration's work.
+ * and the menu configuration's work.
  */
 import { useState } from "react";
 import { IconButton, Popover, Tooltip, iconButtonClassName } from "@read-aware/ui";

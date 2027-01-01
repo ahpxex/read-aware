@@ -2,701 +2,156 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="ReadAware 插件系统：Domains、Contributions、Services 与安全更新。"
-    />
-    <title>ReadAware Plugins - Agent Reference</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1" integrity="sha384-OT3qnPBOZ0Z1BVC2R6WSI4cjBlIoSMeeZAUY8gZqaP1TgAJHbuo2gIM6KzQ8/viI" crossorigin="anonymous"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.561.0/dist/umd/lucide.min.js" integrity="sha384-YS1lRbKthC7/Oeyl8nPDTO0vZvejeFLnQJuye5QwYDdJD/2toIxMci9LbHst3SGQ" crossorigin="anonymous"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/mermaid@11.16.0/dist/mermaid.min.js" integrity="sha384-T/0lMUdJpd2S1ZHtRiofG3htU3xPCrFVeAQ1UUE2TJwlEJSV5NUwn30kP28n238E" crossorigin="anonymous"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="ReadAware 的插件是什么、能做什么、由谁决定、被什么约束。" />
+    <title>ReadAware 插件</title>
     <style>
       :root {
-        color-scheme: light;
-        --canvas: #f3f5f2;
-        --surface: #ffffff;
-        --ink: #18201c;
-        --muted: #59645f;
-        --line: #cbd1cd;
-        --teal: #0b6964;
-        --teal-soft: #dcecea;
-        --rust: #9b432a;
-        --rust-soft: #f3e4dd;
-        --gold: #8a6509;
-        --gold-soft: #f4ebce;
-        --code: #e9eeea;
+        color-scheme: light dark;
+        --paper: #fafaf9;
+        --ink: #1c1917;
+        --muted: #57534e;
+        --line: #d6d3d1;
+        --plate: #f1f0ee;
       }
-
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #1c1b1a;
+          --ink: #e7e5e4;
+          --muted: #a8a29e;
+          --line: #44403c;
+          --plate: #282624;
+        }
+      }
       * { box-sizing: border-box; }
-      html { scroll-behavior: smooth; }
       body {
         margin: 0;
-        background: var(--canvas);
+        background: var(--paper);
         color: var(--ink);
-        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        font-size: 16px;
-        line-height: 1.65;
-        letter-spacing: 0;
+        font: 16px/1.75 -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
       }
-      a { color: var(--teal); text-underline-offset: 3px; }
-      code {
-        padding: 0.1rem 0.32rem;
-        border-radius: 3px;
-        background: var(--code);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.88em;
-      }
-      .wrap { width: min(calc(100% - 40px), 1040px); margin: 0 auto; }
-      nav { border-bottom: 1px solid var(--line); background: var(--surface); }
-      .nav-inner {
-        min-height: 56px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 20px;
-      }
-      .brand { font-family: Georgia, serif; font-size: 19px; font-weight: 700; }
-      .nav-inner a { font-size: 14px; font-weight: 650; }
-      header {
-        padding: 64px 0 48px;
-        border-bottom: 1px solid var(--line);
-        background: var(--surface);
-      }
-      .eyebrow {
-        margin: 0 0 12px;
-        color: var(--rust);
-        font-size: 12px;
-        font-weight: 750;
-        text-transform: uppercase;
-      }
-      h1, h2, h3 { margin-top: 0; letter-spacing: 0; }
-      h1 {
-        max-width: 760px;
-        margin-bottom: 18px;
-        font-family: Georgia, serif;
-        font-size: 52px;
-        line-height: 1.05;
-      }
-      h2 { margin-bottom: 18px; font-family: Georgia, serif; font-size: 29px; line-height: 1.2; }
-      h3 { margin-bottom: 8px; font-size: 17px; }
-      .lede { max-width: 740px; margin: 0; color: var(--muted); font-size: 20px; }
-      .status {
-        margin-top: 28px;
-        padding: 14px 18px;
-        border-left: 4px solid var(--teal);
-        background: var(--teal-soft);
-        color: #164b48;
-      }
-      section { padding: 48px 0; border-bottom: 1px solid var(--line); }
-      .intro { max-width: 760px; margin: -6px 0 26px; color: var(--muted); }
-      .families { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-      .family {
-        padding: 22px;
-        border: 1px solid var(--line);
-        border-top: 5px solid var(--teal);
-        border-radius: 7px;
-        background: var(--surface);
-      }
-      .family:nth-child(2) { border-top-color: var(--rust); }
-      .family:nth-child(3) { border-top-color: var(--gold); }
-      .family p { margin: 0; color: var(--muted); }
-      .table-shell { overflow-x: auto; border: 1px solid var(--line); background: var(--surface); }
-      table { width: 100%; min-width: 680px; border-collapse: collapse; }
-      th, td { padding: 13px 16px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-      th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
-      tr:last-child td { border-bottom: 0; }
-      .callout {
-        margin-top: 22px;
-        padding: 18px 20px;
-        border: 1px solid #d9c17f;
-        background: var(--gold-soft);
-        color: #55440f;
-      }
-      .split { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
-      ul, ol { margin: 0; padding-left: 21px; }
-      li { margin: 7px 0; }
-      .compact { color: var(--muted); }
-      .flow { counter-reset: step; display: grid; gap: 0; }
-      .step {
-        display: grid;
-        grid-template-columns: 38px 1fr;
-        gap: 14px;
-        padding: 15px 0;
-        border-bottom: 1px solid var(--line);
-      }
-      .step:last-child { border-bottom: 0; }
-      .step::before {
-        counter-increment: step;
-        content: counter(step);
-        width: 30px;
-        height: 30px;
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        background: var(--rust-soft);
-        color: var(--rust);
-        font-weight: 750;
-      }
-      .step strong { display: block; }
-      .step span { color: var(--muted); }
-      footer { padding: 34px 0 52px; color: var(--muted); font-size: 14px; }
-      .search-row { display: flex; gap: 10px; align-items: center; margin-top: 20px; }
-      .search-row label { flex: 1; min-width: 0; }
-      .search-row input { display: block; width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
-      .search-row button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); cursor: pointer; }
-      .search-row svg { width: 18px; height: 18px; }
-      [hidden] { display: none !important; }
-      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-
-      @media (max-width: 760px) {
-        .wrap { width: min(calc(100% - 28px), 1040px); }
-        header { padding: 48px 0 38px; }
-        h1 { font-size: 40px; }
-        .lede { font-size: 18px; }
-        .families, .split { grid-template-columns: 1fr; }
-        section { padding: 40px 0; }
+      main { max-width: 760px; margin: 0 auto; padding: 72px 24px 96px; }
+      h1, h2 { font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif; font-weight: 600; line-height: 1.3; }
+      h1 { margin: 0 0 16px; font-size: 36px; }
+      h2 { margin: 64px 0 12px; font-size: 24px; }
+      h3 { margin: 32px 0 4px; font-size: 16px; }
+      p { margin: 0 0 16px; }
+      .lede { color: var(--muted); font-size: 18px; }
+      .note { color: var(--muted); font-size: 14px; }
+      a { color: inherit; text-underline-offset: 3px; }
+      code { font: 0.9em ui-monospace, Menlo, monospace; }
+      figure { margin: 24px 0; padding: 24px 16px; border-radius: 8px; background: var(--plate); }
+      figure svg { display: block; width: 100%; height: auto; }
+      figcaption { margin-top: 16px; color: var(--muted); font-size: 14px; }
+      svg text { fill: var(--ink); font-size: 14px; }
+      svg .small { fill: var(--muted); font-size: 12px; }
+      svg .box { fill: var(--paper); stroke: var(--line); }
+      svg .way { fill: none; stroke: var(--muted); }
+      dl { display: grid; grid-template-columns: 9em 1fr; gap: 10px 24px; margin: 16px 0; }
+      dt { font-weight: 600; }
+      dd { margin: 0; color: var(--muted); }
+      ul, ol { margin: 0 0 16px; padding-left: 1.3em; }
+      li { margin: 6px 0; }
+      @media (max-width: 560px) {
+        main { padding: 40px 16px 64px; }
+        h1 { font-size: 30px; }
+        dl { grid-template-columns: 1fr; gap: 0; }
+        dd { margin-bottom: 12px; }
       }
     </style>
   </head>
   <body>
-    <nav>
-      <div class="wrap nav-inner">
-        <div class="brand">ReadAware Plugins</div>
-        <a href="./plugin-system.md">Agent 详细规范</a>
-      </div>
-    </nav>
-
-    <header>
-      <div class="wrap">
-        <p class="eyebrow">Capability Architecture</p>
-        <h1>插件能力，只有三种形状</h1>
-        <p class="lede">
-          读写产品状态走 Domain，扩展产品选择走 Contribution，需要宿主代办的外部操作走 Service。
-          插件动态加载，但权力边界由宿主定义。
-        </p>
-        <div class="status"><strong>架构参考：</strong>保留 2026-08-23 的三类划分；入口存在不证明完整语义、持久性、生命周期安全或桌面验收。</div>
-        <p>文档导航更新于 2026-09-15。下列版本说明保留各自的实现与验证边界；能力与权限的唯一目录是
-        <a href="../../packages/core/src/capabilities.ts">capabilities.ts</a>，旧的能力矩阵和集中验收清单已
-        <a href="../archive/README.md">归档</a>，不是当前待办。旧版本的待验说明不自动成为新待办；原始验收报告和运行工件只保留在 Git 历史中。2026-09-16：Listening Desk 已整体移除（原生阅读器已提供播放/模式控制，Reading 2.5 控制器仍由原生阅读器与 Agent 消费），Annotation Desk 更名为 Annotations，其余四个组合插件（Annotations、Reading Goals、Workspace Profiles、Jumper）重写为单一任务界面；下文引用旧版本号的说明属于历史组合证据。2026-11-09：Jumper 已下架——跳转框并入阅读器目录面板的搜索（章节、页码、书签、高亮与笔记、正文），前进/后退改为阅读器快捷键，书签改为随事件同步的书库原生书签与宿主 Agent 工具（list_bookmarks / save_bookmark / manage_bookmark），旧书签在启动时一次性迁入；下文提到 Jumper 的段落为历史记录。
-        <a href="../archive/capabilities/plugin-capability-baseline.html">早期基线</a> 已归档，不能据此直接判断旧 GAP 当前是否关闭。</p>
-        <div class="search-row"><label for="search">查找架构条目<input id="search" type="search" placeholder="Domain、权限、更新…"></label><button id="search-clear" aria-label="清空搜索" title="清空搜索"><i data-lucide="x"></i></button></div>
-        <p id="search-result" aria-live="polite"></p>
-      </div>
-    </header>
-
     <main>
+      <h1>ReadAware 插件</h1>
+      <p class="lede">
+        本体保持简洁，功能由插件来做。本体把自己用的那些积木开放出来，插件拿去拼；用不用、放在哪里，由读者决定。
+      </p>
+      <p class="note">写插件或改接口时，请看<a href="./plugin-system.md">插件指南</a>（英文）。</p>
 
+      <h2>插件能用三样东西</h2>
+      <figure>
+        <svg viewBox="0 0 700 250" role="img" aria-label="插件在自己的隔离环境里运行，只能经过宿主使用书库数据、界面位置和系统服务">
+          <rect class="box" x="10" y="75" width="170" height="100" rx="8" />
+          <text x="95" y="120" text-anchor="middle">插件</text>
+          <text class="small" x="95" y="142" text-anchor="middle">单独隔开运行</text>
+          <path class="way" d="M180 125H258" />
+          <rect class="box" x="258" y="75" width="132" height="100" rx="8" />
+          <text x="324" y="112" text-anchor="middle">宿主</text>
+          <text class="small" x="324" y="134" text-anchor="middle">核对读者同意过</text>
+          <text class="small" x="324" y="152" text-anchor="middle">什么，再放行</text>
+          <path class="way" d="M390 125H430V40H470M430 125H470M430 125V210H470" />
+          <rect class="box" x="470" y="10" width="220" height="60" rx="8" />
+          <text x="580" y="36" text-anchor="middle">本体已有的内容</text>
+          <text class="small" x="580" y="56" text-anchor="middle">书、笔记、对话、设置、记忆</text>
+          <rect class="box" x="470" y="95" width="220" height="60" rx="8" />
+          <text x="580" y="121" text-anchor="middle">界面上的位置</text>
+          <text class="small" x="580" y="141" text-anchor="middle">菜单、书页、书架、搜索、Agent</text>
+          <rect class="box" x="470" y="180" width="220" height="60" rx="8" />
+          <text x="580" y="206" text-anchor="middle">本体代办的事</text>
+          <text class="small" x="580" y="226" text-anchor="middle">存储、联网、模型、文件夹、定时</text>
+        </svg>
+        <figcaption>插件碰不到数据库、文件和网络本身，每一次都经过宿主。</figcaption>
+      </figure>
+      <p>自带的插件和别人写的插件走同一扇门。只有“阅读模式”和“掌管提醒”两项权限留给自带插件。</p>
 
-      <section data-search-section="model 模型 Domain Contribution Service">
-        <div class="wrap">
-          <h2>统一能力模型</h2>
-          <div class="families">
-            <article class="family">
-              <h3>Domain</h3>
-              <p>ReadAware 已经拥有的状态和行为：查询、命令、事件、验证与持久化。</p>
-            </article>
-            <article class="family">
-              <h3>Contribution</h3>
-              <p>插件提供的新动作、主题、语音、模式或内容实现；宿主负责消费和呈现。</p>
-            </article>
-            <article class="family">
-              <h3>Service</h3>
-              <p>网络、模型、密钥、存储、计划任务等有边界的宿主能力，不是原生逃生口。</p>
-            </article>
-          </div>
-        </div>
-      </section>
+      <h2>能放进哪些地方</h2>
+      <dl>
+        <dt>选中文字</dt>
+        <dd>菜单里加一项；或者选中就在旁边出一张小卡片（默认关，由读者打开）。</dd>
+        <dt>书页里</dt>
+        <dd>译文、注释放在原文下面、右边一栏、页边，或者小字标在词的上方。每本书由读者选放哪里。</dd>
+        <dt>书页四周</dt>
+        <dd>页眉页脚的几个字、目录旁的几个字、书旁边的一整块面板。</dd>
+        <dt>书架</dt>
+        <dd>分组方式、书下面的几个字、一本书、一个书单或选中几本书的菜单。</dd>
+        <dt>本体的页面</dt>
+        <dd>书架、书籍详情、读完一本书之后、Agent 页、统计页，都可以放一块内容。</dd>
+        <dt>搜索</dt>
+        <dd>插件自己存的东西（比如生词）也能搜到。</dd>
+        <dt>输入框的“+”</dt>
+        <dd>替读者拟一段话，发不发由读者决定。</dd>
+        <dt>Agent</dt>
+        <dd>给它工具、资料，或者提出值得记住的事。插件不能对它下指令。</dd>
+        <dt>来源和引擎</dt>
+        <dd>朗读的声音、书籍信息、插件自己的书（比如订阅）、主题、同步用的服务器。</dd>
+      </dl>
 
-      <section data-search-section="domains 领域 library reading annotations conversations settings contentTypography typography defaultColor updateChannel textAlign fixedLayoutColor whatsNewDialog durability workspace profiles shelf shortcuts key-chord text desk extraction 正文 抽取 书架 工作区 预设 快捷键 冲突 模式 持久 回执">
-        <div class="wrap">
-          <h2>Domains</h2>
-          <details class="ep" data-search-section="library conversations invalidation remote restore 书库 对话 同步 失效"><summary>Library 1.18 / Conversations 1.3：数据变化后可通知插件重新查询</summary><div class="ep-body">
-            <p>events.observeInvalidation 接本地变更、宿主刷新、远端投影提交及书籍/集合恢复；即使同步后续步骤失败，已经提交的数据仍会通知。沿用各领域读权限，Agent 继续按需查同源数据。</p>
-            <p>只返回本订阅序号和来源，不暴露记录或伪造远端业务事件。初始交付、串行合并、每领域64个订阅，退休释放；收到通知应重新查询，不自动重做写操作。不是数据库版本、完整同步成功或可重放日志。</p>
-            <p>基础接线测试通过；旧业务事件订阅仍只覆盖本地，真实插件、Worker和Tauri同步留集中验收。<a href="./plugin-system.md#projection-invalidation-library-118--conversations-13">契约与边界</a></p>
-          </div></details>
-        <details class="ep" data-search-section="annotation observation conditional ANN09 标注 观察 同步 草稿 所见版本"><summary>Annotations 2：所有改写按所见版本提交，列表持续观察</summary><div class="ep-body">
-          <p>events.observe(page/inspect) 提供初始快照、变化、错误与恢复，包含无本地广播的同步投影；读与回调结算后一秒重读，64 个订阅上限，关闭/退役释放。Agent 按需读取同源结果，不新增常驻模型订阅。</p>
-          <p>Annotations 2 删除五个无条件改写/删除入口，统一走所见版本 applyChanges；旧 ^1.x 插件明确拒绝，不偷偷刷新令牌。Agent 删除同样绑定批准时版本。Annotations（原 Annotation Desk，2026-09-16 更名）0.3 已迁移，真实编译插件的冲突草稿保持不变；恢复/重放仍是宿主内部路径。</p>
-          <p>Annotations（原 Annotation Desk）0.4 已组合书籍笔记、选区引文笔记及四色高亮/下划线，无新增宿主接口或权限；0.10 起列表经宿主 pagination 控件翻页，创建后回到列表并提示。真实桌面已跑通插件搜索选中原文（该消费者夹具已退役）、选区菜单创建笔记/蓝色下划线、编辑及确认批量删除；原文引文保持，正文标记随创建/删除更新，600/900宽画面已验。25项基础测试通过；导出、其他样式/格式、重启和完整Agent回合本批未验，既有创建不做源版本条件写，Range缺口仍在。<a href="./plugin-system.md#annotation-desk-creation-composition">创建契约</a></p>
-          <p>原生 Notes、书籍详情、全局标注弹层和正文标记共用串行观察；读失败清旧内容、操作和计数，恢复重画，切书/关闭释放。真实全局 Delete 已验远端先改后删冲突、新内容保留、重读后成功；SQLite 故障恢复与实际 Worker/Agent 条件批次已验。legacy 远端事件、全局/整书载荷、Range 及打包跨平台仍缺，书目单独变更不触发插件列表，不承诺即时交付或自主模型验证。<a href="./plugin-system.md#annotation-conditional-contract">版本迁移</a> · <a href="./plugin-system.md#annotation-query-observations">观察契约</a></p>
-          <p>存储与封面命令的数据库等待已移入阻塞工作池，封面协议异步响应。macOS 原生已验锁中保存忙碌态、取消重开、旧保存成功后新草稿保留，以及超时错误与重试；取消不回滚已受理写。启动/窗口退出、最大载荷与跨平台不在此保证内。<a href="./plugin-system.md#storage-execution-boundary">执行边界与证据</a></p>
-        </div></details>
-          <details class="ep" data-search-section="host commands observe open-book UI03 partial 宿主 命令 观察 开书 部分 回执"><summary>UI 1.6：18 个共享命令增加授权状态观察</summary><div class="ep-body">
-            <p>Agent 按需查询同源状态；插件可实时更新选中/可用状态并保留搜索，错误保留旧行并暂停操作（原第一方消费者夹具已于 2026-09-15 退役）。资源选择仍冻结点击时的 revision；书库写权限不替代字段或阅读权限。</p>
-            <p>观察覆盖工作区、已提交书架设置和语言，串行合并、稳定错误、退订释放。设置保存后才导航，部分完成不假称回滚；开书等待阅读就绪，不清无关覆盖层。</p>
-            <p>macOS debug 已验 Worker 过滤/退订、真实阅读和编译插件实时更新。SQL 失败现在由调用方单次呈现，旧存储写仍有全局提示；慢读/恢复为单元证据。导入、跨插件、其余原生入口、目标级可用性和打包跨平台仍缺，UI03 保持部分。<a href="./plugin-system.md#host-command-discovery-and-execution">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="reading step sectionIndex 分节 书首 书尾 页索引"><summary>Reading 2.12：分节、首尾和源页索引导航已双端接通</summary><div class="ep-body">
-            <p>插件 step 与 Agent navigate_reading 可前后跳到线性源分节、跳到书首书尾；goTo 与 open_book 可按内容版本和零起始 sectionIndex 定位。PDF/漫画的源分节就是源页，不能当成印刷页码或目录章节号。</p>
-            <p>复用当前会话保护、真实落点与导航历史；相邻分节跳过非线性注释，边界保留当前位置。基础测试通过，真实 Tauri/Worker 组合后置；Library 1.14 已接已有页码表的标签查询，PDF 标签也已接入同源目录。Reading 2.13/2.14 另接目录章节、原生内链历史和当前分节屏幕分页，不提供全书重排页数。<a href="./plugin-system.md#source-order-navigation-reading-212">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="TOC chapter native link history 章节 内链 历史"><summary>Reading 2.13：目录章节、书内链接与完成页回访共用导航</summary><div class="ep-body">
-            <p>插件、Agent 和原生章节快捷键共用上一章/下一章：按目录目标与子节移动，区分同文件中的锚点，跳过连续重复目标，不猜印刷章号。缺目录或到边界不虚构移动。</p>
-            <p>普通内链和完成页延迟回访进入共享返回历史，脚注预览不跳转；换书或退休拒绝旧请求，失败不入历史，新的跳转截断向前记录。普通翻页、文本单元定位和启动恢复不算显式跳转。基础测试通过，真实 Tauri/Worker 链接、脚注、快捷键与完成页动画留集中验收。<a href="./plugin-system.md#toc-steps-and-native-jump-history-reading-213">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="pagination screen reflow 分页 屏幕 重排"><summary>Reading 2.14：当前分节屏幕分页已双端接通</summary><div class="ep-body">
-            <p>同一阅读快照给出固定/重排布局、分页/滚动模式、源分节索引，以及当前重排分节的屏幕序号和数量。排除引擎前后占位屏；一屏可能多栏，不冒充印刷页码或全书页数。</p>
-            <p>沿用引擎重排/定位通知，不暗中遍历全书；滚动、固定版式或暂时无几何时不伪造屏幕计数。换书、失败、卸载清空，旧引擎不能覆盖新引擎。保留 reading 授权和 Agent 书籍范围。</p>
-            <p>基础接线、观察、生命周期与双 scope 测试通过；真实字体/窗口/多栏/RTL/PDF 和 Worker 组合留集中 Tauri 验收。数字不作为持久定位目标。<a href="./plugin-system.md#current-pagination-reading-214">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="listNavigationTargets page-list 页码 分节 索引"><summary>Library 1.14：源分节与书籍页码标签可以分页发现</summary><div class="ep-body">
-            <p>插件和 Agent 共用版本化导航目录，列出全部源分节或解析器提供的页码表；按原始标签精确查找，重复标签保留多个目标。位置可直接交给现有导航，不读正文、不加载外链。</p>
-            <p>无页码表与未匹配标签分开；EPUB/PDF 标签同源，当前分节屏幕计数不推算全书页数。Jumper 0.4 曾组合40项源目录、精确页码查找、分节序号输入及八种原生步进；2026-09-16 的 0.12 将章节/页码/正文合并为单一导航表单，页码模式仍消费该目录，步进入口已移除。真实格式/Worker/Tauri组合后置。<a href="./plugin-system.md#navigation-target-catalog-library-114">完整契约</a> · <a href="./plugin-system.md#jumper-source-navigation-composition">Jumper组合</a></p>
-            <p>Jumper 0.5 已组合位置/选区书签、命名/改名/确认删除及40项分页，未开书也可从命令查看。复用版本化位置和私有文档条件写，不新建宿主表；旧位置不猜测修复。29项插件测试及构建/类型通过，重启/真实选区与桌面返回待验；本批无书签Agent工具或跨设备承诺。</p>
-            <p>0.6 已补四个全局Agent工具，查询/检查位置后，保存及跳转/改名/删除由宿主确认；位置变化或写版本冲突不执行替代操作。新增agent:tools授权，不新增宿主接口。38项插件测试及既有批准回归通过；真实批准、模型回合与桌面组合仍待验，0.5的Agent缺口由本批取代。</p>
-          </div></details>
-          <details class="ep" data-search-section="workspace navigation selection UI01 UI02 工作区 导航 搜索 选择集"><summary>UI 1.3：Agent 和插件共享应用导航与书架选择</summary><div class="ep-body">
-            <p>同一服务打开书架、集合、Context、统计、设置和命令搜索，观察实际界面及分页选择集。离开阅读器另需阅读控制权限；不公开 DOM、原子状态、正文或凭据。</p>
-            <p>跨集合勾选按组返回，用户选定一组后才在书架显示；插件搜索表单可直接打开原生命令面板。删除仍需独立操作。旧请求、过期状态和失效目标明确失败，导航等目标组件提交才确认，不冒充动画结束或数据持久化。</p>
-            <p>macOS debug 已验双端权限、真实 FB2 切换、两项选择/分页、移出后的协调和编译插件界面。查询默认 100/最大 1000，64 个观察者上限；模型输出保留分页游标并明确搜索预览。大规模、远端竞态、全部焦点流程、打包和跨平台未验。<a href="./plugin-system.md#workspace-navigation-and-selection">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="reading insights trends STAT02 STAT05 阅读 趋势 成就 小时"><summary>Reading 2.8：两端共享趋势、成就与正式会话事件</summary><div class="ep-body">
-            <p>Agent 读取已结算统计；原 Reading Goals 0.3 洞察视图曾组合最近 7/30/365 天、日期总量、连续阅读和成就（2026-09-16 的 0.7 重写后移除，仅作历史证据）。年度柱状图现在严格匹配 365 天窗口；开发版统计页不再自动写入模拟历史。</p>
-            <p>小时分布与成就是全部历史口径，不能当成某周的小时分布。全部时间图最多 36 个月；参考日期不是历史快照，聚合可含已删书记录。正式 sessionRecorded 的公开类型与运行时名单同源。</p>
-            <p>macOS debug 已验双端权限、结算后自动刷新、失败保留旧值及恢复。插件子视图为快照，尚非覆盖远端/删除/跨日的完整观察；大历史负载、打包和跨平台未验。<a href="./plugin-system.md#settled-reading-insights">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="reading time pending STAT03 阅读 时长 待结算"><summary>Reading 2.7：Agent 与插件共享已结算和待结算时长</summary><div class="ep-body">
-            <p>同一数据库快照读取两部分，总时长不会因会话结算而重复增加。支持按书、记录日期过滤及有界分页；Agent 输出秒数和 ISO 时间，插件还可观察更新。只开放读取，不开放计时写入或强制结算。</p>
-            <p>原 Reading Goals 0.2 曾组合时长详情、日期切换和待结算列表（2026-09-16 的 0.7 重写后移除，仅作历史证据）。读取失败保留上次成功样本，通过 views 1.2 内联错误显示宿主本地化文案；恢复后自动续更，关闭即退订。</p>
-            <p>macOS debug 已验双端查询、真实阅读 tick、结算、失败恢复和窄窗菜单。数据只含已持久样本，通常约 20 秒写入一次，不外推秒表，也不代表跨设备已同步；打包、跨平台和长时负载未验。<a href="./plugin-system.md#persisted-reading-time">完整契约</a></p>
-          </div></details>
-          <p class="intro">插件只看到权限允许的 actor view。所有写入都经过正式命令，并记录来源。</p>
-          <details class="ep" data-search-section="organize duplicate merge collections 书目 收藏 集合 合并"><summary>Library 1.10：书目、集合与重复书合并公开路径（消费者夹具已退役）</summary><div class="ep-body">
-            <p>书目编辑与收藏分开写；集合可创建、重命名、确认移除及批量分配。移动先冻结书籍名单并分页审阅。重复书合并保留完整审阅版本，明确确认后条件提交，冲突不自动换组重试；回执显示重定向，查询保留书时重新解析身份。</p>
-            <p>修正清空作者被忽略的问题，未新增 API。隔离桌面真实 Worker 曾由已退役的第一方夹具验证作者修改/清空、收藏、集合创建/分配/重命名/移除及未确认不写入；当前无插件消费者。合并、重启、跨设备竞态与前景键盘/视觉仍未验，普通写入不承诺 CAS。</p>
-          </div></details>
-          <details class="ep" data-search-section="import cover resource 封面 导入 导出 补齐"><summary>Library 1.11 / Resources：导入、封面与原文件组合路径（消费者夹具已退役）</summary><div class="ep-body">
-            <p>只用既有公开 API：选文件后先检查解析器初始化，明确导入才写书库；结果区分新增与重复。单本详情可观察补齐状态、请求重试、预览和复制保存封面、导出本地原件。复制需独立剪贴板权限，新标签提供简体中文及英文回退。</p>
-            <p>接通不等于端到端通过。帧关闭及导出结算释放资源，取消保存不报成功。原生文件选择、真实粘贴、格式及关闭中操作留集中 Tauri 验收；当前无插件消费者。</p>
-          </div></details>
-          <details class="ep" data-search-section="batch removal delete_books 批量 删除 清理 重试"><summary>Library 1.6：批量删除与重启后清理恢复双端接通</summary><div class="ep-body">
-            <p>Agent 全局 delete_books 一次批准固定的 1–1000 个 ID；插件 removeMany 经 library:write 调用。记录/事件原子提交，文件失败仍明确报告记录已删。retryRemovalCleanup 只重试文件，不再写删除事件；任一书已恢复则整次拒绝文件清理。</p>
-            <p>插件和 Agent 可重新查询宿主持久清理队列，不必保留旧回执。删除事务同时登记，恢复书籍取消登记；启动逐项重试，失败保留且不阻塞后续。详情显示完整标题与 ID，手动重试不新增删除事件。</p>
-            <p>macOS debug 已验重启、新消费者查询、两端重试及菜单操作；只处理源文件/封面，不是完整擦除或通用任务系统。迁移 31 前的孤立文件不回填；大批量、打包和跨平台未验。<a href="./plugin-system.md#durable-book-file-cleanup">完整契约</a></p>
-          </div></details>
-          <details class="ep"><summary>Library 1.3：正文状态与请求控制双端接通</summary><div class="ep-body">
-            <p>Agent get_book_text_status 与插件 getTextState 共享七种准备状态、三种文本存在性和源版本。查询不启动抽取或下载；全部节成功且最终索引落盘才就绪。短正文可以有字而没有索引章节，缺文件和失败不再误报无文字。</p>
-            <p>v5 断点只复用成功节，保留失败，区分最后一节读完与最终索引保存；旧记录惰性失效。Agent 和插件可请求准备、重建、观察及取消自己的任务；取消只释放自身租约，其他使用者继续工作，已派发读写不回滚。任务回执不代表完成，也不代表已取得抽取租约。</p>
-            <p>插件可组合列表、状态、确认重建、请求详情与取消、明确开书；请求详情实时推送，列表仍显式刷新（原第一方消费者夹具已退役）。插件任务限当前激活代，Agent 两 scope 共用进程所有者；每个所有者至多 16 活跃、64 保留请求，每任务 16 观察者，慢回调合并最新快照。</p>
-            <p>macOS 隔离 debug 已验权限 Worker、共享取消/退役、观察退订、重建冲突、真实 FB2、Agent 双 scope 与编译插件界面。暂停/优先级、耐久任务/超时、虚拟索引、全部格式、打包及跨平台仍缺；TXT05 仍为部分。<a href="./plugin-system.md#derived-text-requests">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="readRange Range passage 文本 范围 版本 生命周期 TXT10 TXT13"><summary>Library 1.7：搜索范围可读取，Agent 与插件同源校验</summary><div class="ep-body">
-            <p>插件可组合精确搜索、选区/句段详情和明确跳转；范围读取不移动阅读器。DOM 用版本化 CFI，PDF 用页定位和唯一文本引用，歧义或过期不猜位置；上下文只限同一分节。</p>
-            <p>Agent 保留原剧透边界，插件遵循领域授权。内容查询取消先拒绝调用，退出仍等真实读取释放资源。真实 macOS Worker、双 scope 工具、FB2/PDF 插件导航与慢读退役已验；未捕获删除后失败的瞬时 toast。</p>
-            <p>输出有界不等于解析内存有界；标注写入及跨模式 Range 尚未统一，TXT10/TXT13 保留部分。最大载荷、全格式、打包与跨平台未验。<a href="./plugin-system.md#versioned-range-reads">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="selection 选区 捕获 Reading 2.9 selectionActions 1.2 Range"><summary>Reading 2.9：真实选区签发版本化范围，旧标注不补签</summary><div class="ep-body">
-            <p>会话查询/观察返回选区预览和原始内容版本；selectionActions 1.2 同时提供选区与当前句段范围。PDF 用页位置与带上下文的引用，不能定位时明确不可用。切书、导航和 Escape 清除选区。</p>
-            <p>Agent 保留剧透限制，插件仍需领域授权。已退役的消费者夹具曾从真实 FB2/PDF 选区及句段菜单读取详情；Worker、实际 Agent 工具与观察清空已在 macOS debug 验证，不是自主模型或 OS 拖选验证。</p>
-            <p>旧标注来源版本与 Range 写入仍缺；未证实迟到非空选区、全部格式、最大载荷与跨平台。公共选择命令见下方。<a href="./plugin-system.md#captured-selection-ranges">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="selection control 选区 控制 Reading 2.10"><summary>Reading 2.10：选择等待提交，清除绑定所见选区</summary><div class="ep-body">
-            <p>Agent 与插件共用源验证、导航及 React 提交回执；旧版本拒绝，旧选区 id 不能误清新选择。Agent 命令只返回身份，受限会话同时移除位置中的文字引用；取消不承诺撤销已经呈现的界面。</p>
-            <p>真实 FB2/PDF Worker、Agent 工具与编译消费者夹具（已退役）已验选择/清除；插件搜索第二个 PDF 命中后选中，关闭对话框后工具栏仍可见。原生在途取消、全部格式和打包/跨平台未验，READ13 保持部分。<a href="./plugin-system.md#selection-control">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="references footnotes 脚注 链接 引用 Library 1.12"><summary>Library 1.12：双端查询书内引用，读取有界纯文本预览</summary><div class="ep-body">
-            <p>按版本和分节列举链接/内联脚注，同源解析后返回目标位置与可续读文本。Agent 在加载前同时核对来源和目标的阅读范围；外链只报告，不加载或打开，插件不获得 DOM。</p>
-            <p>UI 1.8 已接当前书的原生预览开关：显示等待 DOM 提交，关闭只认自有 ID；新请求、用户操作及会话退休拒绝迟到结果。插件需书库读与阅读写权限，Agent 保留原阅读边界。</p>
-            <p>公开 API 可组合分节/引用分页、精确续读、原文跳转和原生预览；真实 Worker/FB2 已验脚注读取及原生浮层绘制。外链只展示；PDF 非 DOM 链接、大型分节预算仍缺，其他格式和前景焦点未验。TXT11 保持部分。<a href="./plugin-system.md#book-reference-queries">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="searchText derived prose 正文 检索 多查询"><summary>Library 1.4：Agent 与插件共享本书和跨书正文检索</summary><div class="ep-body">
-            <p>1–12 个查询变体、每个至多 1024 字符，返回至多 100 个章内片段。指定书可以准备正文；跨书只读本地已持久索引，不触发批量抽取。缺书、非法参数和读取失败明确拒绝；结果不是可导航的 CFI/Range，也不是全书架穷尽或相关性排名。</p>
-            <p>已退役的消费者夹具引入此流程：搜索表单、精确/词元匹配列表、片段详情和明确开书。真实 macOS Worker 已验权限与错误，Agent 原有剧透围栏保留；跨书搜索后未准备的书仍未准备。派生检索分页、扫描预算、节内取消、打包及跨平台尚未完成。<a href="./plugin-system.md#derived-prose-search">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="metadata tags rating provider douban 元数据 标签 评分 豆瓣 书籍信息"><summary>Library 1.37 / metadataProviders 1.0：书籍元数据、标签、评分与元数据来源插件</summary><div class="ep-body">
-            <p>插件可读取一本书按来源解析后的全部描述字段（每个字段带来源和各来源的候选值）、标签和评分；有书库写权限的插件可以编辑字段、一次给任意多本书加减标签、评分、改名或删除标签。单书授权只能读写那一本书。</p>
-            <p>声明 <code>library:metadata</code> 权限的插件可以注册一个元数据来源：声明自己命名空间下的扩展字段（如豆瓣评分），在用户或 Agent 请求时、以及（声明自动时）每本新导入的书上被调用。结果只能写标准字段和自己的命名空间，整组替换该来源对这本书的旧值；超过一分钟的查询被放弃。来源还可以实现 <code>lookupCover</code> 给出封面图片（不超过 10 MB 的位图），书既没有读者自选封面也没有文件自带封面时显示。Library 1.38 起，有书库写权限的插件还能用自己的临时资源设定读者自选封面（与在书籍详情里自选同一路径、同样的限制），或恢复自动封面；第一方 Calibre 导入插件用它带过来读者在 Calibre 里设的封面。<a href="./plugin-system.md#book-metadata-tags-and-ratings-library-137--metadataproviders-10">完整契约</a> · <a href="../features/book-metadata.md">元数据模型</a></p>
-          </div></details>
-          <details class="ep" data-search-section="virtual refresh invalidateVirtualBook reload 内容 刷新 失效 重载"><summary>Library 1.16 / Reading 2.16：内容更新可观察，重载仍需明确请求</summary><div class="ep-body">
-            <p>内容插件保存新数据后可通知自有来源失效；后续查询重新加载，不再借用旧阅读器内容，在途旧结果明确拒绝。通知不拉网、不自动打断阅读；返回的进程失效代不是持久内容哈希。</p>
-            <p>插件与 Agent 可独立请求重载当前书，强制新会话从头加载，避免把旧 CFI/进度套到新内容。阅读写权限、书籍/会话范围和取消保留，等待新引擎与实际落点；不负责刷新插件私有缓存或迁移旧位置。</p>
-            <p>新增源状态查询/串行观察及双域 Agent 工具，不加载正文、不暴露私有 key 或阅读状态。阅读读权限可另取 ready 会话的源 token，识别已通知更新、提供者换代和来源切换；注册可用不等于缓存/网络可用，相同 token 不证明远端没有未通知变化。</p>
-            <p>RSS 已消费现有接口：保存离线正文、稳定文章 ID、刷新通知及显式打开时重载，不自动移动当前画面。0.11 的真实 Worker/Tauri 已跑通订阅、刷新后重载、503 保留缓存、源关闭且 Worker 重启后阅读及退订清理；无需新增宿主接口。远程媒体、跨版本位置迁移和崩溃缓存回收仍缺；OPML/Agent、应用重启及跨平台未验。<a href="./plugin-system.md#rss-09-content-composition">RSS 接线与边界</a> · <a href="./plugin-system.md#virtual-source-invalidation-and-reload">重载契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="virtual removal removeVirtualBook 虚拟书 删除 解绑"><summary>虚拟书删除：不再吞错，绑定清理等待持久化</summary><div class="ep-body">
-            <p>事件提交失败保留绑定，绑定写失败不报成功。通知先于文件释放，绑定可能先清除；1.6 的宿主清理队列让两端重新发现 ID 并重试文件，启动也会恢复。此项不等于绑定和 RSS 私有缓存的耐久恢复，更不是跨书籍、文件、绑定和文档的原子事务。</p>
-            <p>真实 macOS Worker 命令与 Agent 插件工具已验证 SQLite 删除事件拒绝、绑定写拒绝和恢复重试；不是自主模型或完整 RSS 退订验收。并发创建删除、崩溃恢复、打包和跨平台仍缺，LIB13 保留部分。<a href="./plugin-system.md#virtual-book-removal">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="image lightbox zoom pan rotate 图片 灯箱 缩放 平移 旋转"><summary>UI 1.12：已有图片灯箱可由插件和 Agent 操作</summary><div class="ep-body">
-            <p>读取当前灯箱状态，按准确 ID 缩放、平移、旋转、复位或关闭；与原生手势和按钮共用实现。reading 读权限只能观察，写权限才能操作，书内 Agent 不能控制另一书籍。没有图片 URL、字节或描述，不会借此获取图片内容。</p>
-            <p>更新等待匹配 React 提交，关闭等待视图移除；换图/换书拒绝旧操作，取消不回滚已发生变化。定向与挂载 React 测试通过，真实 Worker/Tauri 留集中验收。Library 1.13 与 UI 1.13 已接书内图片发现、资源读取和程序化打开，不等于已支持书页手动缩放。<a href="./plugin-system.md#native-image-viewer-controls-ui-112">完整契约</a></p>
-            <p>公开控制可组合实时状态、缩放、旋转、复位、四向平移与关闭（消费者夹具已退役）。实际桌面发现外层插件窗口挡图，现用 Views 1.9 关闭本次插件界面后交回原生图片，不影响其他插件。真实 Worker/Tauri 已验全部控制及 900/600 逻辑像素宽画面；无新增数据权限或 Agent 工具。页头入口、焦点、Escape 和完整模型回合未验。</p>
-          </div></details>
-          <details class="ep" data-search-section="book images listImages openImageResource 图片 资源"><summary>Library 1.13：书内图片目录与临时资源已双端接通</summary><div class="ep-body">
-            <p>插件与 Agent 可以按书籍版本和分节列出图片、取得内嵌图片资源，复用 EPUB/FB2/MOBI6/KF8/漫画解析器。目录包含源位置与有界替代文字，不读取图片字节；获取资源不加载外链，保留书库授权、阅读边界与调用方隔离。</p>
-            <p>最多 16 MiB，一小时临时引用；ready 不等于解码。真实 Worker/FB2（消费者夹具已退役）已验图片像素、原生 PNG 保存、复制回执及灯箱初始绘制。后台动画停滞的空白截图不计通过；粘贴、前景焦点、缩放旋转画面和其他格式未验，PDF 对象与 CSS/srcset 仍缺。</p>
-          </div></details>
-          <details class="ep" data-search-section="show_book_image image open 灯箱 打开 图片"><summary>UI 1.13：图片查询结果可以直接打开现有灯箱</summary><div class="ep-body">
-            <p>插件 image.open 与 Agent show_book_image 接受当前书的版本化图片描述符，保留书库读、阅读写与 Agent 阅读边界。不接受任意 URL，不加载外链，不导航或创建持久资源。</p>
-            <p>打开等待对应灯箱挂载，再用原有控制缩放、旋转或关闭；新点击、换书和取消拒绝迟到展示，关闭释放临时 URL。基础与挂载测试通过，opened 不保证解码或视觉理解；真实 Worker/Tauri 仍留集中验收。<a href="./plugin-system.md#open-book-images-ui-113">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="window minimize maximize fullscreen 窗口 最小化 最大化 全屏"><summary>UI 1.11：主窗口状态与受限操作已双端接通</summary><div class="ep-body">
-            <p>插件 window.snapshot / observe / control 与 Agent get_app_window / control_app_window 共用主窗口服务，自绘标题栏和拖拽边缘也消费它。支持最小化、最大化、还原、设置全屏，并读取聚焦状态；不返回标题、路径、坐标或其他窗口。</p>
-            <p>操作必须来自明确用户意图，有序派发；requested 是原生命令回执，不是动画或保存完成。订阅共享原生事件与一秒复核，退休释放监听并取消未派发请求，不撤销已发生的变化。关闭/退出尚缺保存协调，仍不开放。定向测试已过，真实桌面与 Worker 留集中验收。<a href="./plugin-system.md#main-window-controls-ui-111">完整契约</a></p>
-            <p>原 Workspace Profiles 0.5 曾组合独立窗口实时页及最小化/最大化/还原/全屏命令，不把窗口状态写入预设（2026-09-16 的 0.11 重写后移除，仅作历史证据）；失败隐藏旧控件，离开退订，回执只报已请求。24项插件测试、构建与类型检查通过，无新权限或宿主/Agent接口；真实窗口行为与文档视觉留集中验收。</p>
-          </div></details>
-          <details class="ep" data-search-section="table pagination sort 表格 分页 排序"><summary>Views 1.5：列表分页与语义表格已接通</summary><div class="ep-body">
-            <p>列表和表格共用上一页/下一页，支持未知总页数，空页也能返回。表格最多 16 列、每页 200 行，可按数据源排序和打开行详情；仅接收文本、有限数值或空值，不开放 HTML。列表搜索和时间过滤只作用于当前页。</p>
-            <p>翻页与排序默认替换完整视图，不堆积返回历史；沿用错误提示、忙碌禁用和退休清理，失败保留旧页。插件仍需原有数据授权，不增加 Agent 工具。基础与挂载测试通过；真实 Worker/Tauri 组合、窄窗和键盘焦点待集中验收。Tree 与资源位图已由 1.6/1.7 接入，编辑器 schema 仍缺。<a href="./plugin-system.md#paged-lists-and-tables-views-15">完整契约</a></p>
-            <p>动作优先级：PluginAction 可声明 priority 为 primary 或 secondary。列表、表格、树形和详情工具栏由宿主拆分：primary（及未声明优先级的 solid 动作）始终内联，secondary 始终进入“更多”菜单；未声明优先级且不超过三个动作时全部内联，否则未声明的动作按声明顺序填满共两个内联位后其余折叠。优先级只决定位置，不改变启用、确认、忙碌与键盘/焦点行为。<a href="./plugin-system.md#action-priority-and-toolbar-overflow">工具栏契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="drawing webview html canvas 自绘 图形 地图 关系图"><summary>Views 1.17：插件可以放一张自己画的图</summary><div class="ep-body">
-            <p>插件的界面都由应用的控件组成。只有现成的视图画不出的图（地图、人物关系图、时间轴、可以缩放的图表），插件才用 <code>drawing</code> 区块自己画，可以带任何绘图库。图自动得到应用的字体和颜色，跟着主题变；插件用 <code>data</code> 给它数据，它用 <code>readaware.send</code> 回话。</p>
-            <p>它只是一张图：不能单独成为一个视图，标题、按钮、列表和输入框都用应用的；不能放进插件设置；图里出现按钮或输入框就不显示；最高 1200 像素。需要权限 <code>ui:drawings</code>，安装时会告诉读者。图碰不到应用和别的插件，不能联网，不能保存东西；要做什么都得通过它的插件，由插件的权限决定。<a href="./plugin-system.md#drawings-views-117">写法与边界</a></p>
-          </div></details>
-          <details class="ep" data-search-section="tree hierarchy keyboard 树形 层级 键盘"><summary>Views 1.6：声明式树形视图已接通</summary><div class="ep-body">
-            <p>根视图、组合块和 live 快照支持最多500节点/12层的树，包含初始展开、节点动作和分页。宿主处理展开、方向键、首尾定位与名称键入；节点身份全树唯一，标题纯文本。</p>
-            <p>展开只显示已提供的子节点，不暗中加载或调用插件；live 更新保留存续分支的展开状态，移除焦点节点退到祖先且不抢外部焦点。换页/重挂载重新初始化，不是跨视图焦点恢复。沿用动作授权、错误和退休，不新增 Agent 工具。</p>
-            <p>基础、序列化回调与挂载键盘测试通过；真实 Worker/Tauri、读屏器、窄窗和组合验收仍待集中进行。资源位图由 1.7 接入，编辑器仍缺。<a href="./plugin-system.md#hierarchical-trees-views-16">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="resource image preview 图片 封面 资源"><summary>Views 1.7：插件资源图片已接通，不开放 URL</summary><div class="ep-body">
-            <p>根/组合/live 视图只提交本激活代的已封存资源 ID、替代文本和固定比例。宿主将 PNG/JPEG/GIF/BMP/WebP 解码为最长边2048像素的静态 PNG，不放大小图、不裁切；原书文件、外部 URL、SVG/HTML/AVIF 不进入预览。</p>
-            <p>沿用资源取得授权、过期与隔离；同资源共享私有 URL，最多16份/64 MiB PNG 数据。末个组件卸载或插件退休释放副本，迟到解码不建 URL；已显示副本不因原资源释放而追溯擦除。不是总内存上限、原图展示、动画或 Agent 视觉。</p>
-            <p>权限/生命周期、挂载组件与真实字节的 Rust 解码测试通过；真实 Worker/Tauri、打包 CSP、窄窗和组合验收待集中进行。编辑器仍缺。<a href="./plugin-system.md#resource-image-views-views-17">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="toast error retry 错误 重试"><summary>UI 1.10 / views 1.4：结构化错误与用户触发的重试</summary><div class="ep-body">
-            <p>直接提示与动作结果都可传稳定错误码，由宿主本地化。只有宿主判定可重试且插件提供回调时才显示按钮；未知错误不泄漏原文，也不能强行声明可重试。点击只执行一次，不自动重试、不增加权限、不解释返回导航。</p>
-            <p>错误提示六秒到期，全局最多 16 条；关闭、退休或桥接移除释放回调。已点击的异步回调最多保留十秒句柄，不代表取消业务任务。普通文字仍是通知。定向测试和类型检查已过，真实 Worker/Tauri 待集中验收；统一进度、取消与批准仍未完成。<a href="./plugin-system.md#structured-error-toasts-ui-110--views-14">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="progress cancel 进度 等待 取消"><summary>Views 1.8：未知进度与忙碌时仍可用的取消按钮</summary><div class="ep-body">
-            <p>已有进度块增加未知状态与停止动作。未知时不编造百分比；数值必须在正的最大值以内。取消按钮不被主操作忙碌禁用，单次在途去重，沿用视图回调所有权与本地化错误，不把点击成功当成任务已停止。</p>
-            <p>图谱任务的等待/取消状态可用它呈现，真实报告和重试保持不变（消费者夹具已退役）。基础序列化与挂载测试通过；真实Worker/Tauri留集中验收。它不是通用TaskRef、重试、截止或持久队列，EXT07/CON06仍部分。<a href="./plugin-system.md#cancellable-progress-views-18">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="live views 实时 视图 推送 close all"><summary>UI 1.2 / views 1.9：实时视图与自有界面关闭</summary><div class="ep-body">
-            <p>插件通过 live.subscribe 取得宿主签发的可见帧通道，再 publishView 完整画面。通道限当前激活代和视图；旧版本报 stale，外部或退休通道报 inactive。更新保留帧身份与现有草稿协调，不改变导航，不开放 DOM 或额外数据权限。</p>
-            <p>Views 1.9 增加 close: all，关闭当前动作所属的整组插件界面及嵌套窗口，不能关闭其他插件或原生图片；普通 close 仍只关闭当前层。过期回调不能关闭替换后的窗口，离开释放回调与观察。图片交接曾由已退役的消费者夹具在真实桌面验证。<a href="./plugin-system.md#owning-presentation-dismissal-views-19">关闭契约</a></p>
-            <p>离开、嵌套弹窗或关闭立即撤通道，返回重新订阅当前值；迟到确认仍会释放。回调在画面提交后释放，中间快照不累积；失败保留旧画面并显示安全错误。每激活最多 16 通道；accepted 不是绘制完成，退订不是取消业务任务。</p>
-            <p>新增 onClose，已接受的视图离栈时区分返回、替换、重置、关闭、根刷新与卸载；被子页遮住或实时更新不触发。通知不阻止关闭，不接受返回导航，也不是保存或焦点回执；外层直接移除容器只报告卸载。退休/崩溃不保证送达，异步回调最多保留十秒句柄。本批只过定向测试，真实 Worker/桌面组合待验。</p>
-            <p>真实 macOS debug 已验回调、草稿、逆序、跨插件、嵌套与退出；编译消费者夹具（已退役）从阅读菜单打开后，无需刷新便由 Running 0/3 到 Completed 3/3。动态贡献状态见下一项；宿主 Agent 统一可用性、全表单/焦点/大数据、打包和跨平台仍缺，MORE05 保留部分。<a href="./plugin-system.md#live-plugin-views">完整契约</a></p>
-          </div></details>
-          <details class="ep" data-search-section="approval confirmation 插件 确认 删词 退订"><summary>AgentTools 1.2：插件工具可要求宿主逐次确认</summary><div class="ep-body">
-            <p>声明 required 后，宿主先展示插件身份、工具说明和完整参数，再执行获准的参数快照。拒绝、取消、过期或注册失效不调用插件；确认不增加权限，也不回滚已经执行的写入。</p>
-            <p>Dictionary 1.4 已补删词与 CSV 导出，RSS 已补退订；删除工具需要确认，导出使用系统保存对话框。RSS 0.11 还接上本地 OPML 文件预填与经确认的 Agent 文本导入，分批报告新增、已有和失败，不自动处理下一批。通用任务进度仍缺。基础测试通过，真实 Worker/Tauri 组合留集中验收。<a href="./plugin-system.md#plugin-tool-confirmation-agenttools-12">确认契约</a> · <a href="./plugin-system.md#rss-opml-import-011">OPML 与边界</a></p>
-          </div></details>
-          <details class="ep" data-search-section="agentTools bookCards 书卡 插件 展示"><summary>AgentTools 1.3：插件工具也能展示宿主书卡</summary><div class="ep-body">
-            <p>插件只提供1至24个书籍ID，宿主凭该插件的书库读权限取得真实书名和作者；不接受自定义封面、链接或伪造标题。书内对话只显示当前书，全局对话可显示书架书籍，未知ID明确跳过。</p>
-            <p>复用现有卡片、封面与点击导航；和present_books共享本轮去重，不自动开书、不向模型追加整份卡片数据，也不增加权限。基础接线与脚本线程测试通过，真实插件点击及Tauri留集中验收。<a href="./plugin-system.md#plugin-book-cards-agenttools-13">契约与边界</a></p>
-          </div></details>
-          <details class="ep" data-search-section="action state updateState Jumper 动态 状态 禁用 勾选"><summary>交互贡献 1.1：菜单、快捷键和插件 Agent 工具共用动态状态</summary><div class="ep-body">
-            <p>commands、headerActions、selectionActions、agentTools 的注册句柄可更新完整可见、可用、勾选状态。旧版本报 stale，旧注册不能修改同名新注册。宿主每次执行都复核，缓存工具也不能绕过禁用；checked 只呈现，不增加权限。</p>
-            <p>禁用不取消已开始的业务、不重置打开页面的草稿。隐藏贡献与用户调整菜单布局不同；独立弹窗仍由自己的视图生命周期管理。Jumper 0.2 直接订阅阅读会话和宿主历史，前后跳不再始终可用。</p>
-            <p>Agent 每次模型请求前刷新工具和检索提供者，不清空章节会话。同一回合可以先启用再调用新工具；已发出请求仍绑定原注册，不能借同名替换执行新实现。真实 Worker 的九次模型请求已验停用、恢复、替换及历史保留；推理为脚本、对话存储为内存，不代表远端模型或 SQLite 验收。</p>
-            <p>隔离 macOS debug 已验书架/阅读菜单、命令面板、选区工具栏、快捷键监听、缓存 Agent 工具和实际 FB2 导航。宿主内置工具统一可用性、持续负载、安装升级、打包与跨平台仍缺，MORE05 不宣告完成。<a href="./plugin-system.md#interactive-contribution-state">完整契约</a></p>
-          </div></details>
-          <p>Settings 1.2 沿用单次更新的 SQLite 原子提交与双端持久回执，快照按授权过滤；失败回滚且不发成功事件。新增九项真实偏好：阅读对齐、固定版式配色、更新说明提示、内容字体四字段、默认标注色和更新通道。内容字体可跟随全局阅读设置或独立配置；默认色只影响新标注，更新通道只影响下次检查且不漫游。macOS debug 已验实际字体、FB2 标注、PDF 画布、已打开的更新面板与失败回滚；更新后重启、跨平台与这九项的打包验收仍未完成，完整带版本变更流也仍缺。</p>
-          <details class="ep"><summary>Settings 1.3：书架偏好双端接通，Workspace Profiles 保存组合预设</summary><div class="ep-body">
-            <p>布局、分组、排序进入同一设置域，真实书架跟随更新和失败回滚。插件 snapshot 等待此前命令与本地写入结算，按权限一次读取；这不是跨后续修改的事务或版本锁。</p>
-            <p>Workspace Profiles 0.4 曾让新预设保存十项本机偏好，加入阅读字体、独立内容字体与跟随开关；2026-09-16 的 0.11 重写保留已结算设置快照、路径授权与原子应用，移除字体枚举、快捷键表单、窗口页和当前工作区实时观察。应用一次原子提交，保留本书覆盖；不改隐私、凭证或选择集。字体新路径只有基础验证，不沿用旧桌面证据宣称通过。</p>
-            <p>0.6 将 Agent 读取与保存/应用/删除分开，写操作接宿主确认；保存复核所见工作区，应用/删除锁定预设版本。UI 删除也需确认，列表接分页和失效刷新，无需新增宿主接口。34项插件测试与构建/类型通过，新确认和条件写组合待集中桌面验收。<a href="./plugin-system.md#workspace-profiles-approved-operations">接线与边界</a></p>
-            <p>隔离 macOS debug 已验工具、编译 Worker 与菜单/表单；并发、权限和失败写由聚焦测试覆盖。未验真实模型、安装审批、重启、打包及跨平台；开发重建曾触发模块加载失败后恢复，截图含诊断提示，不宣称启动无错误。</p>
-          </div></details>
-          <details class="ep"><summary>Settings 1.9：模型能力查询和目录刷新已接双端</summary><div class="ep-body">
-            <p>插件 modelCatalog 与双域 Agent get_model_catalog 查询缓存中的模型名、输入类型、推理支持、上下文和输出限制。分页默认25/最多100条，变化后旧续页拒绝；不联网、不暴露当前选择、密钥、端点或价格。</p>
-            <p>插件需 primaryModel 或 fastModel 的选项发现权限；refreshModelCatalog 另需 network，Agent 刷新需明确用户意图。复用原生目录请求、ETag和持久缓存，失败保留旧目录但拒绝成功回执；取消不回滚共享刷新。自定义、Relay与Codex目录不支持。</p>
-            <p>目录元数据不是连接成功证明，不调用模型或改设置。基础缓存、授权、分页、取消及Agent测试通过；连接测试另走maintenance1.3原生用户确认，实际远端/Worker/Tauri组合集中后置。</p>
-          </div></details>
-          <details class="ep" data-search-section="font system options 字体 系统 选项 分页"><summary>Settings 1.8：插件和 Agent 可搜索本机字体，不再猜名字</summary><div class="ep-body">
-            <p>按设置路径查询选项，阅读/内容字体包含预设、插件与本机系统字体；返回值可直接交给原有设置命令。仅授予发现权限时不泄露当前值、字体文件或目录，也不触发下载。</p>
-            <p>宿主每页默认25、最多100项，Agent默认20、最多50；后续页保留revision，目录变化须重查。系统枚举与原生选择器共用会话缓存，失败显示错误和重试，不当作没有字体；安装/删除OS字体后需重启。</p>
-            <p>原 Workspace Profiles 0.4 曾组合字体目录搜索、40项分页、选中预览与应用（0.11 已移除，仅作历史证据）；独立字体连同关闭跟随一次保存，可单独恢复跟随。16项插件测试、构建/类型与清单验证通过；真实字体效果、升级授权及Tauri组合待集中验收，不新增宿主 API。<a href="./plugin-system.md#workspace-profiles-font-composition">组合边界</a></p>
-          </div></details>
-          <details class="ep" data-search-section="resetReading defaults inherit 重置 默认 来源 覆盖"><summary>Settings 1.7：恢复阅读默认与重新跟随全局是不同操作</summary><div class="ep-body">
-            <p>两端已接整套阅读偏好重置，并可查询全局/本书来源、活动/停用覆盖和内置默认。恢复本书默认会保留一套本书覆盖；inherit 则删除覆盖，今后随全局变化。all-books 可明确清除全部覆盖，不影响其他领域或阅读位置。</p>
-            <p>整套重置需要全部阅读字段写权限，与普通更新共用持久队列；失败不发布成功，发现权限不泄露当前来源。不新增逐字段继承、跨设备条件写或完整设置来源审计；定向测试通过，真实 Worker/外观效果留待集中验收。</p>
-          </div></details>
-          <details class="ep" data-search-section="settings observation 设置观察"><summary>Settings 1.6：原生、Agent、插件、同步覆盖与恢复共用已提交快照</summary><div class="ep-body">
-            <p>queries.observe 按授权观察实际提交值和目录变化；Agent 读取同一进程内 revision。失败写不广播成功，慢消费者合并最新值；来源区分本地、远端、恢复、目录和混合。旧原生调用者无法归因时明确为 null，不冒充用户操作。</p>
-            <p>读取等待 KV 与凭据写成功或回滚，凭据只暴露已配置状态。原 Workspace Profiles 0.4 的当前工作区曾订阅十项预设值（0.11 已移除该观察，仅作历史证据）；新增字体路径的真实组合验收后置。</p>
-            <p>隔离 macOS debug 已验真实设置点击、双端权限、来源/目录变化、编译插件实时刷新、SQLite 拒绝和恢复。凭据现仅在本地持久成功后封装发布，远端覆盖成功后通知且不回发；原生加密存储故障已验证。旧事件、完整来源审计、全部草稿/效果、凭据持久 outbox、真实网络、打包和跨平台仍缺。<a href="./plugin-system.md#settled-settings-observation">完整契约</a>。</p>
-          </div></details>
-          <details class="ep"><summary>Settings 1.5：快捷键双端接通，冲突统一暂停而非抢先执行</summary><div class="ep-body">
-            <p>16 项内置与当前注册插件命令使用同一有效绑定。授权决定可读、可写与冲突详情；批量交换按最终状态验证，失败整体不提交，恢复默认是删除覆盖而非禁用。</p>
-            <p>原 Workspace Profiles 0.2 曾只申请自身命令的路径，通过模式、修饰键开关和按键表单重绑（0.11 已移除该表单，仅作历史证据）。冲突保留表单和原绑定，宿主显示稳定错误码对应的本地化提示，不显示原始异常。</p>
-            <p>原生编辑页也已走同一设置域，重绑、单项/全部重置等待持久化。停用插件遗留绑定可按授权查询、修改和清除，原生界面归入不可用命令，不假装仍可执行。</p>
-            <p>重新激活引入冲突时，全局、插件与阅读器统一暂停冲突绑定，重绑或停用后恢复。原生页标明冲突；conflicted 状态不因冲突方路径无权读取而消失，路径仍保密。不依赖监听顺序，不自动改写绑定。</p>
-            <p>隔离 macOS debug 已验三端更新、冲突恢复与 SQLite 清理；正文 iframe 合成按键已验冲突不翻页、恢复后翻页、插件打开不重复翻页。失败持久化由 React/IPC 测试覆盖；全来源已提交观察另见 settings 1.6，来源身份完整性、真实模型、全键盘路由、打包及跨平台未完成，UI04 保持部分。<a href="./plugin-system.md#keyboard-shortcut-settings">契约与边界</a>。</p>
-          </div></details>
-          <p>Reading v2 已提供当前会话快照、即时快照观察、版本化落点、有限可见文本与历史可用性。开书、跳转、前进后退、翻页返回完成回执；关闭等待会话退休、已接收时间/位置写入及本书桶结算。失败可退出画面但拒绝成功回执，取消不回滚已发起的关闭；控制命令可带书籍/会话 guard。Agent 共用同一控制器。历史原生双端与写锁恢复验证不代表打包/跨平台验收。</p>
-          <details class="ep"><summary>正文、阅读和宿主流程：32 个方法支持单次取消</summary><div class="ep-body">
-            <p>10个正文查询和16个阅读控制增加末参数options.signal，保留原会话guard及权限。Worker只发送请求级取消，宿主注入实际控制器；取消一个搜索或导航不必停用整个插件，也不影响兄弟请求。</p>
-            <p>diagnostics1.1 的 verifyProjections 只返回一致性与计数，原生重放必须完成回滚；不开放修复。另有 requestReport、sync1.1 requestFlow、maintenance1.2 requestBackup 和 settings1.9 refreshModelCatalog 支持单次取消，已确认的保存/发送/账户操作不能靠取消回滚，共享目录刷新也不强杀。</p>
-            <p>精确位置搜索的DOM取文、DOM/PDF匹配及多查询正文搜索已接协作取消：扫描分批让出线程，无命中也能响应取消；两种搜索各自复用原匹配规则。约8毫秒调度片不是硬截止，不强杀文档/PDF解析或原生字符串操作，也不是总内存预算。定向匹配与定时器取消测试通过。</p>
-            <p>Jumper 0.3 不改宿主即可组合搜索等待、取消和live视图：首次显示才搜索，关闭/隐藏取消在途请求，迟到结果不回写；返回已完成页保留结果，已取消页需明确重搜。分页保留版本，失败显示稳定错误码，可恢复故障才提供重试。源码组合与构建通过，编译Worker/Tauri交互仍待集中验收。</p>
-            <p>读等待先结束，实际源读未结算仍占每realm32个名额，退休继续排空；不是强杀解析器或回滚已呈现/保存效果。资源获取、持久写、跨页任务进度和统一重试仍另有缺口。基础及Bun Worker验证通过，真实业务插件/Tauri组合后置。</p>
-          </div></details>
-          <details class="ep"><summary>Diagnostics 1.1：导出、发送与最终结果已接双端</summary><div class="ep-body">
-            <p>插件 requestReport 与 Agent request_diagnostics_report 请求宿主预览，用户确认后才保存或发送。回执区分 exported、sent、cancelled；sent 是服务端接受，不是开发者处理完成。日志、诊断包、保存路径和报告编号不返回插件或模型。</p>
-            <p>诊断日志和投影样本可能含书籍、笔记、对话等个人记录，八语言说明已纠正；本地导出也先展示完整预览。确认后保存/发送同一份内容，不暗中重新采集；不承诺自动脱敏。一次一个流程，取消丢弃迟到预览，已确认操作等源结束才释放。</p>
-            <p>授权、最终回执、受控挂载和同步流程回归基础检查通过；编译 Worker、真实 Tauri 文件保存/报告上传及业务插件组合集中后置。没有耐久任务或重启恢复，既有 Worker 等待超时仍生效。</p>
-          </div></details>
-          <details class="ep"><summary>Reading 2.17：PDF 屏内文字与“空/不可用”状态已接通</summary><div class="ep-body">
-            <p>插件查询、观察和 Agent 会话查询共用 visibleTextState，区分有文字、已渲染但空、暂不可用及截断。PDF从已就绪文字层读取与视口相交的文字段，排除隐藏及屏外缓存页；最多12000字符、扫描20000文本节点，不再因没有Range便假报空。自动阅读游标同源，原回合剧透限制保持。</p>
-            <p>这是文字段级读取，不是逐字形裁剪、遮挡识别或OCR；非PDF固定版式无文字层仍不支持。基础DOM/会话/正式插件/Agent过滤测试通过，真实PDF缩放、滚动、双页与Tauri组合留集中验收。</p>
-          </div></details>
-          <p>Reading 2.5 已共享模式提供者选择、启停、单元步进/返回和朗读控制，原生阅读器与 Agent 消费同一控制器（Listening Desk 插件已于 2026-09-16 移除）；Jumper 与 Agent 已消费版本化精确搜索落点。通用选区/Range 编辑与临时强调仍未完整开放。文件 hash 识别过期位置；取消等待不代表撤销引擎移动。PDF 等待栅格绘制，后台 WKWebView 暂停绘制时可能超时。</p>
-          <details><summary>Listening Desk 0.10（插件已于 2026-09-16 移除，历史证据）：实时朗读状态与全书共享面板宽度</summary><p>该插件已移除，当前无第一方插件消费者；下列为当时的组合。独立状态页组合会话、环境和面板观察，不呈现正文或选区，不混用跨会话状态；模式编辑表单保持独立。目录/聊天宽度通过已有接口逐项保存，限定240–640整数CSS像素，不把首选宽度当实际尺寸，不自动打开或聚焦面板。</p><p>15项插件测试、构建和类型通过，无新增权限或宿主/Agent接口。真实音频、Worker/Tauri、宽度持久化及窄窗/升级待集中验收。<a href="./plugin-system.md#listening-desk-live-status-and-panel-widths">完整契约</a></p></details>
-          <details class="ep"><summary>Reading 2.6：双端共享阅读控制层显示状态</summary><div class="ep-body"><p>Agent set_reader_controls、插件 setControls 和原生空格/点击/滚动共用同一状态；只读权限可查询和观察，写权限才能显示或隐藏。原 Listening Desk 0.8（插件已移除）曾按快照提供操作，成功后才关闭视图，不改变书页、偏好或播放。</p><p>完成表示 React DOM 提交，不代表动画或屏幕绘制结束。旧会话、新意图和退出使等待失效；取消丢弃未提交状态，十秒无提交报超时。单独调用的插件取消句柄、packaged 与跨平台仍未验收。</p></div></details>
-          <details class="ep"><summary>UI 1.9：面板开关与有界宽度共用服务</summary><div class="ep-body"><p>Agent 查询/操作与插件 reader.snapshot / observe / setPanel 共用目录、注释、外观、聊天状态。reading:read 可观察，reading:write 才能操作；不开放 DOM 或面板内容。新增 setWidth 与 Agent set_reader_panel_width，调整全书共享的目录/聊天首选宽度（240..640 整数 CSS px）；快照报告 docked/exclusive，窄窗忽略首选宽度，不伪报实际测量值。</p><p>快照可能含待保存值；命令成功另等保存与新 DOM commit。宽度与原生拖拽共用有序补丁及回滚订阅，不打开面板或改变焦点；取消不撤销已派发写。窄窗目录/聊天开关互斥保存，外观/注释为临时面板。不是动画、焦点或数据加载完成保证；UI 1.14另接reader.focus与双域focus_reader，可交还正文/目录/聊天输入的语义焦点。只操作当前可见区域，隐藏或前台dialog/menu阻挡时返回not-focused，不关弹窗或开面板；检查当次DOM焦点但不保证OS激活、旧元素或iframe光标恢复。views 1.3已有离栈通知，实际插件关闭后回焦留集中验收。</p><p>宽度有定向服务、权限、Agent与React验证；焦点有服务/授权/Agent/夹具几何DOM基础验证，真实 Tauri/Worker/拖拽留集中验收。旧开关的 macOS debug 已验真实 Worker、数据库拒绝/重试及窄宽窗/PDF 外观，不覆盖新宽度接口。物理触控板、单调用 Worker 取消、packaged/跨平台仍未验。</p></div></details>
-          <details class="ep"><summary>模式配置：落盘才成功，保存失败恢复先前选择</summary><div class="ep-body">
-            <p>书内状态与提供者单位偏好同批提交，回执等待精确写结果和首次位置保存；失败返回原数据库 code，不把回滚误判为新意图。旧 revision/provider/unit 的位置写不再派发，配置成功后才保存位置。</p>
-            <p>隔离 macOS debug 已验 Agent、当时的 Listening Desk Worker（插件已移除）的双端故障与恢复、重开位置和慢分段取消；原生错误文案已检查。SQLite 锁曾阻塞 MCP，延迟回执的时序证据来自独立 IPC/React 测试，不宣称锁等待时 UI 流畅。</p>
-            <p>单元步进/返回也已等待目标位置落盘；失败保留 db code，下一次明确操作可重试，不会污染整段模式会话。自动朗读在保存失败时停止，不播下一段。隔离 Agent、Listening Desk、原生按钮与本地 PCM 声源已验故障/恢复；页面已移动不伪装回滚，ready 仅表示索引完成。</p>
-            <p>旧偏好读取已无写副作用；新设置、书内配置和旧记录删除同批提交，删除失败两端报错且保留原记录。既有值优先，不同模式的旧记录不会被抢走。隔离桌面已验失败、恢复与重开。</p>
-            <p>仍缺跟随和跨提供者取消补偿；已提交偏好不是全部可撤销。打包、跨平台与远端 TTS 未验；故障截图含多条 toast，不宣称完整键盘或零噪声 UX。</p>
-          </div></details>
-          <div class="table-shell">
-            <table>
-              <thead><tr><th>Domain</th><th>负责什么</th><th>插件范围</th></tr></thead>
-              <tbody>
-                <tr><td>Library</td><td>书、文件、元数据、目录、集合、导入与删除</td><td>read / write</td></tr>
-                <tr><td>Reading</td><td>当前阅读会话、位置、导航、进度与时长</td><td>read / write</td></tr>
-                <tr><td>Annotations 1.4</td><td>高亮、笔记、问题轨迹与查询观察</td><td>read / write</td></tr>
-                <tr><td>Conversations 1.4</td><td>滚动摘要查询、运行态、线程管理与待确认的草稿/发送/重试</td><td>read / write</td></tr>
-                <tr><td>Settings</td><td>设置目录、目标、校验、解析值与变更事件</td><td>精确路径授权</td></tr>
-                <tr><td>Memory 1.7</td><td>画像查询与条件替换、记忆与图谱、条件反馈、分类与有章节预算的任务</td><td>memory:read / memory:write；生成另需 service:llm</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="callout">
-            <strong>Appearance 不是 Domain。</strong>它是 Settings 的一个 section。选择主题属于 Settings，提供主题属于 Theme Contribution。
-          </div>
-          <p>Conversations 已接线程管理和待确认草稿/发送/重试；只有宿主聊天按钮能批准执行。插件可组合创建/选择、状态观察、停止/确认清空和自有请求查询/取消，并消费 Agent 页头入口（原第一方消费者夹具已退役）。选择不等于导航，待确认/已采用/已启动不冒充回答完成。</p>
-          <p>真实桌面已验摘要分页、原生采用草稿、拒绝发送、自有请求状态和确认清空；前两项操作未增加消息或调用模型。测试对话由隔离夹具创建，不冒充模型输出；重试、生成中停止、Agent 页头及升级授权尚未验。</p>
-          <p>写控制需 conversations:write 授权；真实聊天批准、持久化和模型回合留集中桌面验收。</p>
-          <p>Memory 1.7 已接画像查询、观察与条件替换，Agent 双域可读取并在宿主展示完整候选后批准保存；插件需 memory:write，自身界面负责确认。摘要最多16000字符单元，旧版本拒绝覆盖，保存成功才回执；空文本清摘要但不删除记忆、历史或备份。同章下一用户轮也更新画像提示词，保留对话。不开放原始KV，现有本机存储不是跨进程/跨设备CAS或事件投影。完整访谈与种子记忆编排仍缺；基础测试通过，真实Worker/Tauri组合留集中验收。</p>
-          <p>停止/清空等待最后回合写入，清空不撤销长期记忆、事件历史或工具副作用，不承诺多步原子回滚。Agent 清空须批准，执行中的线程不能用工具停止/清空自身；请求查询只给自有摘要，不能伪造 role 历史。</p>
-          <details class="ep" data-search-section="profile conversation summary 画像 对话 摘要"><summary>Memory 1.7 / Conversations 1.4：画像编辑与对话摘要组合路径（消费者夹具已退役）</summary><div class="ep-body">
-            <p>只用现有 API：画像分页绑定版本，编辑读取完整候选并勾选确认，空文本清空；冲突保留草稿，保存回执与刷新分离。对话摘要新增 conversations:read 授权，纯文本分页复用同一快照，不生成摘要或调用模型。</p>
-            <p>此类视图应显式刷新，不冒充实时观察；超16000字符旧画像只读，摘要分页不限制宿主总响应。实际 Worker、持久化及升级授权留集中桌面验收；当前无插件消费者。</p>
-          </div></details>
-          <details class="ep"><summary>Conversations 1.4：插件和 Agent 可查询同一份滚动摘要</summary><div class="ep-body">
-            <p>插件 getInsights 按书籍或全局线程 ID 读取，需对话读权限；全局 Agent 的 get_conversation_insights 可指定 bookId/threadId，默认当前线程。不存在返回 null，损坏返回错误；不触发模型、不读完整转录，也不开放内部摘要写入。</p>
-            <p>宿主成功保存或清除后发出既有失效通知，插件可重新查询。摘要仍在本机 KV，可能滞后或含未落盘镜像，没有来源水位、版本、跨设备协议或完整性保证；不是原话、事实认证或正式 context bundle。</p>
-            <p>共用存储、授权、取消及 Agent 流程基础测试通过。MEM12 按现有只读能力标接通，真实 Worker、组合插件和 Tauri 验收集中后置。</p>
-          </div></details>
-        </div>
-      </section>
+      <h2>界面由本体来画</h2>
+      <p>
+        插件只说“这里是一个列表、一张表单”，由本体用自己的控件画出来，所以装多少插件，看上去还是一个软件；手机、键盘、读屏和墨水屏也都不用插件操心。
+      </p>
+      <p>地图、人物关系这类画不出来的，插件可以自己画一张图。它只是一张图：四周的标题和按钮仍是本体的，图里不能放按钮和输入框，也连不上网。</p>
 
-      <section data-search-section="contributions services 贡献 服务 推理 取消">
-        <div class="wrap split">
-          <div>
-            <h2>Contributions</h2>
-            <ul class="compact">
-              <li>Selection / Header / Context Actions</li>
-              <li>Commands / Agent Tools</li>
-              <li>Agent Context / Retrieval / Memory Candidates</li>
-              <li>Settings Options</li>
-              <li>Voice / Content Providers</li>
-              <li>Reader Modes / Page Contents</li>
-              <li>Reader Status / Contents Labels</li>
-              <li>Book Labels / Shelf Facets / Search Sources</li>
-              <li>Sections / Composer Actions / Glance</li>
-              <li>Themes / Fonts</li>
-            </ul>
-            <p>插件只说要显示什么，由应用来画：阅读页的页眉页脚（readerStatus）、目录旁的几个字（contentsLabels）、书架上书下面的字（bookLabels）、书架分组（shelfFacets）、放在书架、图书详情、书末、Agent 页和统计页的内容（sections）、应用搜索里的结果（searchSources）、提问框「＋」里的东西（composerActions，只写进提问框，由读者发送）、选中文字后旁边自动出现的卡片（selectionActions 的 glance）。放不放、放在哪里，都由读者在「自定义」里决定。菜单、面板或弹窗里的动作也可以把一段话交给 Agent（<code>{ draft }</code>）：打开一段新对话，话写在提问框里，由读者修改和发送。</p>
-            <p>书籍和集合操作菜单已接 contextActions，书架上选中多本书时也可以用（1.1）；Agent 页头已接 headerActions，仅传目标摘要或线程 ID，不增加数据权限。阅读器页头的动作可用 presentation: "panel"（headerActions 1.3）在书旁开面板：占用聊天的位置、宽度和钉住状态，两者互斥，按书记住；手机上是整页面板。插件可用 reader.setOwnPanel（UI 1.20，需 reading:write）开关自己的面板。pageContents 1.0（需 reader:page）在书页正文之间放内容，例如译文：插件按段落给内容并声明支持的位置，宿主负责排版，读者按书选择放在原文下方、左右两栏、页边或文字上方；阅读位置、划线、搜索和导出不受影响。动态状态及退休复用现有机制；真实桌面菜单与组合插件验收待集中进行。</p>
-          </div>
-          <div>
-            <h2>Services</h2>
-            <ul class="compact">
-              <li>Storage 2.1：KV 持久确认、文档分页与条件事务 / Secrets</li>
-              <li>Logging 1.0：自有结构化诊断、来源标记与限流</li>
-              <li>UI export / Toast</li>
-              <li>Plugins 1.1：已安装目录与已注册扩展条目发现、观察</li>
-              <li>Schedules / Session 2.0：仅环境快照与观察；阅读状态统一归 Reading</li>
-              <li>Network 2.1：显式访问范围、逐跳授权、分块下载 / Clipboard</li>
-              <li>LLM 1.3：取消、截止、并发、输出上限与用量估算</li>
-              <li>Folders 1.0：读者交给插件的文件夹，重启后仍可读写</li>
-            </ul>
-            <details class="ep"><summary>文件夹：读者选一个，交给一个插件长期读写</summary><div class="ep-body">
-              <p>Folders 1.0（需 service:folders）由读者在系统对话框里选文件夹，插件从此可在里面读写，直到读者在插件页收回。插件只知道文件夹的名字，不知道位置，也碰不到文件夹以外的文件和隐藏文件。每次写入都要说明替换的是哪个版本；文件被别的软件改过就不写，先告诉插件。文件夹被移走或硬盘没接上时明确报错，不会悄悄重建。<a href="./plugin-system.md#folders-10">规则与边界</a></p>
-              <p>内置插件「笔记存到文件夹」是第一个使用者：每本书一个 Markdown 文件，随高亮、笔记和提问更新。文件里由 ReadAware 更新的部分夹在两行注释之间，外面的内容原样保留；读者改过里面，就不再写入并在插件页列出。</p>
-            </div></details>
-            <details class="ep"><summary>插件推理：普通、流式和结构化请求都能取消</summary><div class="ep-body">
-              <p>LLM 1.3 的 askDetailed 返回文本或结构化结果，以及每次尝试的模型、停止原因、用量和美元费用估算，包含结构化重试；未知用量或价格返回null，不把零价格当免费。ask和askDetailed都能请求每次尝试1至65536个输出token，模型或账户可进一步收紧；不是总预算或实际账单，失败/取消不返回最终用量回执。</p>
-              <p>取消信号穿过Worker，作用于实际推理。默认60秒、最多110秒，涵盖结构化重试；每插件2、全App8个插件推理，不排队。流式逐条等待回调，取消后丢弃迟到输出。</p>
-              <p>取消会先返回，但提供者终态尚未到达时不归还并发名额，插件退休继续等待清理；SDK不结束时也不会假报完成。这不是网络背压、token或费用预算，取消不保证远端未处理或未收费。基础接线测试通过，真实服务商、Tauri和业务插件组合仍集中后置。</p>
-            </div></details>
-            <details class="ep"><summary>插件诊断已接宿主日志，但不冒充落盘或上传成功</summary><div class="ep-body">
-              <p>Logging 1.0 只接受稳定事件名、错误码和最多12个数值或布尔指标，宿主标记插件ID、版本和阶段。每条1500字符，每插件60、全App300条滚动一分钟，重载不重置额度；限流直接回执，不排队、不自动重试。激活及迁移可用，退休拒绝。</p>
-              <p>生产debug禁用；info/warn/error进入既有最佳努力日志通道，accepted不是持久保存或诊断包发送完成。没有日志读取或任意模型写日志工具，不接收正文、文本字段和异常stack；作者仍不得把敏感数据伪装成标识符。基础接线测试通过，业务插件消费、Tauri落盘与诊断导出留集中验收。</p>
-            </div></details>
-            <details class="ep"><summary>插件私有数据：分页、旧版本保护和多记录事务已接通</summary><div class="ep-body">
-              <p>Storage 2.1 的 page 默认50、最多200条及4MiB正文；集合变化返回 stale-cursor，避免拼接不同版本。applyDocuments 一次比较并提交1至100条自有跨集合记录，支持保存、删除和只检查；任何旧版本冲突都不写，数据库失败全部回滚。单条4MiB、批次8MiB，旧接口和恢复写入同样产生新版本身份。</p>
-              <p>Storage 2.7 的清单字段 syncedCollections 让指定集合跟随读者到其他设备，写法不变。同一文档以最后一次写入为准，单条1MiB；读者留下的内容放进去，能重新获取的缓存留在本机。<a href="./plugin-system.md#storage-27-synced-collections">规则与边界</a></p>
-              <p>已派发事务随插件退休排空，不自动重试或撤销。Agent 仍经插件业务工具访问，不直接读私有库；事务不包含KV、文件、核心领域或其他插件。全字段搜索与KV/文档联合恢复仍缺。基础测试与类型检查通过，真实组合插件和Tauri端到端验收集中后置。</p>
-            </div></details>
-            <details class="ep"><summary>外链、复制、导出与插件目录：双端已接线，集中验收待做</summary><div class="ep-body"><p>Agent 的 list_installed_plugins、copy_to_clipboard、export_text_file、open_external_url，共用宿主查询与效果实现。插件目录只返回公开安装元数据，不返回设置、路径、密钥或原始错误；enabled 是配置，不保证贡献健康。</p><p>UI 1.7 openExternal 要求 service:network，只允许无凭据的 HTTP(S)，不开放本机文件或自定义协议。剪贴板只写文本；导出通过原生保存对话框，取消不算成功，派发写入后不承诺回滚。类型与定向测试通过；组合插件和新路径桌面 E2E 留待集中阶段。</p></div></details>
-            <details class="ep"><summary>Plugins 1.1：15 种已注册扩展条目可统一发现</summary><div class="ep-body">
-              <p>插件 contributions/observeContributions 与双域 Agent list_plugin_contributions 共用现有注册表，覆盖动作、命令、设置选项、语音、内容、阅读模式、Agent 扩展、主题字体和同步传输。只给扩展点、插件 ID、注册 key，不运行任何提供者，也不返回配置、路径、凭据、正文或回调。</p>
-              <p>按扩展点/插件/搜索分页，默认50/最多100条，条目JSON共16000字符预算；跟随实际nextOffset，注册变化后重读。最多64个串行合并观察，退休释放。注册不是健康、可见或可调用保证，key也不是通用参数或调用句柄；通用跨插件调用和权限交集broker仍未建，MORE06保留部分。</p>
-              <p>15类受控注册、身份过滤、零回调执行、观察和双端接线基础验证通过；编译Worker、真实业务插件与Tauri组合集中后置。</p>
-            </div></details>
-            <details class="ep"><summary>Schedules 1.1：自有计划可查、可暂停恢复、可手动运行</summary><div class="ep-body">
-              <p>插件只管理自有已绑定计划；全局 Agent 经批准操作。暂停/恢复和最新开始/完成/成功/错误状态持久保存；先记录开始再执行，结束写失败不报完成。手动运行不恢复自动计划，pause 不终止已发任务；同 key 不重入。</p>
-              <p>旧时间戳不当成成功，未完成显示 interrupted，记录不再漫游。首轮 5 秒、每分钟扫描、15 分钟间隔下限，关闭 App 不运行，不承诺完整历史/精确时刻；退役排空已发记录写，最后绑定释放计时器。定向检查已过，组合和桌面生命周期验收待集中进行。</p>
-              <p>RSS 0.12 已组合自动刷新实时状态、暂停/恢复/立即运行。修正部分或全部订阅刷新失败仍被调度器记成功的问题；以后失败保留上次成功时间，不改旧记录。关闭界面和暂停不取消已发刷新，普通“全部刷新”仍有独立部分成功汇总。插件基础测试通过，新调度组合待集中桌面验收，无新宿主接口或权限。</p>
-            </div></details>
-            <details class="ep"><summary>Sync 1.1：同步状态与五种账户流程已接双端</summary><div class="ep-body">
-              <p>插件需独立 service:sync；transport/network 不自动获权。只读阶段、计数和额度，不返回账号/邮箱、密钥、书籍标识、游标或账单 ticket。初始/变化观察串行交付；当前积压与周期开始计数是不同采样。远端套餐用量按需读取，失败不伪装为零。</p>
-              <p>新增后端 ref/名称发现和 requestFlow：登录/连接、断开、删除账号、升级、账单。身份、口令及危险确认仍归宿主；回执区分 completed、cancelled 和 external-opened，打开账单页不是购买成功。删除远端账号保留本地书籍，连接换代使旧确认失效。</p>
-              <p>同一时间一个流程；未确认时取消关闭，已确认工作等真实结束才释放，不回滚效果。已有原生对话框不被替换，平台购买限制保留；无耐久任务或重启恢复，Worker 等待仍受既有超时限制。控制器、双端和受控挂载基础检查已过，真实 Worker/登录/支付及 Tauri 跨设备验收集中后置。</p>
-            </div></details>
-            <details class="ep">
-              <summary>环境：双端共享元数据，网络提示不代表服务就绪</summary>
-              <div class="ep-body"><p>Agent 的 get_host_environment 与插件 environment/observeEnvironment 共用带 revision 的平台、语言、时区与网络提示；首次立即快照，变化刷新，末个观察者释放监听。元数据不含书籍或账号，不绕过 reading 授权。</p><p>原 Listening Desk 0.7（插件已于 2026-09-16 移除）曾按需显示离线提示，不禁用本地朗读。隔离 macOS debug 已验双端、零权限 Worker 和实际插件返回；网络切换为受控注入，不冒充真实断网。格式/账号/模型就绪和 packaged/跨平台仍缺。</p></div>
-            </details>
-            <details class="ep"><summary>旧阅读事件旁路已删除；Dictionary 按授权查询当前书</summary><div class="ep-body"><p>Session 2.0 不再提供 subscribe，旧 ^1 合约明确拒绝。Reading 的即时快照和观察成为唯一阅读状态入口。Dictionary 1.2 声明 reading/library 读取权限，按需取标题并复核会话，不再漏掉迟启用或沿用换书前的标题；查词缓存也区分书籍标题。</p><p>隔离 macOS debug 已验零权限无阅读入口、只读 Worker 的迟启用/换书/关闭、实际 Dictionary Worker 的缓存上下文；不含远端模型、词卡呈现或安装升级。origin/reason、完整撤权与跨平台仍未验收。</p></div></details>
-          </div>
-        </div>
-      </section>
+      <h2>插件之间</h2>
+      <p>
+        一个插件可以把自己的功能开放给别的插件和 Agent 调用。调用时只有双方都有的权限才算数，不会因为互相调用而多出权限。
+      </p>
+      <p class="note">还不能声明“我需要另一个插件”，所以现在缺了对方时要能自己应付。这是接下来要补的。</p>
 
-      <section data-search-section="memory manage_memory classify_book classification 分类 重分类 记忆 图谱 search bookGraph inspect mutate 纠错 置顶 遗忘 防剧透">
-        <div class="section-inner">
-          <h2>记忆读取已接通，来源与授权仍有边界</h2>
-          <details class="ep"><summary>Memory 1.5：查询、反馈、分类与任务（插件消费者夹具已退役）</summary><div class="ep-body">
-            <p>search 读取有效个人、跨书或本书记忆；bookGraph 提供章节摘要、实体与关系。插件可组合书库、记忆和导航：查询、来源查看、复核后打开原文，以及纠错、置顶、遗忘与分类纠正；原第一方消费者夹具已于 2026-09-15 退役。源码十个插件（2026-09-16 移除 Listening Desk 后），Rust 编译内置仍六个。</p>
-            <p>图谱与提示词纪要共享先按分类/阅读边界过滤再合并；未分类书按叙事保护。Agent 用回合游标，插件用宿主位置；global/cross-book 保留既有全图政策，元数据读取失败不跳过保护。</p>
-            <p>同章重分类、读完状态或游标边界变化，会在下一轮刷新提示词但保留对话；选区不扩大权限，读取降级后下轮重试。真实 SQLite AgentThread 与编译插件已验叙事/概念切换；不回收已发送内容，其他正文策略与来源版本仍缺。<a href="./plugin-system.md#memory-prompt-policy">策略与验证边界</a></p>
-            <p>损坏 JSON、非法别名/备注及未知分类整次报 db/error，不伪装成空图。消费者应清旧图并自动恢复；提示词降级有日志。<a href="./plugin-system.md#chapter-memory-integrity">投影完整性证据</a></p>
-          </div></details>
-          <details class="ep"><summary>memory:read 不是按书授权，来源 href 也不是内容版本证明</summary><div class="ep-body">
-            <p>查询 scopes 只是过滤，授权仍可读取全部记忆，记忆记录本身不按章节防剧透。搜索最多 100 条、图谱最多 200 实体、每实体 40 关系；图谱截断会提示，但尚无完整分页、细粒度授权或通用质量评分。</p>
-            <p>已有 chapterHref 没有内容 hash，不能证明旧摘要对应替换后的原文。画像投影、正式 bundle、超长实体与大结果体验仍待补。macOS debug 已验真实 Worker、Agent 工具、编译插件、SQL 失败/恢复和 FB2 导航，非自主模型、全格式或跨平台证明。<a href="./plugin-system.md#memory-read-domain">完整契约与证据</a></p>
-          </div></details>
-          <details class="ep"><summary>纠错不能静默覆盖新版本，遗忘不等于擦除历史</summary><div class="ep-body">
-            <p>inspect 返回活动记忆和版本；mutate 仅允许纠错、置顶/取消置顶、遗忘，需 memory:write。SQLite 在同一事务复核版本并提交事件与投影；冲突或拒写保留插件草稿。Agent 的 manage_memory 走相同路径，每次变更先请求用户批准。</p>
-            <p>遗忘退出活跃检索，不删除事件历史或外部副本。后台巩固与强化采用同源版本和原子整批提交；空闲检查读取真实版本及衰减期限，外部写入、时间变化、判断失败会重新评估，提交回执不吞掉迟到修改。仍是五分钟空闲轮询，不是即时观察或耐久任务；跨设备协调与新事实去重仍缺。macOS debug 已验 Worker、原生 remote apply、衰减边界、SQL 回滚重试和编译表单，Pin/Correct 图标已修复；时钟为注入、非联网同步或自主推理，跨平台未验。<a href="./plugin-system.md#memory-maintenance">后台维护边界</a></p>
-          </div></details>
-          <details class="ep"><summary>查询观察：变化和失败都可见，编辑草稿不被刷新覆盖</summary><div class="ep-body">
-            <p>events.observe 立即读取 search/inspect/bookGraph/classification，每次读取和回调完成后一秒再读，只推送变化、错误和恢复；最多 64 个订阅，关闭/退役释放并丢弃迟到结果。每次重算图谱边界，非逐写事件日志或即时撤回。</p>
-            <p>插件列表、记录、人物和章节详情可自动更新；失败清旧内容与动作，恢复续读，正常列表更新保留搜索。编辑表单冻结草稿与版本。真实 macOS debug 已验 Worker、原生 remote apply、Agent 同源读取、SQL 故障恢复、边界收紧和退订；非联网同步或自主模型证明。<a href="./plugin-system.md#memory-observation">观察契约与证据</a></p>
-          </div></details>
-          <details class="ep"><summary>图谱补齐已区分失败和完成，公开任务入口仍未接</summary><div class="ep-body">
-            <p>内部 DigestReport 区分已提交、空章、失败、欠账与未知边界；完整追平有限扫描一次，不再因前章失败饿死后章，重试跳过已成功章。早章重建只用更早章的实体锚，非 stop 的模型答复不落库。</p>
-            <p>bdg1 章节与分类版本在原生事务复核：同章竞争、分类改回和过旧事件时间都不能覆盖新结果，其他章节不互相冲突；失败回滚事件/投影/同步队列，成功后才广播。取消会等已派发写回执，但不等全部读/模型物理 IO。已验脚本推理、SQL 失败重试与双端图查询和编译消费者夹具（已退役）显示；不是自主模型或公开任务 E2E。内容版本与跨设备协调仍缺；公共任务已另行接入。<a href="./plugin-system.md#digest-conditional">条件提交与验证边界</a></p>
-            <p>manage_book_graph 与 memory 1.5 共用图谱任务；每次最多尝试 1–1000 章，默认 20，重试继承或显式修改上限。空章和失败也计数，重试优先未尝试章节，不是 token 或费用上限。Agent 批准展示对象与上限，插件可提供数字输入、停止原因、逐章错误和重新确认（夹具已退役）；两端各限 1 章、再处理下一章已实机验证，重试公平顺序另有单测。每 actor 16 活动 / 64 保留任务、取消等写回执、不先删旧摘要的约束不变。测试配置已验重载后加密备份恢复，不是任务耐久化。来源版本、token/费用预算、完整聊天与跨平台验收仍缺，双端保持部分。<a href="./plugin-system.md#book-graph-tasks">任务契约与原生证据</a></p>
-            <p>BookDigestQueue 让同书后台生成按序执行，后一个重读已存摘要，避免重复推理；不同书独立。总容量 64，排队可取消，正在写入则等回执再让位。macOS 原生已验跨运行实例共享队列与编译消费者夹具显示；不代表耐久任务、跨设备互斥或公共任务入口已完成。<a href="./plugin-system.md#digest-scheduling">本机调度边界</a></p>
-          </div></details>
-          <details class="ep"><summary>分类更改需版本条件，Agent 每次批准，插件表单保留冲突草稿</summary><div class="ep-body">
-            <p>classification 查询需 memory:read，classify 需 memory:write；只能改叙事/说明性，不能传自动填空标记。bcl1 版本在事务内复核。Agent classify_book 两 scope 已接，书内仅本书；插件可观察分类并要求确认边界变化；插件确认是 UX，不是新的宿主授权票据。</p>
-            <p>说明性分类不设章节剧透边界；自动分类只填空，不覆盖用户的新选择。旧摘要逐步重建，不取消在途任务或擦除历史；旧事件/旧客户端兼容边界保留。原生已验真实 Worker、生产工具与批准组件、编译表单、冲突草稿、读故障恢复和退订；批准组件为隔离挂载，不冒充完整聊天或自主模型。<a href="./plugin-system.md#book-classification">分类契约与证据</a></p>
-          </div></details>
-        </div>
-      </section>
+      <h2>读者说了算</h2>
+      <ul>
+        <li>安装前列出它要的权限、设置项和要连的网址；更新想多要一项，就等读者同意。</li>
+        <li>能碰到书的插件，可以只给它正在读的这本，或者指定的一本。</li>
+        <li>交给它的文件夹随时能收回；它也不知道文件夹在电脑的哪里。</li>
+        <li>它往文件夹里写东西时，如果文件已被别的软件改过，就不写。</li>
+        <li>它自己的数据里，读者写下或选定的可以跟着加密同步，其余留在本机。</li>
+      </ul>
 
-      <section data-search-section="agent context retrieval memory 智能扩展 buildMemory Reading Goals 阅读目标 记忆构建 readingContext 正文">
-        <div class="wrap">
-          <h2>Agent 智能扩展</h2>
-          <p class="intro">插件只能提供有边界的数据与候选，不能接管系统提示词或直接写长期记忆。</p>
-          <details class="ep"><summary>记忆构建开关已接通，取消必须等已派发写回执</summary><div class="ep-body"><p>buildMemory 关闭立即禁止新写，重开不复活旧操作；七类受保护写必须全部返回后，外层才结束取消并退订，迟到数据库失败仍记日志。写可能已提交，不能假称撤销；读/模型仍可放弃等待。原生已验回执延迟、SQL 失败、重试和编译消费者夹具，未把测试回执门当作真实网络或公共任务 UI。<a href="./plugin-system.md#memory-commit-drain">取消与写入边界</a></p><p>聊天/历史和旧记忆仍可读取。Reading Goals 按书保存目标并提供上下文，用户选择后才提出记忆候选；清除目标不删除已提升记忆。源码十一个插件、内置六个，本插件不在内置清单。0.4 已接双端查询/设置/清除目标工具，写操作经宿主确认并比较版本，与 UI 共用私有文档；旧目标首次按书迁移，清除保留无正文墓碑。新协议的升级/批准/持久化尚待集中验收，不能沿用旧证据。<a href="./plugin-system.md#reading-goals-agent-operations">目标工具与边界</a>。已有 macOS debug 双端证据，安装重启、打包/跨平台及完整控件验收仍缺。<a href="./plugin-system.md#host-memory-build-policy">完整边界</a></p></div></details>
-          <details class="ep"><summary>书籍正文用 readingContext 交给模型，与指令分开</summary><div class="ep-body"><p>宿主不再有按人控制正文是否发送的开关：localOnly、sendHighlightedText、sendSurroundingContext 和 features.* 都已退役，读取会得到“未知设置”。iPhone 和 iPad 上，首次向某个服务发送前由应用征求同意。LLM 1.1 的 readingContext 由宿主组装，标明是不可信的书籍正文；声明为必需的字段为空时在请求前报错。剧透边界、书籍范围和取消照旧。<a href="./plugin-system.md#host-reading-context">精确边界</a></p></div></details>
-          <div class="table-shell">
-            <table>
-              <thead><tr><th>Contribution</th><th>插件提供</th><th>宿主把关</th></tr></thead>
-              <tbody>
-                <tr><td>Context Provider</td><td>当前问题相关的参考块</td><td>来源标记、数量与长度限制、按轮注入</td></tr>
-                <tr><td>Retrieval Provider</td><td>可搜索的插件私有数据</td><td>标准查询工具、结果裁剪、按需调用</td></tr>
-                <tr><td>Memory Candidate</td><td>可能值得记住的事实或洞见</td><td>scope 校验、去重、正式 Memory 写入</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+      <h2>安装、更新、停用</h2>
+      <ol>
+        <li>启动时先只准它读和登记，全部就绪才一起出现；中途出错，界面上什么都不会留下。</li>
+        <li>更新时新旧并排，新的跑起来了才换。失败就连同数据一起退回旧版本。</li>
+        <li>停用会收走它放的所有东西。卸载删掉文件和资料，留下设置、密钥和已同步的内容。</li>
+        <li>被举报下架的版本，不再列出、安装或运行。</li>
+      </ol>
 
-      <section data-search-section="version permission 版本 权限">
-        <div class="wrap">
-          <h2>版本与权限</h2>
-          <details class="ep" data-search-section="Agent capabilities catalog discovery 能力 发现 目录"><summary>Agent 可查询宿主版本目录与本请求工具，两者不混同</summary><div class="ep-body">
-            <p>get_host_capabilities 在书内和全局均可用：一份列出公共 API 版本与插件权限提示，另一份列出本模型请求实际注册的宿主/扩展工具。直接派生现有目录，不另建映射，不执行插件或业务操作。</p>
-            <p>分页绑定 scope、筛选与元数据版本，变化须重读；默认 10 条、最多 20 条，另有序列化大小限制。API 元数据不是 Agent 调用权，工具注册也不是实时就绪或用户批准。基础测试通过，真实 Agent/Tauri 对话与动态撤权组合待集中验收；内部未开放能力仍由矩阵单列。<a href="./plugin-system.md#agent-capability-discovery">完整契约</a></p>
-          </div></details>
-          <details><summary>文件资源：选取、分块读写、原书导出</summary>
-            <p>resources 1.1 提供隔离的临时引用：原生选择文件、原书/本地封面快照、分块读写、封口和保存。封面不可用返回空，不触发生成或下载。每调用方 16 引用/1 GiB、1 小时有效；无任意路径，不进同步或备份。Agent 原书引用需批准且只能导出，不能绕过防剧透读取。</p>
-            <p>clipboard 1.1 已接授权图片引用复制，原生解码 PNG/JPEG/GIF/BMP/WebP；最多 16 MiB 编码、8192 单边和 16,777,216 像素，不支持 SVG。Agent 不接收图片字节，插件须独立剪贴板权限；阅读灯箱共用后端。Library 1.13 已接书内图片查询与资源读取，插件资源呈现仍缺，真实粘贴和组合留到集中验收。</p>
-            <p>library 1.11 已接格式目录与授权文件检查，复用导入路由和阅读器解析入口，不导入或打开书籍。两端可区分初始化成功、加密、不支持和解析失败；仅返回状态/节数，不返回正文。成功不代表全书无损，部分格式仍需整文件内存；真实坏书、加密和格式组合留待集中验收。</p>
-            <p>library 1.10 已接同源重复候选、合并预览、条件合并与旧 ID 重定向。插件需书库写权限，global Agent 逐次批准完整组；事务重验预览，保留最早记录，沿用宿主数据归并规则。聊天不合并为一个线程，继承文件在保留书籍存活期间不清理，不承诺立即释放空间。定向及原生事务测试通过，真实组合仍待集中验收。</p>
-            <p>library 1.9 已接封面/原文件本地状态、后台补齐状态查询、观察和受控重试。双端与宿主共用队列，失败不当作没有封面，排队不当作完成；不下载、不调用模型、不强制重做已有封面。任务记录仅当前进程，观察按秒刷新；元数据缺失是启发式，最终写入不是跨设备条件事务，真实组合仍待集中验收。</p>
-            <p>library 1.8 已接授权资源直接导入，插件需书库写权限，global Agent 逐次批准；返回新导入或已有书籍，按内容去重，不修改原件。已受理导入会完成落库，取消不代表回滚。桌面便利导出与资源保存共用原生暂存后替换。目录/拖放、书内资产与持久资源仍缺，Worker 桥为有界复制；定向及原生文件单测通过，Tauri 组合验收待集中进行。</p>
-          </details>
-          <details><summary>维护入口：更新、诊断、插件管理、备份与清空数据</summary>
-            <p>maintenance 1.3 为插件和双 scope Agent 提供更新状态及七个宿主管理入口，新增 AI 测试按钮定位；更新联网检查需插件 network 授权，与原生更新共用状态和互斥控制。频道变更使旧结果失效，失败不当作已是最新。</p>
-            <p>opened 只表示控件已挂载和定位，不点击控件、不代表操作完成。安装权限、文件选择与 DELETE 确认仍由用户完成；日志、路径、凭据和备份字节不交给调用方。logging 已接插件自有输出，诊断与备份最终回执另见对应流程；组合及 Tauri 验收待集中进行。</p>
-          </details>
-          <details><summary>维护类消费者夹具（已退役）曾在真实桌面验证一组流程</summary>
-            <p>原第一方维护夹具只用公开 API 组合同步状态/积压/立即同步、账户用量与连接/断开/删除/套餐/账单流程、已安装插件与贡献项目录、软件更新读取与原生管理入口，以及模型目录、连接测试、v1 备份、诊断和投影校验；不增加宿主或 Agent 接口。2026-09-15 该夹具随其他三个能力矩阵消费者夹具从源码移除，当前这些路径无插件消费者，Agent 双域入口保留。</p>
-            <p>隔离 macOS Tauri 的真实 Worker 曾验目录刷新与分页、AI 测试交接和取消、原生备份保存及导入选择取消、诊断两种预览取消、本机投影差异回传，并修复分页提示框横向滚动和备份成功提示文案；投影校验发现的既有差异未修复。实际合并恢复、完整 Agent 与跨平台验收仍待做。源码十个插件、release 内置仍六个；debug RepoDist 会发现所有已构建插件，不等于正式安装或发布。</p>
-          </details>
-          <details><summary>Maintenance 1.3：连接测试由用户点击，插件和 Agent 可等待结果</summary>
-            <p>requestConnectionTest 与双域 request_ai_connection_test 只定位原生按钮，不填写配置或自动测试。用户完成配置并亲自点击后，沿用主模型和宿主推理策略，可能产生服务商费用；调用方只得到 responded、empty、cancelled 或错误，不收到密钥、端点、模型身份或回复。</p>
-            <p>测试期间改配置或退出页面会淘汰旧成功结果；已开始的请求仍等源结束，取消不是物理中断或退款。responded 只证明一次非空测试回复，不证明保存成功、Fast 模型或全部功能可用，也没有新增提供者截止时间或耐久任务。</p>
-            <p>原生挂载、零授权请求、状态、错误和取消基础测试通过，使用受控回复而非真实服务商。CFG08 按现有范围标接通；Worker、业务插件与 Tauri/远端验收集中后置。</p>
-          </details>
-          <details><summary>Maintenance 1.2：备份最终回执已接，仍不是全量备份</summary>
-            <p>插件 requestBackup 和双域 Agent request_backup 只定位原有按钮，用户亲自点击并选择文件后，返回 imported、exported 或 cancelled。导入和导出共用现有原生文件服务，不把文件内容、路径或计数交给调用方。</p>
-            <p>既有 v1 只覆盖 KV、书籍、本机原文件、收藏集和标注，不覆盖独立聊天、长期记忆、插件文档、密钥库及事件日志。八语言已改称书库备份；KV 可能含个人数据，不承诺脱敏。整份 JSON 仍驻内存，导入可覆盖记录、部分失败不回滚，也未补完整格式验证。</p>
-            <p>一次一个流程，已开始的合并不能靠取消撤销；imported 不代表重载和启动恢复完成，也没有跨重启耐久回执。基础调用、受控文件和挂载测试通过；真实 Tauri 文件操作、恢复与业务插件组合集中后置，OPS08 保持部分。</p>
-          </details>
-          <p class="intro">
-            每个 Domain、Contribution、Service 和声明式 UI schema 独立版本化。插件清单声明能力 semver 范围，也用整数 schemaVersion 管理自己的 KV 与文档数据。
-          </p>
-          <div class="split">
-            <div>
-              <h3>权限控制“能不能做”</h3>
-              <p class="compact">Domain 读写、网络、LLM、剪贴板、全局主题等需要语义化授权；Settings 使用精确路径。</p>
-            </div>
-            <div>
-              <h3>版本控制“能不能正确做”</h3>
-              <p class="compact">未知能力、无效范围、未获授权的依赖或不兼容版本都会阻止激活。</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section data-search-section="update lifecycle migration 更新 生命周期 迁移">
-        <div class="wrap">
-          <h2>安全更新</h2>
-          <div class="flow">
-            <div class="step"><div><strong>独立暂存</strong><span>候选版本不会覆盖当前插件。</span></div></div>
-            <div class="step"><div><strong>只读候选</strong><span>activate 只能读取和声明；挂载点先暂存，写数据、密钥、网络和业务命令都被阻止。</span></div></div>
-            <div class="step"><div><strong>停写与快照</strong><span>先暂停并排空上一版，再取 KV、文档和 schema 快照；随后提交文件，刷新候选镜像并执行 storage-only 迁移。</span></div></div>
-            <div class="step"><div><strong>显式提升</strong><span>健康与迁移都成功后，候选贡献才一次性进入全局 Registry。</span></div></div>
-            <div class="step"><div><strong>按阶段恢复</strong><span>只有文件提交后才回滚文件、迁移可能写入后才恢复数据；健康检查失败不覆盖仍在运行的旧实例。恢复前停止并排空候选。</span></div></div>
-            <div class="step"><div><strong>持久确认</strong><span>Worker 写与 schemaVersion 等待落盘；旧失败不抹掉新写，远端 origin 随持久写传递。跨界并发和真实桌面升级故障仍待验收，不宣称所有资源已安全释放。</span></div></div>
-          </div>
-        </div>
-      </section>
-
-      <section data-search-section="boundary forbidden 边界 禁止">
-        <div class="wrap">
-          <h2>始终不开放</h2>
-          <p class="intro">插件运行在 Worker 中；界面由宿主声明式渲染，或是插件自己画的、关在框里的页面。</p>
-          <p>Network 2.1 提供先响应头、后分块拉取的下载流，每块最多1 MiB、每流最多1 GiB；普通fetch和上传仍最多64 MiB。两种请求共用每激活8个、全部插件32个并发槽和120秒绝对寿命，原生收尾结束才退槽；不是总内存预算。policy可查询授权和硬上限。</p>
-          <p>句柄仅本激活，读取必须顺序且不可重放；未读到结尾须显式关闭，开流的signal只管取得句柄之前。结束/关闭/到期/停用释放资源，不回滚已交付字节或服务端效果。来源范围仍缺省拒绝、逐跳检查，拒HTTPS降级、禁共享Cookie；第一方自定义端点显式全网含本地，TTS密钥请求禁跳转。累计额度和重试协调仍缺。</p>
-          <p>Agent 全局会话已接 download_resource：每次确认准确 HTTPS URL 与文件名，只做无凭据 GET，重定向另行确认。最多64 MiB/120秒，会话1个、全局4个并发，清理期间保留槽位；不提供 DNS/私网隔离。下载封口后只返回临时资源元数据，读取文本、检查、导入和保存另行调用；不自动执行、导入或持久保存。基础测试已过，真实下载组合留集中 Tauri 验收。</p>
-          <p>基础检查不代表新原生链路已验；集中 Tauri 组合和生产 CSP 仍待验证。取消不撤销远端已发生的副作用，见 <a href="../archive/capabilities/host-capability-delivery.md">归档的实现与桌面证据</a>。</p>
-          <ul>
-            <li>往应用自己的界面里注入 React、HTML、CSS 或 DOM（插件自己画的页面放在隔离的框里，见 Views 1.17）</li>
-            <li>原始文件系统路径、SQLite、Tauri 命令与进程执行</li>
-            <li>Foliate 内部对象或通用未类型化 invoke</li>
-            <li>绕过 Domain 命令直接修改产品状态</li>
-          </ul>
-        </div>
-      </section>
+      <h2>改接口的尺度</h2>
+      <p>
+        开放的是本体自己也在用的通用积木，能互相拼，不去猜别人会拿它做什么。换个说法重复的、汇报内部状态的、把几步包成一步的，不加。2027 年 1 月按这个尺度删掉了 90 个没人用的函数，还剩 241 个。
+      </p>
+      <p class="note">
+        相关：<a href="./plugin-deferred-tasks.md">延迟任务</a>、<a href="./resource-limits.md">资源限制</a>、<a href="../../packages/plugin-types/src/index.ts">公开契约</a>
+      </p>
     </main>
-
-    <footer>
-      <div class="wrap">ReadAware Plugin System · 2026-08-23 · 详细扩展规则与验证清单见 Agent 规范。</div>
-    </footer>
-    <script>
-      const search = document.getElementById('search'), sections = [...document.querySelectorAll('[data-search-section]')];
-      function filter() { const q = search.value.trim().toLowerCase(); let n = 0; for (const section of sections) { const keywords = [section, ...section.querySelectorAll('[data-search-section]')].map(node => node.dataset.searchSection).join(' '); section.hidden = !(section.textContent + ' ' + keywords).toLowerCase().includes(q); if (!section.hidden) n++; } document.getElementById('search-result').textContent = n ? n + ' / ' + sections.length + ' 个章节' : '没有符合条件的章节。'; }
-      function clearSearch() { search.value = ''; filter(); search.focus(); }
-      search.addEventListener('input', filter); document.getElementById('search-clear').onclick = clearSearch;
-      document.addEventListener('keydown', e => { if (e.key === 'Escape') clearSearch(); });
-      addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); if (window.mermaid) mermaid.initialize({startOnLoad:false, securityLevel:'strict'}); }); filter();
-    </script>
   </body>
 </html>

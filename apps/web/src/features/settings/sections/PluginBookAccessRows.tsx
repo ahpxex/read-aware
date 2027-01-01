@@ -1,6 +1,6 @@
 /**
  * A plugin's book access, on the plate of its permissions (docs/plugins/plugin-system.md,
- * "Book Object Access"): the grant the host enforces, edited as a draft and
+ * "Book Access"): the grant the host enforces, edited as a draft and
  * applied with Save (there once something changed), which drains and restarts the plugin.
  */
 import { Button, Caption, InlineError, Plate } from "@read-aware/ui";

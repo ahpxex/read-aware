@@ -1,15 +1,17 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { AppError } from "@read-aware/core";
 import type { PluginDisposable, PluginPermission } from "@read-aware/plugin-types";
 import * as db from "../features/annotations/lib/annotation-db";
 import * as mutations from "../features/annotations/lib/annotation-mutations";
 import type { Ask, Highlight, Observed } from "../features/annotations/lib/annotation-types";
+import { agreeToDeletions } from "@tests/helpers/plugin-deletion";
 import { createAnnotationsPort } from "../features/ai/agent/ports/annotations-port";
 import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
 import { createAnnotationsDomain } from "./annotations";
 import * as sources from "./annotation-source";
 
 const cleanups: (() => void)[] = [];
+beforeEach(() => void cleanups.push(agreeToDeletions()));
 afterEach(() => {
   for (const cleanup of cleanups.splice(0).reverse()) cleanup();
 });

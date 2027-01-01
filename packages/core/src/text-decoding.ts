@@ -7,7 +7,7 @@ import { detectTextEncoding } from "./text-encoding";
 /** Decode a plain-text book. Bytes that are no character are replaced, never refused: a book always opens. */
 export function decodeTextBook(bytes: Uint8Array): string {
   // A NUL is no text; some converters end lines with one.
-  return new TextDecoder(detectTextEncoding(bytes)).decode(bytes).replaceAll("\0", "");
+  return new TextDecoder(detectTextEncoding(bytes)).decode(bytes).split("\0").join("");
 }
 
 /** No character of any of these encodings is longer. */

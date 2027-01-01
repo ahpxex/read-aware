@@ -171,10 +171,10 @@ function likeness(text: string, encoding: string): number {
 function unmarkedUtf16(bytes: Uint8Array): string | null {
   const sample = bytes.subarray(0, SAMPLE_BYTES);
   if (sample.reduce((zeros, byte) => zeros + (byte ? 0 : 1), 0) < 3) return null;
-  const [best] = ["utf-16le", "utf-16be"]
-    .map((encoding) => ({ encoding, score: likeness(new TextDecoder(encoding).decode(sample), encoding) }))
-    .toSorted((a, b) => b.score - a.score);
-  return best!.score >= 0.4 ? best!.encoding : null;
+  const score = (encoding: string) => likeness(new TextDecoder(encoding).decode(sample), encoding);
+  const [little, big] = [score("utf-16le"), score("utf-16be")];
+  if (Math.max(little, big) < 0.4) return null;
+  return little >= big ? "utf-16le" : "utf-16be";
 }
 
 /** Bytes that are UTF-8 but for a few: no other encoding falls into its pattern again and again. */

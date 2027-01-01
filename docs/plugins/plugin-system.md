@@ -134,6 +134,31 @@ answering. A plugin arranges what is around the text and how a conversation look
 When a page is done, the built-in plugins on it move over and the contribution points nothing uses any more are
 removed.
 
+### What The Agent Can Do
+
+*Settled in January 2027, not built.* The Agent's abilities are not listed apart either. They follow from the
+same graph: **what the reader has, the Agent can find and read, and what can be done to it in the app, it can do.**
+
+A plugin and the Agent differ in what they are for. A plugin is there from its installation on: it changes the tree
+and adds to the graph. The Agent works on the graph when it is asked to. They overlap only in the actions, and those
+are written once:
+
+- **An action belongs to a kind of thing**: its name, what it needs, what it changes, whether the reader is asked
+  first. The menu, the shortcut, a plugin and the Agent use that one. Today they
+  share the command underneath, but the menus and the Agent's tools each describe it again. The actions of a page
+  move over in the same step as the page.
+- **A kind a plugin brings is known to the Agent** by what it declares. Today every such plugin writes tools for it:
+  the dictionary five, the feeds six. Its text stays [material and not an instruction](#for-the-agent).
+- **An action is not a tool.** A model chooses badly among hundreds. It gets a few general tools, to find, to read
+  and to act, and learns the actions of a kind when it meets one. The evals decide whether that is as good as now.
+- **What comes from no thing is listed by hand and stays short**: the web, seeing a picture, drawing a figure, asking
+  the reader, remembering.
+- **How the interface is arranged is data too**, so the Agent can put a page into the navigation when asked. It
+  changes the arrangement and presses no button.
+
+Open: whether the Agent may also make a page for the reader out of the blocks, shown first and kept when agreed to.
+A page is an arrangement and needs no code.
+
 ### The Panels Beside A Book
 
 *Settled in January 2027, not built.* Today the left panel shows the contents or the notes, the right one the

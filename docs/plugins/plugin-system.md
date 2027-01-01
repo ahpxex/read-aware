@@ -158,6 +158,17 @@ So there are two ways to another statistics page, and the first is kept small on
   ours. The blocks in it stay the app's, so a fault repaired in one is repaired in both. The plugin keeps the
   version it was derived from, so that its author can see what has changed in ours since.
 
+So a derived page is mostly made of blocks that are not the plugin's, as a mod's house is of the game's own
+bricks. The plugin owns which blocks stand where and what they show; each block belongs to whoever brought it:
+
+- **The app's** blocks are part of the contract. They may come to look better, in every page at once, but are
+  not taken away while a plugin uses them. A plugin that wants a day of the diary to look otherwise puts a
+  block of its own there.
+- **Another plugin's** blocks are not copied along. The places for them are, under the same names, so the
+  reader can put them there too. When that plugin goes, its place is quietly empty.
+- **Standing in a page gives no permission.** The app fills its own block. A plugin can place the list of notes
+  without being able to read one, and asks for `annotations:read` only when it wants to know what is in them.
+
 A derived page stands beside ours or, if the reader says so, [in its place](#what-a-plugin-may-replace).
 
 **A view is written once and says where it can stand**: as a page, in a panel beside a book, as a part of one of

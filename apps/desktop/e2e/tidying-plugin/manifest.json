@@ -1,0 +1,22 @@
+{
+  "id": "tidying-specimen",
+  "name": "Tidying Specimen",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.7.0",
+  "description": "Puts the details of each imported book right with the reader's model, for the desktop end-to-end tests.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": [
+    "library:write",
+    "service:llm"
+  ],
+  "requires": {
+    "domains": {
+      "library": "^1.37.0"
+    },
+    "services": {
+      "llm": "^1.3.0"
+    }
+  }
+}

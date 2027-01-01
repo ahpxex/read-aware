@@ -342,6 +342,10 @@
             <p>翻页与排序默认替换完整视图，不堆积返回历史；沿用错误提示、忙碌禁用和退休清理，失败保留旧页。插件仍需原有数据授权，不增加 Agent 工具。基础与挂载测试通过；真实 Worker/Tauri 组合、窄窗和键盘焦点待集中验收。Tree 与资源位图已由 1.6/1.7 接入，编辑器 schema 仍缺。<a href="./plugin-system.md#paged-lists-and-tables-views-15">完整契约</a></p>
             <p>动作优先级：PluginAction 可声明 priority 为 primary 或 secondary。列表、表格、树形和详情工具栏由宿主拆分：primary（及未声明优先级的 solid 动作）始终内联，secondary 始终进入“更多”菜单；未声明优先级且不超过三个动作时全部内联，否则未声明的动作按声明顺序填满共两个内联位后其余折叠。优先级只决定位置，不改变启用、确认、忙碌与键盘/焦点行为。<a href="./plugin-system.md#action-priority-and-toolbar-overflow">工具栏契约</a></p>
           </div></details>
+          <details class="ep" data-search-section="webview own page html canvas 自绘 页面 自由"><summary>Views 1.17：插件可以自己画页面</summary><div class="ep-body">
+            <p>现成的视图画不出的东西（地图、关系图、看板、可以拖动的图表），插件用自己的 HTML 页面来画，可以带任何前端库。它能放在视图能放的所有地方：整页、书旁的面板、弹窗、应用各页里的区块、插件设置。页面自动得到应用的字体和颜色，跟着主题变；插件用 <code>data</code> 给它数据，它用 <code>readaware.send</code> 回话。</p>
+            <p>需要权限 <code>ui:webviews</code>，安装时会告诉读者。页面自成一处：碰不到应用和别的插件，不能联网，不能保存东西；要做什么都得通过它的插件，由插件的权限决定。这和 Visual Studio Code 的 webview 是同一种做法。<a href="./plugin-system.md#pages-of-its-own-views-117">写法与边界</a></p>
+          </div></details>
           <details class="ep" data-search-section="tree hierarchy keyboard 树形 层级 键盘"><summary>Views 1.6：声明式树形视图已接通</summary><div class="ep-body">
             <p>根视图、组合块和 live 快照支持最多500节点/12层的树，包含初始展开、节点动作和分页。宿主处理展开、方向键、首尾定位与名称键入；节点身份全树唯一，标题纯文本。</p>
             <p>展开只显示已提供的子节点，不暗中加载或调用插件；live 更新保留存续分支的展开状态，移除焦点节点退到祖先且不抢外部焦点。换页/重挂载重新初始化，不是跨视图焦点恢复。沿用动作授权、错误和退休，不新增 Agent 工具。</p>
@@ -668,13 +672,13 @@
       <section data-search-section="boundary forbidden 边界 禁止">
         <div class="wrap">
           <h2>始终不开放</h2>
-          <p class="intro">插件运行在 Worker 中，界面由宿主声明式渲染。</p>
+          <p class="intro">插件运行在 Worker 中；界面由宿主声明式渲染，或是插件自己画的、关在框里的页面。</p>
           <p>Network 2.1 提供先响应头、后分块拉取的下载流，每块最多1 MiB、每流最多1 GiB；普通fetch和上传仍最多64 MiB。两种请求共用每激活8个、全部插件32个并发槽和120秒绝对寿命，原生收尾结束才退槽；不是总内存预算。policy可查询授权和硬上限。</p>
           <p>句柄仅本激活，读取必须顺序且不可重放；未读到结尾须显式关闭，开流的signal只管取得句柄之前。结束/关闭/到期/停用释放资源，不回滚已交付字节或服务端效果。来源范围仍缺省拒绝、逐跳检查，拒HTTPS降级、禁共享Cookie；第一方自定义端点显式全网含本地，TTS密钥请求禁跳转。累计额度和重试协调仍缺。</p>
           <p>Agent 全局会话已接 download_resource：每次确认准确 HTTPS URL 与文件名，只做无凭据 GET，重定向另行确认。最多64 MiB/120秒，会话1个、全局4个并发，清理期间保留槽位；不提供 DNS/私网隔离。下载封口后只返回临时资源元数据，读取文本、检查、导入和保存另行调用；不自动执行、导入或持久保存。基础测试已过，真实下载组合留集中 Tauri 验收。</p>
           <p>基础检查不代表新原生链路已验；集中 Tauri 组合和生产 CSP 仍待验证。取消不撤销远端已发生的副作用，见 <a href="../archive/capabilities/host-capability-delivery.md">归档的实现与桌面证据</a>。</p>
           <ul>
-            <li>任意 React、HTML、CSS、DOM、iframe 或 WebView 注入</li>
+            <li>往应用自己的界面里注入 React、HTML、CSS 或 DOM（插件自己画的页面放在隔离的框里，见 Views 1.17）</li>
             <li>原始文件系统路径、SQLite、Tauri 命令与进程执行</li>
             <li>Foliate 内部对象或通用未类型化 invoke</li>
             <li>绕过 Domain 命令直接修改产品状态</li>

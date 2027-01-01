@@ -10,6 +10,9 @@ installFileGlobals({ localStorage: memoryStorage(storage) });
 
 const { runPluginContribution } = await import("./run-result");
 const { closePluginDialog, openPluginDialog, pluginDialogAtom } = await import("../state/plugin-dialog");
+const { activeGlobalThreadAtom } = await import("@/features/ai");
+const { composerDraftsAtom } = await import("@/features/ai/state/composer-drafts");
+const { composerDraftKey } = await import("@/features/ai/lib/composer-draft");
 const store = getDefaultStore();
 
 afterEach(() => {
@@ -30,10 +33,18 @@ describe("runPluginContribution", () => {
     expect(words).toEqual(["At once", "Chosen there"]);
   });
 
-  test("an action of another place cannot write a message", async () => {
+  test("words from an action of another place wait in a new conversation with the Agent", async () => {
+    const before = store.get(activeGlobalThreadAtom);
+    await runPluginContribution("catalogue", "Catalogue", () => ({ draft: " Find these books " }));
+    const id = store.get(activeGlobalThreadAtom);
+    expect(id).not.toBe(before);
+    expect(store.get(composerDraftsAtom).get(composerDraftKey({ kind: "global", id }))?.text).toBe("Find these books");
+  });
+
+  test("words that are no message are refused", async () => {
     const notices: unknown[] = [];
     setPluginToastHandler((value) => notices.push(value));
-    await runPluginContribution("ideas", "Ideas", () => ({ draft: "Send this" }));
+    await runPluginContribution("catalogue", "Catalogue", () => ({ draft: "  " }));
     expect(notices).toHaveLength(1);
   });
 

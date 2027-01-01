@@ -12,3 +12,6 @@ export { getAIConfig, getPluginModel } from "./lib/ai-config";
 
 // A book's notes hold the questions asked about it, for a plugin that may read both.
 export { bookQuestionThreads, booksWithQuestions } from "./lib/question-threads";
+
+// A plugin's words for the Agent wait in a new conversation's message field.
+export { startConversationWith } from "./lib/open-conversation";

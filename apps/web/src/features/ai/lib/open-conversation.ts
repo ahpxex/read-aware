@@ -2,8 +2,10 @@ import { getDefaultStore } from "jotai";
 import { userDomain } from "@/domain";
 import { readerPanels } from "@/services/reader-panels";
 import { workspace } from "@/services/workspace";
+import { updateComposerDraftAtom } from "../state/composer-drafts";
 import { foundMessageAtom } from "../state/found-message";
-import { isGlobalThreadId } from "./conversation-store";
+import { activeGlobalThreadAtom } from "../state/global-thread";
+import { isGlobalThreadId, newGlobalThreadId } from "./conversation-store";
 
 /** Opens a conversation at one of its messages: a thread on the Agent page, a book's own beside the open book. */
 export async function openConversationAt(
@@ -22,4 +24,13 @@ export async function openConversationAt(
   if (!(await readerPanels.whenAttached(conversationId, signal))) return;
   getDefaultStore().set(foundMessageAtom, messageId);
   await readerPanels.setPanel("chat", true, signal, { bookId: conversationId });
+}
+
+/** Opens the Agent page at a new conversation with these words in its message field, for the reader to change and send. */
+export async function startConversationWith(text: string): Promise<void> {
+  const store = getDefaultStore();
+  const id = newGlobalThreadId();
+  store.set(activeGlobalThreadAtom, id);
+  store.set(updateComposerDraftAtom, { kind: "global", id }, (draft) => ({ ...draft, text }));
+  await workspace.navigate({ surface: "agent" }, undefined, undefined, true);
 }

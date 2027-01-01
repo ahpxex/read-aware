@@ -6122,10 +6122,16 @@ passage })` is told what the message holds so far: the book whose chat it is (nu
 the Agent page), the typed text and the passage asked about. It answers with
 `{ draft }` (Views 1.17), or with a view any of whose actions answers so. The words go
 after what is typed in the draft it was chosen at, even when another conversation is on
-screen by then, and what the action opened closes. Only the reader sends. `{ draft }`
-anywhere else is refused. `chats: ["global"]` or `["book"]` limits where it is offered;
-the reader arranges it with the image button and the saved questions. A book that cannot
+screen by then, and what the action opened closes. Only the reader sends.
+`chats: ["global"]` or `["book"]` limits where it is offered; the reader arranges it with the image button and the saved questions. A book that cannot
 be read ends the action before the plugin is asked. First consumer: Question Ideas.
+
+**Handing something to the Agent** (`{ draft }` from any other action, Views 1.17). An
+action of a menu, a panel, a command or a dialog may answer `{ draft }` too: the Agent
+page opens at a new conversation with the words in its message field. That needs no
+permission, because it follows the reader's press and only the reader sends; the Agent
+then works with its own tools and approvals. First consumer: Open Library, for the books
+its catalogue does not have.
 
 All contribution registries use the same ownership rules:
 

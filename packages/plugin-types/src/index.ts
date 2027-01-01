@@ -1353,9 +1353,10 @@ export type PluginView = PluginViewContent & {
  *   nested plugin dialogs, not another plugin presentation or native viewer;
  * - `{ fieldErrors }` (from a form submit) — stay on the form and show the
  *   errors under their fields;
- * - `{ draft }` — since views 1.17, in what a `composerActions` action opened or
- *   answers: these words (up to 65,536 characters) go into the message field it was
- *   chosen at, after what is typed there, and what it opened closes. The reader sends them.
+ * - `{ draft }` — since views 1.17, words (up to 65,536 characters) for a message, which
+ *   the reader changes and sends; what the action opened closes. From a `composerActions`
+ *   action they go into the message field it was chosen at, after what is typed there.
+ *   From any other, the Agent page opens at a new conversation with them in its field.
  */
 export type PluginViewResult =
   | void

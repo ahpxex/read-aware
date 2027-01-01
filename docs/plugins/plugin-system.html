@@ -491,7 +491,7 @@
               <li>Sections / Composer Actions / Glance</li>
               <li>Themes / Fonts</li>
             </ul>
-            <p>插件只说要显示什么，由应用来画：阅读页的页眉页脚（readerStatus）、目录旁的几个字（contentsLabels）、书架上书下面的字（bookLabels）、书架分组（shelfFacets）、放在书架、图书详情、书末、Agent 页和统计页的内容（sections）、应用搜索里的结果（searchSources）、提问框「＋」里的东西（composerActions，只写进提问框，由读者发送）、选中文字后旁边自动出现的卡片（selectionActions 的 glance）。放不放、放在哪里，都由读者在「自定义」里决定。</p>
+            <p>插件只说要显示什么，由应用来画：阅读页的页眉页脚（readerStatus）、目录旁的几个字（contentsLabels）、书架上书下面的字（bookLabels）、书架分组（shelfFacets）、放在书架、图书详情、书末、Agent 页和统计页的内容（sections）、应用搜索里的结果（searchSources）、提问框「＋」里的东西（composerActions，只写进提问框，由读者发送）、选中文字后旁边自动出现的卡片（selectionActions 的 glance）。放不放、放在哪里，都由读者在「自定义」里决定。菜单、面板或弹窗里的动作也可以把一段话交给 Agent（<code>{ draft }</code>）：打开一段新对话，话写在提问框里，由读者修改和发送。</p>
             <p>书籍和集合操作菜单已接 contextActions，书架上选中多本书时也可以用（1.1）；Agent 页头已接 headerActions，仅传目标摘要或线程 ID，不增加数据权限。阅读器页头的动作可用 presentation: "panel"（headerActions 1.3）在书旁开面板：占用聊天的位置、宽度和钉住状态，两者互斥，按书记住；手机上是整页面板。插件可用 reader.setOwnPanel（UI 1.20，需 reading:write）开关自己的面板。pageContents 1.0（需 reader:page）在书页正文之间放内容，例如译文：插件按段落给内容并声明支持的位置，宿主负责排版，读者按书选择放在原文下方、左右两栏、页边或文字上方；阅读位置、划线、搜索和导出不受影响。动态状态及退休复用现有机制；真实桌面菜单与组合插件验收待集中进行。</p>
           </div>
           <div>

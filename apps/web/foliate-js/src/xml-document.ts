@@ -57,7 +57,9 @@ function mendXML(text: string): string {
     );
 }
 
-const NAME = String.raw`[\p{L}_][\p{L}\p{N}_:.\-]*`;
+const LETTER = String.raw`[\p{L}\p{N}_:.\-]`;
+/** A whole name: no part of it is tried for one again, which long ones would make slow. */
+const NAME = String.raw`(?<!${LETTER})[\p{L}_]${LETTER}*(?!${LETTER})`;
 /** What markup is made of: what is not for the page, an end tag, a start tag, and a `<` that is none of them. */
 const MARKUP = new RegExp(
   String.raw`<!--[\s\S]*?(?:-->|$)|<\?[\s\S]*?(?:\?>|$)|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|<![a-z][^<>]*>|<\/\s*(${NAME})[^<>]*>|<(${NAME})((?:[^<>"']|"[^"<]*"|'[^'<]*')*?)(\/?)>|<`,
@@ -74,30 +76,51 @@ function attributesOf(name: string, written: string, known: ReadonlySet<string>)
     const value = double ?? single ?? bare ?? "";
     if (!attributes.has(key!)) attributes.set(key!, value.replaceAll('"', "&quot;").replaceAll("<", "&lt;"));
   }
-  const declared = new Set(known);
-  for (const key of attributes.keys()) if (key.startsWith("xmlns:")) declared.add(key.slice(6));
+  const own = new Set<string>();
+  for (const key of attributes.keys()) if (key.startsWith("xmlns:")) own.add(key.slice(6));
   for (const key of [name, ...attributes.keys()]) {
     const [prefix, local] = key.split(":");
-    if (local === undefined || prefix === "xmlns" || prefix === "xml" || declared.has(prefix!)) continue;
-    declared.add(prefix!);
+    if (local === undefined || prefix === "xmlns" || prefix === "xml" || own.has(prefix!) || known.has(prefix!))
+      continue;
+    own.add(prefix!);
     attributes.set(`xmlns:${prefix}`, Object.hasOwn(PREFIXES, prefix!) ? PREFIXES[prefix!]! : `urn:prefix:${prefix}`);
   }
-  return { text: Array.from(attributes, ([key, value]) => ` ${key}="${value}"`).join(""), declared };
+  const news = [...own].some((prefix) => !known.has(prefix));
+  return {
+    text: Array.from(attributes, ([key, value]) => ` ${key}="${value}"`).join(""),
+    declared: news ? new Set([...known, ...own]) : known,
+  };
 }
 
-/** Whether the start of `next` ends an element that is open, as a paragraph ends the one before it. */
-export type EndsWith = (open: string, next: string) => boolean;
+/** Elements that end by themselves, as a paragraph ends where the next block begins. By local name. */
+export type SelfEnding = { elements: ReadonlySet<string>; before: ReadonlySet<string> };
+
+const localName = (name: string) => name.slice(name.indexOf(":") + 1);
+
+/** No book lies deeper than this; what does is read without its tags. */
+const MAX_DEPTH = 1000;
 
 /**
  * XML with its tags in order: an element ends with the one around it, an end
  * that nothing began is dropped, and the file's end is everyone's. What is
  * written after the root's end still belongs to the document.
  */
-function orderTags(text: string, ends: EndsWith): string {
+export function orderTags(text: string, selfEnding?: SelfEnding): string {
   const open: Array<{ name: string; declared: ReadonlySet<string> }> = [];
+  /** Where the open elements of each name are, and those that end by themselves. */
+  const places = new Map<string, number[]>();
+  const ending: number[] = [];
+  /** Tags left out for their depth, whose ends are left out too. */
+  const left = new Map<string, number>();
   const out: string[] = [];
   const closeTo = (depth: number) => {
-    while (open.length > depth) out.push(`</${open.pop()!.name}>`);
+    left.clear();
+    while (open.length > depth) {
+      const { name } = open.pop()!;
+      places.get(name)!.pop();
+      if (ending.at(-1) === open.length) ending.pop();
+      out.push(`</${name}>`);
+    }
   };
   const write = (run: string) => {
     if (open.length) out.push(run.replaceAll("]]>", "]]&gt;"));
@@ -108,15 +131,28 @@ function orderTags(text: string, ends: EndsWith): string {
     write(text.slice(at, match.index));
     at = match.index + markup.length;
     if (end !== undefined) {
-      const depth = open.findLastIndex(({ name }) => name === end);
-      // The root ends with the file.
-      if (depth > 0) closeTo(depth);
+      const skipped = left.get(end);
+      if (skipped) left.set(end, skipped - 1);
+      else {
+        const depth = places.get(end)?.at(-1);
+        // The root ends with the file.
+        if (depth) closeTo(depth);
+      }
     } else if (start !== undefined) {
-      const ended = open.findIndex(({ name }, depth) => depth > 0 && ends(name, start));
-      if (ended > 0) closeTo(ended);
+      const local = localName(start);
+      if (ending.length && selfEnding?.before.has(local)) closeTo(ending[0]!);
+      const empty = closed !== "" && open.length > 0;
+      if (open.length >= MAX_DEPTH) {
+        if (!empty) left.set(start, (left.get(start) ?? 0) + 1);
+        continue;
+      }
       const { text: written, declared } = attributesOf(start, attributes, open.at(-1)?.declared ?? new Set());
-      out.push(`<${start}${written}${closed && open.length ? "/" : ""}>`);
-      if (!closed || !open.length) open.push({ name: start, declared });
+      out.push(`<${start}${written}${empty ? "/" : ""}>`);
+      if (empty) continue;
+      if (!places.has(start)) places.set(start, []);
+      places.get(start)!.push(open.length);
+      if (open.length && selfEnding?.elements.has(local)) ending.push(open.length);
+      open.push({ name: start, declared });
     } else if (data !== undefined) write(escapeText(data));
     else if (markup === "<") write("&lt;");
   }
@@ -125,18 +161,15 @@ function orderTags(text: string, ends: EndsWith): string {
   return out.join("");
 }
 
-/**
- * The document `text` holds. `ends` says which elements end by themselves
- * where another begins, for a format that has such.
- */
-export function parseXML(text: string, name: string, ends: EndsWith = () => false): Document {
+/** The document `text` holds. */
+export function parseXML(text: string, name: string, selfEnding?: SelfEnding): Document {
   // Nothing may stand before an XML declaration, and some files have a line of something else there.
   const source = text.slice(Math.max(0, text.indexOf("<")));
   const parse = (xml: string) => new DOMParser().parseFromString(xml, MIME.XML);
   const doc = parse(source);
   if (!isBroken(doc)) return doc;
   const mended = mendXML(source);
-  for (const read of [() => mended, () => orderTags(mended, ends)]) {
+  for (const read of [() => mended, () => orderTags(mended, selfEnding)]) {
     const result = parse(read());
     if (isBroken(result)) continue;
     console.warn(`Mended invalid XML: ${name}`);

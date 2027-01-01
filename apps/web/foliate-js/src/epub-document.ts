@@ -12,7 +12,7 @@ import { isBroken } from "./xml-document.js";
 /** Elements whose start tag takes what follows for their own text, or for what shows only when they cannot. */
 const SWALLOWS =
   "audio|canvas|iframe|noembed|noframes|noscript|object|script|select|style|template|textarea|title|video|xmp";
-const CLOSES_ITSELF = new RegExp(`<(${SWALLOWS})\\b((?:[^<>"']|"[^"]*"|'[^']*')*)/>`, "gi");
+const CLOSES_ITSELF = new RegExp(`<(${SWALLOWS})\\b((?:[^<>"']|"[^"<]*"|'[^'<]*')*)/>`, "gi");
 
 /**
  * As HTML. There a tag cannot close itself: `<title/>` opens a title that runs

@@ -364,7 +364,12 @@ export class MOBI extends PDB {
    * damage stay where they are.
    */
   #inItsPlace({ bytes, damaged }: TextRecord, index: number): Uint8Array {
-    const { recordSize, textLength } = this.headers.palmdoc;
+    const { textLength } = this.headers.palmdoc;
+    const recordSize = Math.min(
+      this.headers.palmdoc.recordSize,
+      // However many are damaged, blank space is not more than a book is read for.
+      Math.floor(MAX_TEXT_BYTES / this.numTextRecords),
+    );
     if (!damaged || !recordSize) return bytes;
     const left = textLength - index * recordSize;
     const size = index === this.numTextRecords - 1 && left > 0 ? Math.min(left, recordSize) : recordSize;

@@ -103,11 +103,11 @@ const UNKNOWN: Conversion = ["div", SECTION];
 
 const hasContent = (el: Element) => !!el.textContent?.trim() || el.getElementsByTagName("image").length > 0;
 
-/** Elements that end an open paragraph, which holds no blocks. */
-const BLOCKS = new Set([...Object.keys(SECTION).filter((name) => name !== "image"), "body", "binary", "stanza", "v"]);
-const PARAGRAPHS = new Set(["p", "subtitle", "text-author", "v"]);
-const localName = (name: string) => name.slice(name.indexOf(":") + 1);
-const endsParagraph = (open: string, next: string) => PARAGRAPHS.has(localName(open)) && BLOCKS.has(localName(next));
+/** A paragraph that is not closed ends where the next block begins: it holds none. */
+const PARAGRAPHS = {
+  elements: new Set(["p", "subtitle", "text-author", "v"]),
+  before: new Set([...Object.keys(SECTION).filter((name) => name !== "image"), "body", "binary", "stanza", "v"]),
+};
 
 /**
  * READAWARE: text of a body that lies in no section gets one, which a title
@@ -319,7 +319,7 @@ const dataID = "data-foliate-id";
 
 export const makeFB2 = async (blob: Pick<BookFile, "arrayBuffer">) => {
   const text = decodeEntryText(new Uint8Array(await blob.arrayBuffer()));
-  const doc = parseXML(text, "FictionBook", endsParagraph);
+  const doc = parseXML(text, "FictionBook", PARAGRAPHS);
   if (doc.documentElement.localName !== "FictionBook") throw new BookParseError("Invalid FictionBook document");
   const converter = new FB2Converter(doc);
 

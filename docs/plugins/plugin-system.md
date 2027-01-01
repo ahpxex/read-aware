@@ -116,13 +116,16 @@ wrong). Those ten are the blocks. Our pages and the plugins' are made of the sam
 its own.
 
 The pages are rewritten one at a time: the shelf, the notes, what surrounds a book's text, the marks, how the
-text is drawn, the statistics, the Agent, and last the bars, menus and search. Each has to pass three gates:
+text is drawn, the statistics, the Agent, and last the bars, menus and search. Each has to pass four gates:
 
 1. Our page, rewritten on the tree, looks exactly as it did.
 2. **A plugin can be the whole page.** Our page derived into a plugin and left as it is looks and works the
    same as ours, with thousands of books too. What differs is a missing block.
 3. A plugin that was impossible before is added **without changing a line of the app**. For the shelf that is a
    filter beside the covers.
+4. **The plugins it is tested with look good**, with dozens of real books on the shelf. Where one cannot, a block is
+   missing or too coarse. At the library page this brought the page without a title, covers in drawings, rows that stand
+   close, and covers of three sizes.
 
 The library page has passed them (`e2e/shelf-blocks.e2e.ts`, and with 5,000 books
 `e2e/perf/shelf-plugins.e2e.ts`). On the other pages a plugin is held back less by what it may know or do than by
@@ -646,14 +649,15 @@ shows and offers all of them.
 - `{ kind: "block", block: "shelf.head" }` and `"shelf.wall"` are what the library page is made of, selecting, dragging,
   menus and keyboard included. The two in that order are the library page.
 - `{ kind: "block", block: "<plugin>:<block>" }` is another plugin's. Without that plugin nothing stands there.
-- `{ kind: "books", books: [...] }` shows these books as the shelf does, any number of them.
+- `{ kind: "books", books: [...] }` shows these books as the shelf does, any number of them, with covers of the shelf's
+  size or `small` or `large` ones (`size`).
 
 The app's parts stand on a page of blocks and nowhere else; `books` stand anywhere. The app fills them, so they need no
 permission: a plugin can place the wall of covers without learning which books are on it.
 
 **In place of the covers** a block is given `books`, filtered and in the reader's order, and shows them its own way. When it
 answers nothing or fails, the covers stand there again. In place of the page the same holds, and "Back to ReadAware's
-library page" is always in the More menu.
+library page" is always in the More menu, which is the app's: no plugin's page can cover or remove it.
 
 Not possible yet: an order or a field of a plugin's own, moving or hiding a part of ours, another look for a single book.
 
@@ -671,6 +675,8 @@ dictionary, a text beside its translation, numbers, progress, actions, sections 
 - Buttons answer like any action: a toast, a further view, `{ navigation: "replace" }`,
   `{ close: true }`, or `{ fieldErrors }` from a form.
 - An action can be `primary` or `secondary` in a toolbar. What does not fit goes into "More".
+- A list to choose from (`current` on its items) stands close in a column or panel, as the app's own do. `density` says
+  otherwise.
 - Icons are named from the host's list (`lib/plugin-icons.tsx`). A plugin brings no SVG.
 - `fileDrop` on a view takes files the reader drops or picks, as handles.
 - An error is a code. The host says it in the reader's language and never shows a raw message.
@@ -692,7 +698,7 @@ does not go round for ever. What the reader has typed in a form stays.
 
 ### Drawings
 
-For what no view can show, such as a map, the graph of the people in a book or a timeline, a
+For what no view can show, such as a map, the graph of the people in a book or a bookcase, a
 view may hold a block `{ kind: "drawing", page: "pages/map.html", title, data, onMessage }`
 (`ui:drawings`). The page is the plugin's own HTML, in a closed frame:
 
@@ -712,14 +718,21 @@ canvas.onclick = (event) => readaware.send({ open: personAt(event) });
 `drawing.css` brings the app's type and colors as variables. Scripts and libraries come from the
 package, and inline scripts do not run.
 
-It is a picture and not an interface:
-
-- It is a block among the app's views and never a view of its own, and it cannot stand on a
-  settings page.
-- It holds no buttons, fields or editable text. With one in it, the host shows an error in its
-  place. Controls go beside it, as actions or a form. What is drawn may be chosen, with the
+- **It stands among the app's blocks, or is the whole page.** Alone in the view of a `page` or
+  `shelf:instead` block and with `height: "fill"`, it goes from edge to edge, without a title.
+  `--ra-safe-bottom` is what lies over its end on a phone. It cannot stand on a settings page.
+- **For buttons, fields and lists the app's are the better choice**, beside it, as actions or a
+  form: they work with a keyboard, a screen reader and a finger without anything being done for it.
+  It may have its own all the same. Plain `<button>`, `<input>`, `<select>` and `<textarea>` look
+  like the app's until its styles say otherwise. What is drawn may be chosen as well, with the
   pointer and with the keyboard.
-- It is 40 to 1,200 px tall, and scrolls or zooms within that.
+- **It may show covers**, when its plugin has `library:read`: a book's `coverUrl` is the `src` of an
+  image, and with `crossorigin="anonymous"` a canvas may read its colors.
+- It is as tall as what it holds, as its place, or as a number says, and up to 20,000 px. A page that
+  scrolls by itself on a ground of its own does so in an element, such as `body` under an `html`
+  with `overflow: hidden`: the window's scroll bar stands beside that ground.
+- It is handed up to 4 MB of data at once, enough for a library of ten thousand books. It makes what
+  is near and not all of it, as the bookcase in `e2e/shelf-plugins` does.
 
 The frame has an origin of its own, no way to the app's commands, no network, no storage and no
 windows (`src-tauri/src/plugin_drawing.rs`). What it knows it can tell only its plugin, whose
@@ -804,7 +817,7 @@ repository as well as those here.
 | `library:metadata` | a source of book information |
 | `agent:tools`, `agent:context`, `agent:retrieval`, `agent:memory` | the four points for the Agent |
 | `ui:themes` | themes and fonts |
-| `ui:drawings` | pictures it draws itself |
+| `ui:drawings` | what it draws itself |
 | `sync:transport` | a place to sync to |
 | `service:network`, `service:llm`, `service:folders`, `service:clipboard`, `service:notifications`, `service:sync` | the service of that name |
 | `reader:modes`, `reminders:manage` | built-in plugins only: a reading mode, and running the reminders |

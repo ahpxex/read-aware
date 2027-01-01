@@ -201,6 +201,23 @@ bun scripts/run-corpus-probe.ts ~/Books --walk 600   # 每本书每种模式最�
 
 失败时打印种子和收缩后的书：在根因处修复，再把那本书写进 `known-messy-books.ts`。遇到新的一类毛病，在 `messy-book.ts` 里加一种，它会同时进入固定和随机的测试。`reader-typography` workflow 每晚用新种子跑得更久。
 
+## Agent 的工具：模型怎么调都成立的规则
+
+工具的参数由模型写，什么都可能写出来：不存在的书、空白的名字、别的会话的编号、撑到上限的长文。所以除了每个工具自己的单元测试，还有三层覆盖全部工具，新工具一注册就在里面（在 `packages/agent/src/tools`）：
+
+- `tool-calls.property.test.ts`：按每个工具声明的 schema 用 fast-check 生成参数，一半像模型写的，一半没人会那样写，在内存里的一座小书库上执行（`testing/tool-world.ts`、`testing/tool-arguments.ts`）。对任何参数都要成立的是：失败说的是原因而不是代码崩溃；失败、被读者拒绝、回答已被停下时什么都没改；不经读者同意不删东西；书内会话不说出没读到的情节；不存在的编号报错，不当作「没有结果」；确认卡片上不出现内部编号；回答是完整的 JSON、不超过长度上限、不切断半个字符。书内会话里，「这本书」的各种叫法（`current`、`当前` 等）和省略不写是同一个意思。
+- `paged-answers.property.test.ts`：分页的回答一页页翻到底，每样东西恰好出现一次，正文逐字拼回原文。
+- `tool-surface.test.ts`：每个工具有一次正常调用，回答读得懂、长度有限。
+
+```sh
+AGENT_TOOL_CASES=2000 bun test --timeout=600000 src/tools/tool-calls.property.test.ts
+AGENT_PAGES_CASES=2000 AGENT_TOOL_SEED=7 bun test --timeout=600000 src/tools/paged-answers.property.test.ts
+```
+
+默认每个工具 40 个输入，`models` workflow 每晚用新种子跑得更久。失败时打印种子和收缩后的调用：在根因处修复，再写成那个工具自己测试里的固定用例。
+
+内存里的宿主证明不了应用自己的存储、阅读器和对话框，那由 `apps/desktop/e2e/agent-tools.e2e.ts` 负责：它在运行中的应用里把每个工具都调一遍，最后一个用例核对没有漏掉的。新工具要在那里加一次调用，或者写明由哪个文件运行。
+
 ## 桌面命令：真实的 IPC 和库，没有窗口
 
 `apps/desktop/src-tauri/src/test_shell.rs` 的 `Shell` 在 Tauri 的 mock runtime 上启动桌面壳：同样的 managed state，数据目录是测试自己的临时目录，库由 `init_db` 打开。命令经 Tauri 自己的 IPC 调用，所以测试看到的就是 webview 看到的：参数名、请求头、原始字节，失败是 `{ code, message }`。它不打开窗口、系统对话框，也不碰用户的目录。
@@ -396,7 +413,7 @@ bun run check:models --deep                           # 加上状态更多的 ho
 `STATS_INTERLEAVINGS`（默认 500）和 `STATS_HISTORIES`（默认 300）加大次数。
 次数大时给 `bun test` 加上够长的 `--timeout`，测试自己不设时限。
 `models` workflow 每晚用新的种子把这五组、
-下文的两个随机模型测试和 `--deep` 的模型跑得久得多。
+下文的两个随机模型测试、上文 Agent 工具的两组和 `--deep` 的模型跑得久得多。
 
 改这些规则时：先改模型，看不变量是否仍成立，再改代码；新增一条规则就加一个拿掉它的
 `without…` 实例，并确认在代码里撤掉它时交错测试或一个固定测试会失败。发现的问题照旧留下

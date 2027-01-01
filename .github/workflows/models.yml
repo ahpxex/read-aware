@@ -1,4 +1,5 @@
-# Sync, a book's conversation and the stats page, under every order of steps
+# Sync, a book's conversation and the stats page under every order of steps, and
+# the agent's tools under any arguments
 # (docs/development/testing.md, 「形式化模型」).
 #
 # - models: the Quint models in specs, checked in full by TLC. On a pull request
@@ -85,6 +86,12 @@ jobs:
           - name: the stats page, random libraries and histories
             dir: apps/web
             test: src/features/stats/lib/diary.property.test.ts
+          - name: the agent's tools, any arguments
+            dir: packages/agent
+            test: src/tools/tool-calls.property.test.ts
+          - name: the agent's answers in pages, any library
+            dir: packages/agent
+            test: src/tools/paged-answers.property.test.ts
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -99,6 +106,8 @@ jobs:
           CONVERSATION_INTERLEAVINGS: "1000000"
           STATS_INTERLEAVINGS: "1000000"
           STATS_HISTORIES: "500000"
+          AGENT_TOOL_CASES: "5000"
+          AGENT_PAGES_CASES: "20000"
         run: bun test --timeout=3000000 ./${{ matrix.test }}
 
   store:

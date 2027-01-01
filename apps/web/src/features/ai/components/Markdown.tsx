@@ -4,6 +4,7 @@ import { cjk } from "@streamdown/cjk";
 import { cn } from "@read-aware/ui/cn";
 import { MARKDOWN_REPLY_CLASS } from "../lib/markdown-fragment";
 import { rehypeAnswerMarks, type DrawnAnswerMark } from "../lib/answer-mark-anchor";
+import { replyMarkdown } from "../lib/reply-markdown";
 import { MarkdownLink } from "./MarkdownLink";
 
 const components = {
@@ -42,6 +43,7 @@ export function Markdown({
   marks?: readonly DrawnAnswerMark[];
   className?: string;
 }) {
+  const source = useMemo(() => replyMarkdown(children), [children]);
   const rehypePlugins = useMemo(
     () => (marks?.length ? [...replyRehypePlugins, [rehypeAnswerMarks, { marks }]] : replyRehypePlugins),
     [marks],
@@ -72,7 +74,7 @@ export function Markdown({
         className,
       )}
     >
-      {children}
+      {source}
     </Streamdown>
   );
 }

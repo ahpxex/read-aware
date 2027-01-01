@@ -307,6 +307,55 @@ describe("a conversation on the Agent page", () => {
     await expect(disclosure).toHaveAttribute("aria-expanded", "false");
   });
 
+  test("an answer is set in parts: its bold lines are headings, its lists hang, and a quotation has its own block", async () => {
+    const question = "Was it greed?";
+    model.respond(asks(question), {
+      text: [
+        "The author has just been through a dry year, and then says:",
+        "",
+        "> Greed is there every year. What changed is the harvest.",
+        "",
+        "**Where I agree**",
+        "- **It is about causes.** A price that moved needs a cause that moved too, and a merchant who would like to earn more is there in the good years just as he is there in the bad ones, when flour is dear.",
+        "- Greed is no such cause.",
+        "",
+        "**Where I do not**",
+        "Whoever can hold grain back can also move its price.",
+      ].join("\n"),
+    });
+    await ask(question);
+    await expect(says(main, "Whoever can hold grain back")).toBeVisible();
+    for (const name of ["Where I agree", "Where I do not"])
+      await expect(main.getByRole("heading", { name })).toBeVisible();
+
+    const set = await main.evaluate((page) => {
+      const lines = (element: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return [...range.getClientRects()].filter((rect) => rect.width > 1);
+      };
+      const box = (element?: Element | null) => element!.getBoundingClientRect();
+      const heading = [...page.querySelectorAll("h4")].find((each) => each.textContent === "Where I agree");
+      const list = heading!.nextElementSibling!;
+      const item = lines(list.firstElementChild!);
+      const first = Math.min(...item.map((rect) => rect.top));
+      const quote = page.querySelector("blockquote")!;
+      return {
+        firstLine: Math.min(...item.filter((rect) => rect.top < first + 8).map((rect) => rect.left)),
+        otherLines: item.filter((rect) => rect.top > first + 16).map((rect) => Math.round(rect.left)),
+        above: box(heading).top - box(heading!.previousElementSibling).bottom,
+        below: box(list).top - box(heading).bottom,
+        quoteSides: getComputedStyle(quote).borderLeftWidth === getComputedStyle(quote).borderRightWidth,
+        quotePadding: lines(quote)[0]!.left - box(quote).left,
+      };
+    });
+    assert(set.otherLines.length).toBeGreaterThan(0);
+    for (const left of set.otherLines) assert(Math.abs(left - set.firstLine)).toBeLessThanOrEqual(1);
+    assert(set.above).toBeGreaterThan(set.below * 3);
+    assert(set.quotePadding).toBeGreaterThan(8);
+    assert(set.quoteSides).toBe(true);
+  });
+
   test("pictures are chosen or pasted, looked at, taken back, and sent with the question", async () => {
     await startNewConversation(app);
     const field = main.getByRole("textbox", { name: "Message" });

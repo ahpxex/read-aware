@@ -14,6 +14,12 @@ beforeEach(async () => {
 });
 afterEach(() => dom.cleanup());
 
+test("a line in bold titles its part, also where the text goes on right after it", async () => {
+  await dom.render(<Markdown settled>{"**Before it**\nThe chapter opens.\n\n**First** things first."}</Markdown>);
+  expect(dom.screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["Before it"]);
+  expect(dom.screen.getByText("The chapter opens.").tagName).toBe("P");
+});
+
 const show = (key: string, settled: boolean, text: string) =>
   dom.render(
     <ToastProvider>

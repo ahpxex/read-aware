@@ -219,6 +219,12 @@
   unicode-range: U+201C-201D, U+2026, U+2014;
 }
 
+/* Dense squares need more air between lines than an alphabet
+   (content-typography.ts, restated). */
+:root:is(:lang(zh), :lang(ja), :lang(ko)) {
+  --ra-app-content-line-height: 1.75;
+}
+
 :root:lang(zh) {
   --font-sans: "ra-han-punctuation-sans", Inter, ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -659,14 +665,12 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
   }
 }
 
-/* AI reply Markdown (Streamdown). Streamdown supplies block spacing via utility
-   classes; we only set the base reading size, collapse the outer margins so the
-   bubble padding stays even, and underline links for the monochrome palette. */
 /* A subtree that sets its content in the app's own type, whatever the content
-   typography setting says — the Agent page, which is not reading a book. */
+   typography setting says — the Agent page, which is not reading a book. Its
+   column is a page wide: a step larger keeps a line near forty characters. */
 .ra-app-content-type {
   --ra-content-font-family: var(--ra-app-content-font-family);
-  --ra-content-font-size: var(--ra-app-content-font-size);
+  --ra-content-font-size: 0.9375rem;
   --ra-content-line-height: var(--ra-app-content-line-height);
 }
 
@@ -678,11 +682,25 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
   line-height: var(--ra-content-line-height);
 }
 
+/* AI reply Markdown (Streamdown). Streamdown sets its blocks for a document, in
+   fixed rems; here they follow the content size. Blocks stand one gap apart.
+   Two things stand closer, so that they are seen to belong together: a heading
+   and what it is over, and a sentence and the list it announces. */
 .ra-chat-markdown {
+  --ra-block-gap: var(--ra-content-font-size);
   font-family: var(--ra-content-font-family);
   font-size: var(--ra-content-font-size);
   line-height: var(--ra-content-line-height);
   color: var(--color-fg);
+}
+.ra-chat-markdown > * {
+  margin-block: 0;
+}
+.ra-chat-markdown > * + * {
+  margin-top: var(--ra-block-gap);
+}
+.ra-chat-markdown > p + :is(ul, ol) {
+  margin-top: calc(var(--ra-block-gap) * 0.5);
 }
 /* The model's reasoning (thinking tail and "Thought process"): the same
    Markdown, scaled down to caption size in the interface's sans and muted, so
@@ -694,11 +712,6 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
   --ra-content-line-height: 1.625;
   color: var(--color-fg-muted);
 }
-/* Streamdown spaces blocks a full rem apart, sized for the reply; working
-   notes at caption size sit closer. */
-.ra-chat-markdown.ra-chat-thought > :not(:last-child) {
-  margin-block-end: 0.625em;
-}
 /* An answer in a passage's note card: the card's sans, a step below its
    notes, so the reader's own words lead and the answer follows them. */
 .ra-chat-markdown.ra-chat-note {
@@ -707,14 +720,9 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
   --ra-content-line-height: 1.6;
   color: var(--color-fg-muted);
 }
-.ra-chat-markdown.ra-chat-note > :not(:last-child) {
-  margin-block-end: 0.625em;
-}
-.ra-chat-markdown > :first-child {
-  margin-top: 0;
-}
-.ra-chat-markdown > :last-child {
-  margin-bottom: 0;
+/* Working notes and a note's answer are small type: their blocks sit closer. */
+.ra-chat-markdown:is(.ra-chat-thought, .ra-chat-note) {
+  --ra-block-gap: calc(var(--ra-content-font-size) * 0.625);
 }
 .ra-chat-markdown a {
   text-decoration: underline;
@@ -767,47 +775,94 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
   user-select: text;
   cursor: text;
 }
-/* Quotes read as quiet muted text, not a bordered "callout" strip. */
+/* Lists hang: a second line starts under the first one's words, not under the
+   bullet, and the bullet or number is fainter than what it counts. */
+.ra-chat-markdown :is(ul, ol) {
+  list-style-position: outside;
+  padding-inline-start: 1.25em;
+}
+.ra-chat-markdown ol {
+  padding-inline-start: 1.75em;
+}
+.ra-chat-markdown ol:has(> li:nth-child(10)) {
+  padding-inline-start: 2.25em;
+}
+.ra-chat-markdown li {
+  padding-block: 0;
+}
+.ra-chat-markdown li::marker {
+  color: var(--color-fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+.ra-chat-markdown li + li {
+  margin-top: 0.5em;
+}
+.ra-chat-markdown li :is(ul, ol) {
+  margin-top: 0.3em;
+}
+.ra-chat-markdown li li + li {
+  margin-top: 0.2em;
+}
+/* An item of several paragraphs keeps them apart (Streamdown runs them together). */
+.ra-chat-markdown li > p {
+  display: block;
+}
+.ra-chat-markdown li > p + p {
+  margin-top: 0.5em;
+}
+
+/* What is quoted stands in a block of its own, the same quiet card as a table
+   or code, in the strength of the answer around it: words of the book are not
+   fainter than what is said about them. */
 .ra-chat-markdown blockquote {
-  border-left: 0;
-  padding-left: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background-color: var(--color-surface);
+  padding: 0.625rem 0.875rem;
   font-style: normal;
-  color: var(--color-fg-muted);
+  color: inherit;
+}
+.ra-chat-markdown blockquote > * + * {
+  margin-top: calc(var(--ra-block-gap) * 0.5);
 }
 
 /* Headings scaled for a conversational measure (Streamdown ships
    document-scale text-3xl/2xl/xl defaults, far too loud inside a reply).
    Ratios, not fixed rem: the whole ladder rides the content size so a reader
    who sizes up gets a bigger reply, not a reply with document-scale headings
-   glued to 14px body text. The margins scale off the *base* size rather than
-   each heading's own, which would compound the ratio into a chasm. */
+   glued to 14px body text. Far more room above a heading than below it ties it
+   to its own part; the margins scale off the *base* size rather than each
+   heading's own, which would compound the ratio into a chasm. A line in bold
+   that titles a part is one of these (reply-markdown.ts). */
 .ra-chat-markdown :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.5;
   text-wrap: balance;
+}
+.ra-chat-markdown > * + :is(h1, h2, h3, h4, h5, h6) {
+  margin-top: calc(var(--ra-block-gap) * 1.9);
+}
+.ra-chat-markdown > :is(h1, h2, h3, h4, h5, h6) + * {
+  margin-top: calc(var(--ra-block-gap) * 0.5);
 }
 .ra-chat-markdown h1 {
   font-size: 1.357em;
-  margin-top: calc(var(--ra-content-font-size) * 1.43);
 }
 .ra-chat-markdown h2 {
   font-size: 1.214em;
-  margin-top: calc(var(--ra-content-font-size) * 1.43);
 }
 .ra-chat-markdown h3 {
   font-size: 1.071em;
-  margin-top: calc(var(--ra-content-font-size) * 1.14);
 }
 .ra-chat-markdown h4,
 .ra-chat-markdown h5,
 .ra-chat-markdown h6 {
   font-size: 1em;
-  margin-top: calc(var(--ra-content-font-size) * 1.14);
 }
 
 /* Code blocks: one quiet surface card. Streamdown's default is a double frame
    (fill-toned outer shell + a second bordered box inside); collapse it to a
    single hairline container and let the header read as an eyebrow. */
 .ra-chat-markdown [data-streamdown="code-block"] {
-  margin-block: 0.75rem;
   gap: 0;
   padding: 0;
   border-radius: var(--radius-surface);
@@ -857,7 +912,6 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
    wrapper + a second bordered scroll div inside); the wrapper keeps the one
    hairline and the inner div goes frameless. */
 .ra-chat-markdown [data-streamdown="table-wrapper"] {
-  margin-block: 0.75rem;
   padding: 0;
   gap: 0;
   border-radius: var(--radius-surface);

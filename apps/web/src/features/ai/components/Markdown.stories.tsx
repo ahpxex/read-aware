@@ -52,6 +52,30 @@ type Story = StoryObj<typeof meta>;
 /** The full editorial surface: headings, list, table, code, blockquote — no copy chrome, no line numbers. */
 export const RichReply: Story = {};
 
+/** How models really write: parts titled with a line in bold, one of them run into its text, and items of several lines. */
+export const ChineseReply: Story = {
+  args: {
+    children: [
+      "这句话出在第一章末尾，作者先推演了一场大旱，然后才说：",
+      "",
+      "> 所以旱年麦价上涨并不是粮商忽然变贪心了。贪心年年都有，变的是地里的收成。",
+      "",
+      "**我基本同意，但范围要窄一些**",
+      "",
+      "作者解释的是“价钱为什么变了”，而原因本身也必须变化。",
+      "",
+      "**要留三分的地方**",
+      "- **它依赖前提。** 这套推演里没有人能定价，一个粮商面对的是别人也报出的价，他只能接受。",
+      "- **“贪心年年都有”不等于“行为年年一样”。** 囤着不卖等更高的价，供给因此进一步往左移。",
+      "  1. 先看供给；",
+      "  2. 再看需求，歉年家家都愿多买一点存起来，需求也会动。",
+      "",
+      "**换句话说**",
+      "“不是贪心”是一个关于原因的判断，不是一句免责声明。",
+    ].join("\n"),
+  },
+};
+
 /** A mid-stream fragment: Streamdown renders unclosed Markdown without artifacts. */
 export const StreamingFragment: Story = {
   args: {

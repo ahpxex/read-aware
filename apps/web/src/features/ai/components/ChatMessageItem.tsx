@@ -97,36 +97,41 @@ export const ChatMessageItem = memo(function ChatMessageItem({
       {...{ [CHAT_MESSAGE_ATTR]: message.id }}
       {...(saved ? { [ANSWER_MESSAGE_ATTR]: message.id } : {})}
     >
-      {visibleParts.map((part, index) => {
-        if (part.type === "activity") {
-          return (
-            <ChatActivity
-              key="activity"
-              part={part}
-              streaming={streaming}
-              thinking={streaming && lastPart?.type === "thinking"}
-              pendingStatus={streaming ? pendingStatus : undefined}
-            />
-          );
-        }
-        if (part.type === "reference") {
-          return <ReferenceStack key={part.id} part={part} />;
-        }
-        if (part.type === "figure") {
-          return <ReplyFigure key={part.id} figure={part.figure} />;
-        }
-        if (part.type === "interaction") {
-          return <ChatInteractionPrompt key={part.id} part={part} />;
-        }
-        return (
-          <div key={index} className="max-w-full" {...{ [CHAT_WORDS_ATTR]: "" }}>
-            <Markdown settled={!streaming} marks={saved ? marks : undefined}>
-              {part.text}
-            </Markdown>
-            {streaming && part === lastPart && <span className="ra-chat-caret" aria-hidden="true" />}
-          </div>
-        );
-      })}
+      {visibleParts.length > 0 && (
+        // As far apart as the blocks of the prose: a figure between two paragraphs stands among them.
+        <div className="flex max-w-full flex-col gap-3.5">
+          {visibleParts.map((part, index) => {
+            if (part.type === "activity") {
+              return (
+                <ChatActivity
+                  key="activity"
+                  part={part}
+                  streaming={streaming}
+                  thinking={streaming && lastPart?.type === "thinking"}
+                  pendingStatus={streaming ? pendingStatus : undefined}
+                />
+              );
+            }
+            if (part.type === "reference") {
+              return <ReferenceStack key={part.id} part={part} />;
+            }
+            if (part.type === "figure") {
+              return <ReplyFigure key={part.id} figure={part.figure} />;
+            }
+            if (part.type === "interaction") {
+              return <ChatInteractionPrompt key={part.id} part={part} />;
+            }
+            return (
+              <div key={index} className="max-w-full" {...{ [CHAT_WORDS_ATTR]: "" }}>
+                <Markdown settled={!streaming} marks={saved ? marks : undefined}>
+                  {part.text}
+                </Markdown>
+                {streaming && part === lastPart && <span className="ra-chat-caret" aria-hidden="true" />}
+              </div>
+            );
+          })}
+        </div>
+      )}
       {message.error && <ChatMessageError code={message.errorCode} onRetry={onRetry} />}
       {!streaming && (
         <ChatMessageActions

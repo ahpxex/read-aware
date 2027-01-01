@@ -31,10 +31,11 @@
  *    offset segmentation only; DOM, engine objects, input, and controls stay
  *    inside the host.
  *
- *    Two deliberate openings in this rule. A view may be or hold a `webview`
- *    (`ui:webviews`): a page of the plugin's own, free to draw anything, closed
- *    off in a frame that reaches neither the app nor the network and talks only
- *    to its plugin. And themes (`ui:themes`): a plugin
+ *    Two deliberate openings in this rule. Among its blocks a view may hold a
+ *    `drawing` (`ui:drawings`): a picture the plugin draws itself, such as a map or a
+ *    graph, closed off in a frame that reaches neither the app nor the network and
+ *    talks only to its plugin. What is around it, and every control, stays the
+ *    host's. And themes (`ui:themes`): a plugin
  *    may DECLARE appearance data — named palettes over the host's fixed token
  *    vocabulary, plus bundled font faces — in its manifest. The data is
  *    validated against strict color/path grammars, the CSS is generated and
@@ -231,8 +232,8 @@ export type {
  * - `ui:themes` — declare app/reader themes and bundled fonts in the
  *   manifest: unlike actions and commands it has visual authority over the
  *   whole app, so the install consent must surface it.
- * - `ui:webviews` — show pages of its own (`webview` views): what stands there
- *   is the plugin's and not the app's, and the consent says so.
+ * - `ui:drawings` — show pictures it draws itself (`drawing` blocks): what stands
+ *   there is the plugin's and not the app's, and the consent says so.
  * - Settings access is declared separately by exact path in `settingsAccess`.
  * - `agent:tools` — register tools on the reading agent.
  * - `agent:context`, `agent:retrieval`, `agent:memory` — contribute bounded
@@ -832,19 +833,26 @@ export type PluginImageView = {
 };
 
 /**
- * Views 1.17, requires `ui:webviews`: a page of the plugin's own, drawn by the
- * plugin and not by the app. It stands wherever a view does, alone or as a block
- * among others: a panel, a dialog, a section, the settings page.
+ * Views 1.17, requires `ui:drawings`: a picture the plugin draws itself, for what no
+ * view of the app's can show: a map, a graph of people, a timeline, a chart to zoom.
  *
- * The page is an HTML file of the package, with its scripts, styles, images and
- * fonts beside it, and begins with the host's own two files:
+ * It is a block among the app's own and never a view of its own, so titles, text,
+ * buttons, lists and fields around it are the host's. It stands wherever a view with
+ * blocks does (a page, a panel, a dialog, a section), except on the plugin's settings
+ * page. A drawing that holds a control (`button`, `input`, `select`, `textarea` or
+ * anything `contenteditable`) is not shown: put it beside the drawing, as an action or
+ * a form. What is drawn may itself be chosen, as a person in a graph is, with the
+ * pointer and with the keyboard (`tabindex="0"`, `role="button"`, a name).
  *
- *   <link rel="stylesheet" href="/__readaware/page.css">
- *   <script src="/__readaware/page.js"></script>
+ * It is an HTML file of the package, with its scripts, styles, images and fonts
+ * beside it, and begins with the host's own two files:
+ *
+ *   <link rel="stylesheet" href="/__readaware/drawing.css">
+ *   <script src="/__readaware/drawing.js"></script>
  *
  * They bring the app's type and colors (`--ra-fg`, `--ra-fg-muted`, `--ra-surface`,
  * `--ra-border`, `--ra-danger`, `--ra-font-serif`, …), following its theme, and the
- * global `readaware` ({@link PluginWebviewBridge}). A page without them is not shown.
+ * global `readaware` ({@link PluginDrawingBridge}). A page without them is not shown.
  *
  * It runs in a frame with an origin of its own. It cannot reach the app, other
  * plugins' data, browser storage or any website; its scripts are files (inline
@@ -852,33 +860,34 @@ export type PluginImageView = {
  * What it needs it gets from its plugin as `data`, and what the reader does there it
  * tells its plugin with `readaware.send`, whose permissions decide what happens.
  */
-export type PluginWebview = {
-  kind: "webview";
+export type PluginDrawing = {
+  kind: "drawing";
   /** An `.html` file of the package, such as `pages/map.html`. */
   page: string;
-  /** What the page is, for a screen reader, and the view's title when it stands alone. */
+  /** What the drawing shows, for a screen reader. */
   title: string;
   /**
    * Plain data (up to 1 MB as JSON) for the page. A newer view with the same `page`
    * (`services.ui.liveView`) hands its data to the page that is open, which stays as it is.
    * A page that another view covers starts anew when it is back: its plugin remembers for it.
    */
-  data?: PluginWebviewData;
+  data?: PluginDrawingData;
   /** What the page sends with `readaware.send`. The answer is as of any action. */
-  onMessage?: (message: PluginWebviewData) => PluginViewResult | Promise<PluginViewResult>;
+  onMessage?: (message: PluginDrawingData) => PluginViewResult | Promise<PluginViewResult>;
   /**
    * `content` (default) is as tall as the page's content. `fill` takes the height there is in
-   * its container, for a page that scrolls or zooms by itself. A number is its height in px (40-4000).
+   * its container, for a drawing that scrolls or zooms by itself. A number is its height in px.
+   * It is 40 to 1200 px tall in any case; a taller one scrolls in its frame.
    */
   height?: "content" | "fill" | number;
 };
 
-/** Plain JSON, as it crosses between a plugin and its page. */
-export type PluginWebviewData =
-  null | boolean | number | string | PluginWebviewData[] | { [key: string]: PluginWebviewData | undefined };
+/** Plain JSON, as it crosses between a plugin and its drawing. */
+export type PluginDrawingData =
+  null | boolean | number | string | PluginDrawingData[] | { [key: string]: PluginDrawingData | undefined };
 
-/** The global `readaware` of a plugin's own page, from `/__readaware/page.js`. */
-export type PluginWebviewBridge<Data = unknown, Message = PluginWebviewData> = {
+/** The global `readaware` of a drawing's page, from `/__readaware/drawing.js`. */
+export type PluginDrawingBridge<Data = unknown, Message = PluginDrawingData> = {
   /** The view's `data` as it is now; undefined until `ready`. */
   readonly data: Data | undefined;
   /** The app's language, as a BCP 47 tag. */
@@ -1330,7 +1339,7 @@ export type PluginBlock =
   | PluginTableView
   | PluginTreeView
   | PluginImageView
-  | PluginWebview
+  | PluginDrawing
   | PluginEditorView
   | PluginFormView;
 
@@ -1365,7 +1374,6 @@ export type PluginViewContent = (
   | PluginTableView
   | PluginTreeView
   | PluginImageView
-  | PluginWebview
   | PluginEditorView
   | PluginFormView
   | PluginBlocksView

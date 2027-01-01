@@ -22,7 +22,7 @@
   },
   "viewer": {
     "imageFailed": "Impossible d’afficher cette image.",
-    "webviewFailed": "Impossible d’afficher cette page.",
+    "drawingFailed": "Impossible d’afficher ce dessin.",
     "tree": {
       "expand": "Développer {{label}}",
       "collapse": "Réduire {{label}}"
@@ -147,7 +147,7 @@
       "reader_modes": "Modes de lecture",
       "reader_page": "Contenu sur la page",
       "ui_themes": "Thèmes",
-      "ui_webviews": "Ses propres pages",
+      "ui_drawings": "Ses propres dessins",
       "library_read": "Lire la bibliothèque",
       "library_write": "Gérer la bibliothèque",
       "reading_read": "Lire l’activité de lecture",
@@ -179,7 +179,7 @@
       "reader_modes": "Ajouter un mode de lecture qui vous guide dans la page",
       "reader_page": "Afficher du contenu sur la page, dans l’en-tête et le pied de page et dans la table des matières. L’extension sait quel livre est ouvert et où vous en êtes ; tant qu’un contenu comme une traduction est affiché, elle reçoit aussi les paragraphes que vous lisez",
       "ui_themes": "Proposer des thèmes pour l’application et la page. Ils ne s’appliquent que si vous en choisissez un.",
-      "ui_webviews": "Afficher dans ReadAware des pages que le plugin dessine lui-même. Elles n’ont accès ni à l’application ni à Internet ; elles ne communiquent qu’avec ce plugin.",
+      "ui_drawings": "Afficher des images que le plugin dessine lui-même, comme des cartes et des graphiques. Elles n’ont accès ni à l’application ni à Internet ; elles ne communiquent qu’avec ce plugin.",
       "library_read": "Lire vos livres, leur classement, leurs informations et leur texte intégral",
       "library_write": "Importer, modifier, organiser et supprimer livres et collections",
       "reading_read": "Lire la progression, l’état et le temps de lecture enregistré",

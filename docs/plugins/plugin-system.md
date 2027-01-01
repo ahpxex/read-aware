@@ -186,7 +186,7 @@ not the only authorization check.
 The plugin runs in a module Worker. It has no React, Jotai, DOM, WebView,
 Tauri, SQLite, filesystem, or process handle. All host interaction crosses the
 typed context. What it draws itself stands in a page of its own, in a closed frame
-([Pages of Its Own](#pages-of-its-own-views-117)), which reaches only its Worker. Ambient Worker network and persistence APIs (`fetch`, WebSocket,
+([Drawings](#drawings-views-117)), which reaches only its Worker. Ambient Worker network and persistence APIs (`fetch`, WebSocket,
 IndexedDB, Cache Storage, BroadcastChannel, and related escape routes) are
 disabled; network and durable state must use granted host services.
 
@@ -2370,29 +2370,36 @@ beside it is tapped. A detail's metadata and actions follow its content there.
 keyboard have tests. The desktop e2e `plugin-dictionary.e2e.ts` covers a
 streamed translation, its words and the card in the running app.
 
-### Pages of Its Own (Views 1.17)
+### Drawings (Views 1.17)
 
-[代码] `schemas.views` 1.17 adds the view and block `webview`, which requires the
-permission `ui:webviews`: an HTML page of the package, drawn by the plugin. It stands
-wherever a view does, alone or among other blocks: a page, a panel beside the book, a
-dialog, a section of the app's own pages, the plugin's settings.
+[代码] `schemas.views` 1.17 adds the block `drawing`, which requires the permission
+`ui:drawings`: a picture the plugin draws itself, for what no view of the app's can show,
+such as a map, a graph of the people in a book, a timeline or a chart to zoom. Everything
+else a plugin shows is made of the app's own views.
 
 ```js
 // main.js
 {
-  kind: "webview",
-  page: "pages/map.html",
+  kind: "detail",
   title: "People of the book",
-  data: { people },
-  onMessage: async ({ open }) => ({ view: await person(open) }),
+  content: [
+    {
+      kind: "drawing",
+      page: "pages/map.html",
+      title: "Who knows whom",
+      data: { people },
+      onMessage: async ({ open }) => ({ view: await person(open) }),
+    },
+  ],
+  actions: [{ id: "redraw", label: "Read on", run: redraw }],
 }
 ```
 
 ```html
 <!-- pages/map.html -->
 <!doctype html>
-<link rel="stylesheet" href="/__readaware/page.css">
-<script src="/__readaware/page.js"></script>
+<link rel="stylesheet" href="/__readaware/drawing.css">
+<script src="/__readaware/drawing.js"></script>
 <script src="map.js" defer></script>
 ```
 
@@ -2402,11 +2409,30 @@ readaware.onChange(({ people }) => draw(people, { dark: readaware.dark }));
 canvas.onclick = (event) => readaware.send({ open: personAt(event) });
 ```
 
+**A picture, not an interface.** Plugins look like the app because the app draws them, and a
+drawing must not be the way around that:
+
+- It is a block and never a view of its own, so the title, the way back, the toolbar and the
+  text around it are the host's. `normalizePluginView` refuses a view that is a drawing.
+- It cannot stand on the plugin's settings page, nor on what opens from there
+  (`PluginViewPlace`); that page is the app's all through. Such a view is refused as invalid.
+- It holds no controls. `drawing.js` watches the page for `button`, `input`, `select`,
+  `textarea` and `contenteditable`, whatever library puts them there; the host then shows an
+  error in the drawing's place and logs which element it was. They belong beside it, as
+  actions, controls or a form.
+- It is 40 to 1200 px tall. A taller one scrolls or zooms in its frame.
+- What is drawn may be chosen, as a person in a graph is: with the pointer, and with the
+  keyboard through `tabindex="0"`, `role="button"` and a name.
+
+A page that only dresses other elements up as buttons gets past the third rule, since what
+runs in the frame is the plugin's. That is for the review of a marketplace listing: a plugin
+whose drawing does what a view of the app's could is not listed.
+
 - The package holds the page with its scripts, styles, images, fonts and WebAssembly;
-  addresses in it are relative to it. Any library may be bundled, React included.
-- The two files of `/__readaware/` come from the host. `page.js` is required: it says
-  that the page is there and how tall it is, and defines `readaware`. `page.css` is the
-  app's type and colors. Its variables follow the app's theme while the page is open:
+  addresses in it are relative to it. Any library that draws may be bundled.
+- The two files of `/__readaware/` come from the host. `drawing.js` is required: it says
+  that the drawing is there and how tall it is, and defines `readaware`. `drawing.css` is the
+  app's type and colors. Its variables follow the app's theme while the drawing is open:
   `--ra-fg`, `--ra-fg-muted`, `--ra-fg-subtle`, `--ra-paper`, `--ra-surface`, `--ra-border`,
   `--ra-border-strong`, `--ra-danger`, `--ra-font-sans`, `--ra-font-serif`, `--ra-font-size`.
   `readaware.locale`, `.dark` and `.reducedMotion` are for what scripts draw.
@@ -2415,18 +2441,17 @@ canvas.onclick = (event) => readaware.send({ open: personAt(event) });
 - `onMessage` answers as any action does: a toast, a view, closing. A page that another
   view covers, or whose place is closed, starts anew when it is back, so what it has to
   remember belongs to its plugin's storage.
-- `height` is `content` (as tall as the page's `body`, 40 to 4000 px), `fill` (the room
+- `height` is `content` (as tall as the page's `body`), `fill` (the room
   there is in its place, for a page that scrolls or zooms itself) or a number.
 - Escape and combinations with Command or Control that the page does not handle
   (`preventDefault`) act as if pressed in the app, when the reader pressed them: the host
   takes them only while the page has the focus, and a combination only right after the
   reader touched or typed there. A link to the web opens in the reader's
   browser when the plugin holds `service:network`; otherwise nothing happens.
-- The page names its own controls for screen readers and takes care of its keyboard.
-  A page that does not say it is there within 10 seconds gives way to an error with a retry.
+- A page that does not say it is there within 10 seconds gives way to an error with a retry.
 
 **What holds it in.** The plugin writes the page, so nothing in it is trusted. The policy
-comes with the response of every file of a package (`src-tauri/src/plugin_page.rs`), since a
+comes with the response of every file of a package (`src-tauri/src/plugin_drawing.rs`), since a
 frame can be sent to any of them, and stands below anything a page can say:
 
 | It cannot | because |
@@ -2444,17 +2469,20 @@ page names as a hint (`dns-prefetch`, `preconnect`), which no policy of a page g
 response turns DNS prefetching off; the plugin that could abuse the rest already holds the
 data, and the reader agreed to both permissions.
 
-**Beside Visual Studio Code.** The model is the same. An extension there has no access to
-the editor's DOM either: it runs in a process of its own, fills named places with data, and
-draws what it likes in webviews that talk to it by messages. Two things differ here. A
-plugin has no Node.js, files or programs, since it comes from a marketplace to a reader and
-not to a developer; folders and the network go through host services. And a webview here
-reaches no website itself: its plugin fetches, under `service:network`.
+**Beside Visual Studio Code.** The way it is closed off is the same: an extension there has no
+access to the editor's DOM either, and its webviews talk to it by messages. What may be in
+it is not. A webview there can be a whole interface of its own, and here it is a picture among
+the app's views, so that the app looks like one thing however many plugins it has. A plugin
+has no Node.js, files or programs either, since it comes from a marketplace to a reader and
+not to a developer; folders and the network go through host services. And a drawing reaches
+no website itself: its plugin fetches, under `service:network`.
 
-[验证] The real app opens a page that tries each of these ways out, and hears what came
-of them (`apps/desktop/e2e/plugin-own-pages.e2e.ts`), with live data, the theme, Escape
-and a plugin without the permission. That suite has run on macOS; on Windows and Linux it
-runs in CI.
+[验证] The real app shows a drawing that tries each of these ways out, and hears what came
+of them (`apps/desktop/e2e/plugin-drawings.e2e.ts`): on a page, in a window, beside a book, in
+a block of the app's own pages, and refused on a settings page, with a control in it and
+without the permission. `plugin-drawing.integration.test.tsx` runs the way between a plugin in
+its real Worker and the frame without the native side. The e2e suite has run on macOS; on
+Windows and Linux it runs in CI.
 
 ### List Thumbnails
 
@@ -6237,8 +6265,8 @@ consumer and registry entry exist, any installed plugin may register into it
 without being named by the host.
 
 Plugins do not register React components or JSX, reach the app's DOM, or name
-mount points of their own. A page a plugin draws itself is a view like any other
-([Pages of Its Own](#pages-of-its-own-views-117)): it stands where a view stands.
+mount points of their own. What a plugin draws itself is a block among the app's
+([Drawings](#drawings-views-117)): it stands where a view stands, except in settings.
 
 ### Agent intelligence contributions
 
@@ -7166,7 +7194,7 @@ The manifest permission vocabulary is derived from the catalogs:
   `annotations:read`, `annotations:write`, `conversations:read`, `conversations:write`, `memory:read`, `memory:write`.
 - Contributions: `reader:modes`, `reader:page`, `agent:tools`, `agent:context`,
   `agent:retrieval`, `agent:memory`, `ui:themes`, `sync:transport`.
-- Views: `ui:webviews`, to show pages of its own.
+- Views: `ui:drawings`, to show pictures it draws itself.
 - Services: `service:diagnostics`, `service:sync`, `service:network`, `service:llm`, `service:clipboard`,
   `service:notifications`, `service:folders`.
 - Settings: exact `settingsAccess` grants rather than a broad permission.
@@ -7663,7 +7691,7 @@ or Worker survives disposal.
 6. Do not introduce a generic untyped invoke API.
 7. Do not restore obsolete APIs for hypothetical compatibility.
 8. Keep the Worker boundary, host-rendered declarative UI, and the closed frame of a
-   plugin's own pages: no same origin, no network, no command interface.
+   plugin's own drawings: no same origin, no network, no command interface.
 9. Keep secrets outside ordinary settings values.
 10. Enforce exact semantic permissions at invocation time.
 11. Keep plugin mutations on canonical domain commands or bounded services.

@@ -342,9 +342,9 @@
             <p>翻页与排序默认替换完整视图，不堆积返回历史；沿用错误提示、忙碌禁用和退休清理，失败保留旧页。插件仍需原有数据授权，不增加 Agent 工具。基础与挂载测试通过；真实 Worker/Tauri 组合、窄窗和键盘焦点待集中验收。Tree 与资源位图已由 1.6/1.7 接入，编辑器 schema 仍缺。<a href="./plugin-system.md#paged-lists-and-tables-views-15">完整契约</a></p>
             <p>动作优先级：PluginAction 可声明 priority 为 primary 或 secondary。列表、表格、树形和详情工具栏由宿主拆分：primary（及未声明优先级的 solid 动作）始终内联，secondary 始终进入“更多”菜单；未声明优先级且不超过三个动作时全部内联，否则未声明的动作按声明顺序填满共两个内联位后其余折叠。优先级只决定位置，不改变启用、确认、忙碌与键盘/焦点行为。<a href="./plugin-system.md#action-priority-and-toolbar-overflow">工具栏契约</a></p>
           </div></details>
-          <details class="ep" data-search-section="webview own page html canvas 自绘 页面 自由"><summary>Views 1.17：插件可以自己画页面</summary><div class="ep-body">
-            <p>现成的视图画不出的东西（地图、关系图、看板、可以拖动的图表），插件用自己的 HTML 页面来画，可以带任何前端库。它能放在视图能放的所有地方：整页、书旁的面板、弹窗、应用各页里的区块、插件设置。页面自动得到应用的字体和颜色，跟着主题变；插件用 <code>data</code> 给它数据，它用 <code>readaware.send</code> 回话。</p>
-            <p>需要权限 <code>ui:webviews</code>，安装时会告诉读者。页面自成一处：碰不到应用和别的插件，不能联网，不能保存东西；要做什么都得通过它的插件，由插件的权限决定。这和 Visual Studio Code 的 webview 是同一种做法。<a href="./plugin-system.md#pages-of-its-own-views-117">写法与边界</a></p>
+          <details class="ep" data-search-section="drawing webview html canvas 自绘 图形 地图 关系图"><summary>Views 1.17：插件可以放一张自己画的图</summary><div class="ep-body">
+            <p>插件的界面都由应用的控件组成。只有现成的视图画不出的图（地图、人物关系图、时间轴、可以缩放的图表），插件才用 <code>drawing</code> 区块自己画，可以带任何绘图库。图自动得到应用的字体和颜色，跟着主题变；插件用 <code>data</code> 给它数据，它用 <code>readaware.send</code> 回话。</p>
+            <p>它只是一张图：不能单独成为一个视图，标题、按钮、列表和输入框都用应用的；不能放进插件设置；图里出现按钮或输入框就不显示；最高 1200 像素。需要权限 <code>ui:drawings</code>，安装时会告诉读者。图碰不到应用和别的插件，不能联网，不能保存东西；要做什么都得通过它的插件，由插件的权限决定。<a href="./plugin-system.md#drawings-views-117">写法与边界</a></p>
           </div></details>
           <details class="ep" data-search-section="tree hierarchy keyboard 树形 层级 键盘"><summary>Views 1.6：声明式树形视图已接通</summary><div class="ep-body">
             <p>根视图、组合块和 live 快照支持最多500节点/12层的树，包含初始展开、节点动作和分页。宿主处理展开、方向键、首尾定位与名称键入；节点身份全树唯一，标题纯文本。</p>

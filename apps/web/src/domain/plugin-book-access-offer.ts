@@ -51,7 +51,7 @@ const REACHES_BOOKS: Readonly<Record<PluginPermission, boolean>> = {
   // It is given the text of whichever book the reader turns it on for.
   "reader:page": true,
   "ui:themes": false,
-  "ui:webviews": false,
+  "ui:drawings": false,
   "sync:transport": false,
   "service:diagnostics": false,
   "service:sync": false,

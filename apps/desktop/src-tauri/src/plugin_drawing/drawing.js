@@ -1,9 +1,12 @@
 /**
- * What a plugin's own page talks to the app with. The page loads it first:
- *   <link rel="stylesheet" href="/__readaware/page.css">
- *   <script src="/__readaware/page.js"></script>
+ * What a plugin's drawing talks to the app with. Its page loads it first:
+ *   <link rel="stylesheet" href="/__readaware/drawing.css">
+ *   <script src="/__readaware/drawing.js"></script>
  * It tells the app that the page is there and how tall it is, and gives the
  * page `readaware`: the data its plugin handed it, and the way to answer.
+ *
+ * A drawing is a picture, and everything around it is the app's. One that puts
+ * up a button or a field of its own is not shown.
  */
 (() => {
   const host = window.parent;
@@ -82,6 +85,23 @@
     post({ type: "link", url: link.href });
   });
 
+  const CONTROLS = "button, input, select, textarea, [contenteditable]:not([contenteditable='false' i])";
+  /** Says so once, with the element's name, when the page holds a control. */
+  const watchControls = () => {
+    const look = () => {
+      const control = document.querySelector(CONTROLS);
+      if (!control) return false;
+      watch.disconnect();
+      post({ type: "control", name: control.localName });
+      return true;
+    };
+    const watch = new MutationObserver(look);
+    if (!look()) {
+      const parts = { childList: true, subtree: true, attributes: true, attributeFilter: ["contenteditable"] };
+      watch.observe(document.documentElement, parts);
+    }
+  };
+
   const start = () => {
     const measure = () => {
       const style = getComputedStyle(document.body);
@@ -90,6 +110,7 @@
     };
     new ResizeObserver(measure).observe(document.body);
     post({ type: "ready" });
+    watchControls();
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();

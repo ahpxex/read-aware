@@ -98,7 +98,7 @@ fn asset(shell: &Shell, path: &str) -> (u16, String, Vec<u8>) {
 }
 
 #[test]
-fn a_plugin_page_and_all_a_frame_could_show_come_with_the_policy() {
+fn a_plugin_drawing_and_all_a_frame_could_show_come_with_the_policy() {
     let shell = Shell::new();
     let token = stage_folder(&shell, "pages", "1.0.0");
     let staged = candidates_dir(&plugins_dir(shell.app()).unwrap()).join(&token);
@@ -128,7 +128,7 @@ fn a_plugin_page_and_all_a_frame_could_show_come_with_the_policy() {
         let policy = policy(&format!("__candidate/{token}/{file}"));
         assert!(policy.starts_with("sandbox allow-scripts;"), "{file}");
     }
-    assert!(policy("__readaware/page.js").starts_with("sandbox allow-scripts;"));
+    assert!(policy("__readaware/drawing.js").starts_with("sandbox allow-scripts;"));
     assert_eq!(asset(&shell, "__readaware/main.js").0, 404);
 }
 

@@ -1,17 +1,17 @@
-/** A plugin's own page in its frame: what the app tells it, and what it takes from it. */
-import { afterEach, beforeEach, expect, test } from "bun:test";
+/** What a plugin draws itself, in its frame: what the app tells it, and what it takes from it. */
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
-import { registerPluginWebviewOwner } from "../lib/plugin-webview";
+import { registerPluginDrawingOwner } from "../lib/plugin-drawing";
 import { normalizePluginView } from "../lib/plugin-view";
-import type { PluginWebview, PluginWebviewData } from "../lib/plugin-types";
+import type { PluginDrawing, PluginDrawingData } from "../lib/plugin-types";
 import { decodePluginCallbacks } from "../runtime/plugin-callback-wire";
-import { PluginWebviewBody } from "./PluginWebviewBody";
+import { PluginDrawingBody } from "./PluginDrawingBody";
 
 let dom: AppDom;
 let activation: AbortController;
-let heard: PluginWebviewData[];
+let heard: PluginDrawingData[];
 let links: string[];
 let runs: ({ background?: boolean } | undefined)[];
 /** What the app told the page that is open. */
@@ -28,31 +28,35 @@ beforeEach(async () => {
 afterEach(() => dom.cleanup());
 
 function owned(openLink?: (url: string) => Promise<void>) {
-  registerPluginWebviewOwner(activation.signal, {
+  registerPluginDrawingOwner(activation.signal, {
     url: (page) => `about:blank#${page}`,
     allowed: true,
     openLink,
   });
 }
 /** A view as the plugin's worker hands it over. */
-function view(fields: object = {}): PluginWebview {
-  const shown = normalizePluginView(
+function view(fields: object = {}): PluginDrawing {
+  const view = normalizePluginView(
     decodePluginCallbacks(
-      { data: { kind: "webview", page: "pages/map.html", title: "Map", ...fields }, callbacks: [] },
+      {
+        data: { kind: "blocks", blocks: [{ kind: "drawing", page: "pages/map.html", title: "Map", ...fields }] },
+        callbacks: [],
+      },
       () => null,
       undefined,
       activation.signal,
     ),
   );
-  if (shown.kind !== "webview") throw new Error("Expected a webview");
+  const shown = view.kind === "blocks" ? view.blocks[0] : undefined;
+  if (shown?.kind !== "drawing") throw new Error("Expected a drawing");
   shown.onMessage = (message) => {
     heard.push(message);
   };
   return shown;
 }
-const show = (shown: PluginWebview, patience?: number) =>
+const show = (shown: PluginDrawing, patience?: number) =>
   dom.render(
-    <PluginWebviewBody
+    <PluginDrawingBody
       view={shown}
       patience={patience}
       onResult={async (run, options) => {
@@ -128,7 +132,7 @@ test("the page is as tall as it says, within bounds, or as its view says", async
   await say({ type: "size", height: 320.4 });
   expect(box()).toBe("321px");
   await say({ type: "size", height: 1_000_000 });
-  expect(box()).toBe("4000px");
+  expect(box()).toBe("1200px");
   await show(view({ height: 200 }));
   expect(box()).toBe("200px");
 });
@@ -178,14 +182,36 @@ test("a page that never says it is there gives way to a message, and can be trie
   owned();
   await show(view(), 20);
   const retry = await dom.screen.findByRole("button", { name: "Try again" });
-  expect(dom.screen.getByText("This page couldn’t be shown.")).toBeTruthy();
+  expect(dom.screen.getByText("This drawing couldn’t be shown.")).toBeTruthy();
   expect(dom.screen.queryByTitle("Map")).toBeNull();
+  // Watched from before the press: on a busy machine the new try is over before the press returns.
+  let shownAgain = false;
+  const watch = new MutationObserver(() => (shownAgain ||= dom.screen.queryByTitle("Map") !== null));
+  watch.observe(document.body, { childList: true, subtree: true });
   await dom.user.click(retry);
-  expect(frame()).toBeTruthy();
+  watch.disconnect();
+  expect(shownAgain).toBe(true);
+});
+
+test("a drawing with a control of its own is not shown, and trying again is not offered", async () => {
+  const errors = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    owned();
+    await show(view());
+    await say({ type: "ready" });
+    await say({ type: "control", name: "button" });
+    expect(dom.screen.queryByTitle("Map")).toBeNull();
+    expect(dom.screen.getByText("This drawing couldn’t be shown.")).toBeTruthy();
+    expect(dom.screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    // Its author is told what to take out.
+    expect(JSON.stringify(errors.mock.calls)).toContain("holds a <button>");
+  } finally {
+    errors.mockRestore();
+  }
 });
 
 test("a view no running plugin stands behind shows no page", async () => {
   await show(view());
   expect(dom.screen.queryByTitle("Map")).toBeNull();
-  expect(dom.screen.getByText("This page couldn’t be shown.")).toBeTruthy();
+  expect(dom.screen.getByText("This drawing couldn’t be shown.")).toBeTruthy();
 });

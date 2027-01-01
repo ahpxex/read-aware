@@ -2,25 +2,25 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useTranslation } from "@/i18n";
 import { createLogger } from "@/platform/logger";
 import type { PluginResultRunner } from "../components/plugin-view-types";
-import type { PluginWebview } from "../lib/plugin-types";
+import type { PluginDrawing } from "../lib/plugin-types";
 import {
   isReadersKey,
-  pluginWebviewOwner,
-  readWebviewMessage,
-  WEBVIEW_HEIGHT,
-  webviewFonts,
-  webviewLook,
-  type WebviewMessage,
-} from "../lib/plugin-webview";
+  pluginDrawingOwner,
+  readDrawingMessage,
+  DRAWING_HEIGHT,
+  drawingFonts,
+  drawingLook,
+  type DrawingMessage,
+} from "../lib/plugin-drawing";
 
 const log = createLogger("plugins");
 
-/** A page that has not said it is there by now will not: a file that is missing, or one without `page.js`. */
+/** A drawing that has not said it is there by now will not: a file that is missing, or one without `drawing.js`. */
 export const READY_TIMEOUT_MS = 10_000;
 /** A page that fills its place is no lower than this, however little room is left. */
 const FILL_MIN = 240;
 
-const within = (height: number) => Math.min(WEBVIEW_HEIGHT.max, Math.max(WEBVIEW_HEIGHT.min, Math.ceil(height)));
+const within = (height: number) => Math.min(DRAWING_HEIGHT.max, Math.max(DRAWING_HEIGHT.min, Math.ceil(height)));
 
 /** The nearest thing around `element` that scrolls, or nothing. */
 function scrollerOf(element: Element): Element | null {
@@ -34,13 +34,14 @@ function scrollerOf(element: Element): Element | null {
  * are and as they change, and takes what it says: its height, the keys pressed
  * in it, and messages for its plugin.
  */
-export function usePluginWebview(view: PluginWebview, onResult: PluginResultRunner, patience = READY_TIMEOUT_MS) {
+export function usePluginDrawing(view: PluginDrawing, onResult: PluginResultRunner, patience = READY_TIMEOUT_MS) {
   const { i18n } = useTranslation();
-  const owner = pluginWebviewOwner(view);
+  const owner = pluginDrawingOwner(view);
   const [attempt, setAttempt] = useState(0);
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [refused, setRefused] = useState(false);
   const [content, setContent] = useState<number | null>(null);
   const [filled, setFilled] = useState<number | null>(null);
   const src = owner?.url(view.page);
@@ -59,24 +60,29 @@ export function usePluginWebview(view: PluginWebview, onResult: PluginResultRunn
   const tellLook = useCallback(
     (fonts?: string) => {
       const element = frame.current;
-      if (element) tell({ look: { ...webviewLook(element, current.current.locale), ...(fonts ? { fonts } : {}) } });
+      if (element) tell({ look: { ...drawingLook(element, current.current.locale), ...(fonts ? { fonts } : {}) } });
     },
     [tell],
   );
 
   const hear = useCallback(
-    (message: WebviewMessage) => {
+    (message: DrawingMessage) => {
       const element = frame.current;
       if (!element) return;
       if (message.type === "ready") {
         const { view: latest, locale } = current.current;
-        tell({ look: webviewLook(element, locale), data: latest.data ?? null });
-        void webviewFonts(element.ownerDocument).then((fonts) => fonts && tellLook(fonts));
+        tell({ look: drawingLook(element, locale), data: latest.data ?? null });
+        void drawingFonts(element.ownerDocument).then((fonts) => fonts && tellLook(fonts));
         setReady(true);
       } else if (message.type === "size") setContent(within(message.height));
       else if (message.type === "key") {
         if (isReadersKey(element, message.key))
           element.dispatchEvent(new KeyboardEvent("keydown", { ...message.key, bubbles: true, cancelable: true }));
+      } else if (message.type === "control") {
+        log.error(
+          `A plugin's drawing holds a <${message.name}> and is not shown: buttons, fields and lists are views of the app: ${src}`,
+        );
+        setRefused(true);
       } else if (message.type === "link")
         void owner?.openLink?.(message.url).catch((error: unknown) => log.warn("A page's link did not open", error));
       else {
@@ -85,7 +91,7 @@ export function usePluginWebview(view: PluginWebview, onResult: PluginResultRunn
         if (latest.onMessage) void run(() => latest.onMessage!(message.message), { background: true });
       }
     },
-    [owner, tell, tellLook],
+    [owner, src, tell, tellLook],
   );
 
   useEffect(() => {
@@ -93,15 +99,16 @@ export function usePluginWebview(view: PluginWebview, onResult: PluginResultRunn
     setReady(false);
     setContent(null);
     setFailed(false);
+    setRefused(false);
     let there = false;
     const timer = setTimeout(() => {
       if (there) return;
-      log.warn(`A plugin's page did not open, or does not load /__readaware/page.js: ${src}`);
+      log.warn(`A plugin's page did not open, or does not load /__readaware/drawing.js: ${src}`);
       setFailed(true);
     }, patience);
     const listen = (event: MessageEvent) => {
       if (!frame.current || event.source !== frame.current.contentWindow) return;
-      const message = readWebviewMessage(event.data);
+      const message = readDrawingMessage(event.data);
       if (!message) return;
       if (message.type === "ready") there = true;
       hear(message);
@@ -118,7 +125,7 @@ export function usePluginWebview(view: PluginWebview, onResult: PluginResultRunn
   }, [ready, data, tell]);
 
   // A frame as tall as its page has nothing to scroll: no gutter of a scroll bar beside it.
-  const fits = height === "content" && content !== null && content < WEBVIEW_HEIGHT.max;
+  const fits = height === "content" && content !== null && content < DRAWING_HEIGHT.max;
   useEffect(() => {
     if (ready) tell({ fits });
   }, [ready, fits, tell]);
@@ -158,6 +165,8 @@ export function usePluginWebview(view: PluginWebview, onResult: PluginResultRunn
     ready,
     // A view from no running plugin has no page to open.
     failed: failed || !src,
+    /** It holds a control of its own: trying again changes nothing. */
+    refused,
     height: typeof height === "number" ? height : height === "fill" ? (filled ?? FILL_MIN) : content,
     retry: () => setAttempt((value) => value + 1),
   };

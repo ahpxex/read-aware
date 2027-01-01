@@ -31,7 +31,7 @@ import { PluginListViewBody } from "./PluginListViewBody";
 import { PluginTableViewBody } from "./PluginTableViewBody";
 import { PluginTreeViewBody } from "./PluginTreeViewBody";
 import { PluginImageViewBody } from "./PluginImageViewBody";
-import { PluginWebviewBody } from "./PluginWebviewBody";
+import { PluginDrawingBody } from "./PluginDrawingBody";
 import { PluginEditorViewBody } from "./PluginEditorViewBody";
 import { PluginParallelTextBlock } from "./PluginParallelTextBlock";
 import { PluginProgressBlock } from "./PluginProgressBlock";
@@ -274,7 +274,7 @@ function PluginBlockRenderer({
   if (block.kind === "table") return <PluginTableViewBody view={block} busy={busy} onResult={onResult} />;
   if (block.kind === "tree") return <PluginTreeViewBody view={block} busy={busy} onResult={onResult} />;
   if (block.kind === "image") return <PluginImageViewBody view={block} />;
-  if (block.kind === "webview") return <PluginWebviewBody view={block} onResult={onResult} />;
+  if (block.kind === "drawing") return <PluginDrawingBody view={block} onResult={onResult} />;
   if (block.kind === "editor") return <PluginEditorViewBody view={block} busy={busy} onResult={onResult} />;
   return <PluginFormViewBody key={stackDepth} view={block} busy={busy} onResult={onResult} />;
 }

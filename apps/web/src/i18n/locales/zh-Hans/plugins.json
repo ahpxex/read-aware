@@ -22,7 +22,7 @@
   },
   "viewer": {
     "imageFailed": "无法显示此图片。",
-    "webviewFailed": "这个界面没能显示出来。",
+    "drawingFailed": "这张图没能显示出来。",
     "tree": {
       "expand": "展开 {{label}}",
       "collapse": "收起 {{label}}"
@@ -145,7 +145,7 @@
       "reader_modes": "阅读模式",
       "reader_page": "书页上的内容",
       "ui_themes": "主题",
-      "ui_webviews": "自绘界面",
+      "ui_drawings": "自绘图形",
       "library_read": "读取藏书库",
       "library_write": "管理藏书库",
       "reading_read": "读取阅读记录",
@@ -177,7 +177,7 @@
       "reader_modes": "添加一种带着你逐段阅读的模式",
       "reader_page": "在书页、页眉页脚和目录里显示内容。插件会知道你打开了哪本书、读到哪里；译文这类内容开着的时候，还会拿到你正在读的段落",
       "ui_themes": "提供应用和书页的主题，你选用后才生效",
-      "ui_webviews": "在应用里显示它自己画的界面。这些界面接触不到应用本身，也不能上网，只和此插件通信。",
+      "ui_drawings": "显示它自己画的图，比如地图和图表。这些图接触不到应用，也不能上网，只和此插件通信。",
       "library_read": "读取你的书籍、收藏集、书籍信息和全文",
       "library_write": "导入、编辑、整理与删除书籍和收藏集",
       "reading_read": "读取阅读进度、状态与阅读时长记录",

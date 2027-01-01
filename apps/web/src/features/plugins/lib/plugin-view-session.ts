@@ -7,7 +7,7 @@ import type {
   PluginViewResult,
 } from "./plugin-types";
 import type { PluginResultAnchor, PluginResultOptions } from "../components/plugin-view-types";
-import { navigatePluginViewStack, normalizePluginView, PluginViewError } from "./plugin-view";
+import { navigatePluginViewStack, normalizePluginView, PluginViewError, type PluginViewPlace } from "./plugin-view";
 import { pluginViewSize, type PluginViewSize } from "./plugin-view-layout";
 import {
   observePluginCallbackOwners,
@@ -72,10 +72,10 @@ export type PluginViewSnapshot = {
 };
 
 /** Own the normalized callbacks, not discarded fields from a raw declaration. */
-function ownView(raw: PluginView, onRetired: () => void, renderKey: number): OwnedView {
+function ownView(raw: PluginView, onRetired: () => void, renderKey: number, place: PluginViewPlace): OwnedView {
   const releaseRaw = retainPluginCallbacks(raw);
   try {
-    const view = normalizePluginView(raw);
+    const view = normalizePluginView(raw, place);
     const unwatch = observePluginCallbackOwners(raw, onRetired);
     let releaseView: () => void;
     try {
@@ -124,6 +124,8 @@ export class PluginViewSession {
   constructor(
     private effects: Effects = {},
     private readonly parent?: PluginViewSession,
+    /** What opens over a view stands in the same place. */
+    private readonly place: PluginViewPlace = parent?.place ?? {},
   ) {}
   configure(effects: Effects): void {
     this.effects = effects;
@@ -174,11 +176,11 @@ export class PluginViewSession {
   }
 
   private ownFrame(raw: PluginView, renderKey: number, forms?: PluginFormDrafts): Frame {
-    let current = ownView(raw, this.retire, renderKey);
+    let current = ownView(raw, this.retire, renderKey, this.place);
     const closed = ownPluginViewClose(current.view.onClose);
     let painted: OwnedView | undefined;
     const swap = (next: PluginViewContent) => {
-      const replacement = ownView(next, this.retire, renderKey);
+      const replacement = ownView(next, this.retire, renderKey, this.place);
       const previous = current;
       current = replacement;
       frame.view = replacement.view;

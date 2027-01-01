@@ -1,4 +1,4 @@
-//! A plugin's own pages: HTML of its package, shown in a frame of the app.
+//! What a plugin draws itself: a page of its package, shown in a frame of the app.
 //!
 //! The policy travels with the page's response, below anything the page can
 //! say: its own opaque origin (`sandbox`, with no `allow-same-origin`), the
@@ -7,7 +7,7 @@
 //! the page knows it can therefore tell only its plugin, whose own access the
 //! reader agreed to.
 
-/// Files the app itself gives every plugin page, under a name no plugin id can have.
+/// Files the app itself gives every drawing, under a name no plugin id can have.
 const HOST_PREFIX: &str = "__readaware/";
 
 pub const CONTENT_SECURITY_POLICY: &str = "sandbox allow-scripts; default-src 'none'; \
@@ -28,8 +28,8 @@ pub const SEAL_SCRIPT: &str =
 /// The file at `__readaware/<name>`: its type and text.
 pub fn host_file(rel: &str) -> Option<(&'static str, &'static str)> {
     match rel.strip_prefix(HOST_PREFIX)? {
-        "page.js" => Some(("text/javascript", include_str!("plugin_page/page.js"))),
-        "page.css" => Some(("text/css", include_str!("plugin_page/page.css"))),
+        "drawing.js" => Some(("text/javascript", include_str!("plugin_drawing/drawing.js"))),
+        "drawing.css" => Some(("text/css", include_str!("plugin_drawing/drawing.css"))),
         _ => None,
     }
 }
@@ -93,11 +93,11 @@ mod tests {
     #[test]
     fn only_the_host_files_are_named_by_the_host() {
         assert_eq!(
-            host_file("__readaware/page.js").unwrap().0,
+            host_file("__readaware/drawing.js").unwrap().0,
             "text/javascript"
         );
-        assert_eq!(host_file("__readaware/page.css").unwrap().0, "text/css");
+        assert_eq!(host_file("__readaware/drawing.css").unwrap().0, "text/css");
         assert!(host_file("__readaware/other.js").is_none());
-        assert!(host_file("dictionary/page.js").is_none());
+        assert!(host_file("dictionary/drawing.js").is_none());
     }
 }

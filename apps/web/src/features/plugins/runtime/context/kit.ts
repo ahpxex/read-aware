@@ -20,7 +20,7 @@ import { createResourceOwner } from "@/services/resources";
 import { hostIO } from "@/services/host-io";
 import { pluginAssetUrl } from "../plugin-backend";
 import { registerPluginImageOwner } from "@/features/plugins/lib/plugin-image-owner";
-import { registerPluginWebviewOwner } from "@/features/plugins/lib/plugin-webview";
+import { registerPluginDrawingOwner } from "@/features/plugins/lib/plugin-drawing";
 import { registerPluginFileDropOwner } from "@/features/plugins/lib/plugin-file-drop";
 import { createBookImportTasks } from "@/domain/library-import-tasks";
 import { createActorDomainView, createSettingsDomain, type DomainEventSubscribe } from "@/domain";
@@ -196,9 +196,9 @@ export function createPluginActivationKit(
     lifecycle.assertActive("views.image");
     return resources.imagePreview(id, signal);
   });
-  registerPluginWebviewOwner(lifecycle.signal, {
+  registerPluginDrawingOwner(lifecycle.signal, {
     url: (page) => `${pluginAssetUrl(manifest.id, page)}?v=${encodeURIComponent(manifest.version)}`,
-    allowed: permissions.has("ui:webviews"),
+    allowed: permissions.has("ui:drawings"),
     ...(permissions.has("service:network") && {
       openLink: (url) => hostIO.openExternal(url, lifecycle.signal),
     }),

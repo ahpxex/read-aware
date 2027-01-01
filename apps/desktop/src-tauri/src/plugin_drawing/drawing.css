@@ -1,4 +1,4 @@
-/* A plugin's own page in the app's type and colors. The variables are the app's, and follow its theme. */
+/* A plugin's drawing in the app's type and colors. The variables are the app's, and follow its theme. */
 :root {
   color: var(--ra-fg, #1c1917);
   background: transparent;
@@ -30,32 +30,6 @@ p {
 a {
   color: inherit;
   text-underline-offset: 2px;
-}
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-button {
-  padding: 0.35em 0.85em;
-  border: 1px solid var(--ra-border-strong, #d6d3d1);
-  border-radius: 6px;
-  background: transparent;
-  cursor: pointer;
-}
-button:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-input,
-select,
-textarea {
-  padding: 0.35em 0.6em;
-  border: 1px solid var(--ra-border-strong, #d6d3d1);
-  border-radius: 6px;
-  background: var(--ra-surface, #fff);
 }
 :focus-visible {
   outline: 2px solid var(--ra-fg, #1c1917);

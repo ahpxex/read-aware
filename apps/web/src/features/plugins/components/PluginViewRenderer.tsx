@@ -42,7 +42,6 @@ import { PluginListViewBody } from "./PluginListViewBody";
 import { PluginTableViewBody } from "./PluginTableViewBody";
 import { PluginTreeViewBody } from "./PluginTreeViewBody";
 import { PluginImageViewBody } from "./PluginImageViewBody";
-import { PluginWebviewBody } from "./PluginWebviewBody";
 import { PluginEditorViewBody } from "./PluginEditorViewBody";
 import { PluginFileDrop } from "./PluginFileDrop";
 
@@ -154,6 +153,7 @@ export function PluginViewRenderer({
     onDraft,
     formsLocked,
     paused,
+    drawings: surface !== "plates",
   });
 
   useEffect(() => {
@@ -282,7 +282,6 @@ export function PluginViewRenderer({
             <PluginTreeViewBody view={current} busy={busy} onResult={handleResult} actionsInHeader={toolbar !== null} />
           )}
           {current.kind === "image" && <PluginImageViewBody view={current} />}
-          {current.kind === "webview" && <PluginWebviewBody view={current} onResult={handleResult} />}
           {current.kind === "editor" && <PluginEditorViewBody view={current} busy={busy} onResult={handleResult} />}
           {current.kind === "blocks" && (
             <PluginBlocks blocks={current.blocks} stackDepth={stack.length} busy={busy} onResult={handleResult} />

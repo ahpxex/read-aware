@@ -6,7 +6,7 @@
 //! validation here is what filesystem safety requires (id shape, path
 //! containment, no symlink following on install).
 
-use crate::plugin_page;
+use crate::plugin_drawing;
 use crate::tauri_error::tauri_error;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -800,13 +800,13 @@ pub fn serve_plugin_asset<R: tauri::Runtime>(
             .header("access-control-allow-origin", "*")
             .header(
                 "content-security-policy",
-                plugin_page::CONTENT_SECURITY_POLICY,
+                plugin_drawing::CONTENT_SECURITY_POLICY,
             )
             .header("x-dns-prefetch-control", "off")
             .body(bytes)
             .unwrap()
     };
-    if let Some((mime, text)) = plugin_page::host_file(rel) {
+    if let Some((mime, text)) = plugin_drawing::host_file(rel) {
         return found(mime, text.as_bytes().to_vec());
     }
     let user = plugins_dir(app).ok();

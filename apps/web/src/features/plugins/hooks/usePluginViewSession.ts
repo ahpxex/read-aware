@@ -13,6 +13,7 @@ export function usePluginViewSession(
     onDraft,
     formsLocked = false,
     paused = false,
+    drawings,
   }: {
     onClose?: () => void;
     onRetired?: () => void;
@@ -20,9 +21,11 @@ export function usePluginViewSession(
     onDraft?: PluginDraftTarget;
     formsLocked?: boolean;
     paused?: boolean;
+    /** Whether what the plugin draws itself may stand here; settled when the view opens. */
+    drawings?: boolean;
   },
 ) {
-  const [owned] = useState(() => new PluginViewSession());
+  const [owned] = useState(() => new PluginViewSession({}, undefined, { drawings }));
   const session = provided ?? owned;
   useLayoutEffect(() => {
     session.configure({ close: onClose, refresh: onRefresh, retired: onRetired, draft: onDraft });

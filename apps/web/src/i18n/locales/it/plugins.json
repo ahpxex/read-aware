@@ -22,7 +22,7 @@
   },
   "viewer": {
     "imageFailed": "Impossibile mostrare questa immagine.",
-    "webviewFailed": "Impossibile mostrare questa pagina.",
+    "drawingFailed": "Impossibile mostrare questo disegno.",
     "tree": {
       "expand": "Espandi {{label}}",
       "collapse": "Comprimi {{label}}"
@@ -147,7 +147,7 @@
       "reader_modes": "Modalità di lettura",
       "reader_page": "Contenuti sulla pagina",
       "ui_themes": "Temi",
-      "ui_webviews": "Pagine proprie",
+      "ui_drawings": "Disegni propri",
       "library_read": "Leggere la libreria",
       "library_write": "Gestire la libreria",
       "reading_read": "Leggere l’attività di lettura",
@@ -179,7 +179,7 @@
       "reader_modes": "Aggiungere una modalità di lettura che ti guida lungo la pagina",
       "reader_page": "Mostrare contenuti sulla pagina, nell’intestazione e nel piè di pagina e nell’indice. Il plugin sa quale libro è aperto e a che punto sei; finché è attivo qualcosa come una traduzione, riceve anche i paragrafi che stai leggendo",
       "ui_themes": "Proporre temi per l’app e per la pagina. Si applicano solo quando ne scegli uno.",
-      "ui_webviews": "Mostrare in ReadAware pagine disegnate dal plugin stesso. Non possono raggiungere l’app né internet: comunicano solo con questo plugin.",
+      "ui_drawings": "Mostrare immagini disegnate dal plugin stesso, come mappe e grafici. Non possono raggiungere l’app né internet: comunicano solo con questo plugin.",
       "library_read": "Leggere i tuoi libri, come sono raggruppati, i loro dettagli e il testo completo",
       "library_write": "Importare, modificare, organizzare e rimuovere libri e raccolte",
       "reading_read": "Leggere avanzamento, stato e tempo di lettura registrato",

@@ -39,8 +39,8 @@ mod mac_open_panel;
 mod native_path;
 mod os_facts;
 mod palm_book;
+mod plugin_drawing;
 mod plugin_folders;
-mod plugin_page;
 mod plugin_sandbox_policy;
 mod plugin_updates;
 mod plugins;
@@ -1703,7 +1703,7 @@ pub fn run() {
             let mut builder =
                 tauri::WebviewWindowBuilder::from_config(app.handle(), &window_config)?
                     .on_web_resource_request(plugin_sandbox_policy::apply)
-                    .initialization_script_for_all_frames(plugin_page::SEAL_SCRIPT);
+                    .initialization_script_for_all_frames(plugin_drawing::SEAL_SCRIPT);
             #[cfg(desktop)]
             {
                 // Restore placement before the first visible frame.

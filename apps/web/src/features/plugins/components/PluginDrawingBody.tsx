@@ -1,27 +1,27 @@
 import { InlineError, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
-import { usePluginWebview } from "../hooks/usePluginWebview";
-import type { PluginWebview } from "../lib/plugin-types";
+import { usePluginDrawing } from "../hooks/usePluginDrawing";
+import type { PluginDrawing } from "../lib/plugin-types";
 import type { PluginResultRunner } from "./plugin-view-types";
 
-/** A page of the plugin's own, closed off in a frame (`webview` views). */
-export function PluginWebviewBody({
+/** What the plugin draws itself, closed off in a frame (`drawing` blocks). */
+export function PluginDrawingBody({
   view,
   onResult,
   patience,
 }: {
-  view: PluginWebview;
+  view: PluginDrawing;
   onResult: PluginResultRunner;
   /** How long its page may take to say it is there, in ms. */
   patience?: number;
 }) {
   const { t } = useTranslation(["plugins", "common"]);
-  const { frame, key, src, ready, failed, height, retry } = usePluginWebview(view, onResult, patience);
-  if (failed)
+  const { frame, key, src, ready, failed, refused, height, retry } = usePluginDrawing(view, onResult, patience);
+  if (failed || refused)
     return (
-      <InlineError onRetry={src ? retry : undefined} retryLabel={t("common:errorBoundary.retry")}>
-        {t("viewer.webviewFailed")}
+      <InlineError onRetry={src && !refused ? retry : undefined} retryLabel={t("common:errorBoundary.retry")}>
+        {t("viewer.drawingFailed")}
       </InlineError>
     );
   return (

@@ -1,16 +1,28 @@
-/** A page a plugin draws itself: it is shown, fed and heard, and reaches nothing but its plugin. */
+/** What a plugin draws itself: it is shown, fed and heard, reaches nothing but its plugin, and is no more than a picture. */
 import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type App, expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
-import { BOOKS, closeSettings, goTo, installPluginFolder, openSettings } from "./ui";
+import {
+  BOOKS,
+  closeDetails,
+  closeSettings,
+  goTo,
+  installPluginFolder,
+  leaveReader,
+  openBook,
+  openDetails,
+  openPluginPage,
+  openSettings,
+  showReaderControls,
+} from "./ui";
 
-const SOURCE = join(import.meta.dir, "own-page-plugin");
-const NAME = "Own Page Specimen";
+const SOURCE = join(import.meta.dir, "drawing-plugin");
+const NAME = "Drawing Specimen";
 
-describe("a page a plugin draws itself", () => {
+describe("what a plugin draws itself", () => {
   let app: LaunchedApp;
   let folder: string;
   /** What reached a server on this computer: the page tries every way there is. */
@@ -25,13 +37,17 @@ describe("a page a plugin draws itself", () => {
   });
 
   beforeAll(async () => {
-    folder = await mkdtemp(join(tmpdir(), "readaware-own-page-"));
+    folder = await mkdtemp(join(tmpdir(), "readaware-drawing-"));
     await cp(SOURCE, folder, { recursive: true });
     await writeFile(join(folder, "pages", "target.js"), `window.TARGET = "http://127.0.0.1:${server.port}";\n`);
     app = await launchReadAware({
       library: [BOOKS.refactoring.file],
-      // The plugin that asks for no permission is told so.
-      errors: [/a webview requires the ui:webviews permission/],
+      // A plugin that does what it may not is told so.
+      errors: [
+        /a drawing requires the ui:drawings permission/,
+        /A drawing cannot stand on a settings page/,
+        /A plugin's drawing holds a <button>/,
+      ],
     });
     await installPluginFolder(app, folder, NAME);
     await closeSettings(app);
@@ -49,6 +65,14 @@ describe("a page a plugin draws itself", () => {
   /** What the page told its plugin, which the plugin shows in the app's own text. */
   const said = (from: App, name: string) => from.getByText(new RegExp(`^${name}: `));
   const press = (name: string) => app.getByRole("button", { name, exact: true }).click();
+  /** The drawing is as wide as its place and no wider, and has its height from what it holds. */
+  const withinItsPlace = (from: App) =>
+    expect(async () => {
+      const box = (await from.getByTitle("Map", { exact: true }).boundingBox())!;
+      assert(box.width).toBeGreaterThan(150);
+      assert(box.height).toBeGreaterThan(box.width * 0.4 + 10);
+      assert(box.height).toBeLessThan(box.width * 0.4 + 80);
+    }).toPass();
   /** The plugin's third action and those after it are in a menu. */
   const pressFromMenu = async (name: string) => {
     await press("More actions");
@@ -63,17 +87,17 @@ describe("a page a plugin draws itself", () => {
     await expect(said(app, "Look")).toHaveText(/ 14px$/);
     await expect(async () => {
       const box = (await frame.boundingBox())!;
-      // A canvas of 5 to 2, a line of text and a button: more than the picture, and no screenful of nothing.
-      assert(box.height).toBeGreaterThan(box.width * 0.4 + 40);
-      assert(box.height).toBeLessThan(box.width * 0.4 + 120);
+      // A canvas of 5 to 2 and a line of text: more than the picture, and no screenful of nothing.
+      assert(box.height).toBeGreaterThan(box.width * 0.4 + 10);
+      assert(box.height).toBeLessThan(box.width * 0.4 + 80);
     }).toPass();
   });
 
-  test("new data reaches the page that is open, and what it says reaches the plugin", async () => {
+  test("new data reaches the drawing that is open, and what it says reaches the plugin", async () => {
     const page = (await said(app, "Page").innerText()).replace(/^Page: (\w+),.*$/s, "$1");
-    await press("Say it in the page");
+    await press("Say it in the drawing");
     await expect(said(app, "Heard")).toHaveText(`Heard: 1 books, turn 1, page ${page}`);
-    await press("Say it in the page");
+    await press("Say it in the drawing");
     // The same page heard both: it was not opened again.
     await expect(said(app, "Heard")).toHaveText(`Heard: 1 books, turn 2, page ${page}`);
   });
@@ -116,15 +140,15 @@ describe("a page a plugin draws itself", () => {
   });
 
   test("what is chosen in it opens the plugin’s next view, and the way back leads to it", async () => {
-    await press("Choose in the page");
+    await press("Choose in the drawing");
     await expect(app.getByText(`All about ${BOOKS.refactoring.title}.`)).toBeVisible();
     await press("Back");
     await expect(app.getByTitle("Map", { exact: true })).toBeVisible();
     await expect(said(app, "Page")).toBeVisible();
   });
 
-  test("sent to a website, the page goes nowhere and the app stays", async () => {
-    await pressFromMenu("Send the page away");
+  test("sent to a website, it goes nowhere and the app stays", async () => {
+    await pressFromMenu("Send the drawing away");
     await Bun.sleep(1000);
     await expect(app.getByRole("heading", { name: "Map of the shelf" })).toBeVisible();
     assert(reached).toEqual([]);
@@ -134,7 +158,7 @@ describe("a page a plugin draws itself", () => {
   test("a picture of the package opened in its place runs no script", async () => {
     await open("Map of the shelf");
     await expect(said(app, "Policy")).toBeVisible();
-    await pressFromMenu("Send the page to a picture with a script");
+    await pressFromMenu("Send the drawing to a picture with a script");
     await Bun.sleep(1000);
     await expect(app.getByRole("heading", { name: "Map of the shelf" })).toBeVisible();
     await expect(said(app, "Picture")).toHaveCount(0);
@@ -142,11 +166,11 @@ describe("a page a plugin draws itself", () => {
     await goTo(app, "Library");
   });
 
-  test("Escape pressed in the page closes the window it stands in", async () => {
+  test("Escape pressed in it closes the window it stands in", async () => {
     await open("Map in a window");
     const dialog = app.getByRole("dialog", { name: NAME });
     await expect(said(app, "Page")).toBeVisible();
-    await pressFromMenu("Press Escape in the page");
+    await pressFromMenu("Press Escape in the drawing");
     // Not while the reader is elsewhere: a page cannot close what stands over it.
     await Bun.sleep(500);
     await expect(dialog).toBeVisible();
@@ -154,18 +178,54 @@ describe("a page a plugin draws itself", () => {
     await expect(dialog).toHaveCount(0);
   });
 
-  test("without the permission, its page is not shown", async () => {
+  test("beside a book it stands in the plugin’s panel", async () => {
+    await openBook(app, BOOKS.refactoring.title);
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "More", exact: true }).click();
+    await app.getByRole("button", { name: "Map beside the book", exact: true }).click();
+    await expect(app.getByText(/^Drawn in the panel: \w+, 1 books, en$/)).toBeVisible();
+    await withinItsPlace(app);
+    await leaveReader(app);
+  });
+
+  test("among a book’s details it stands in the plugin’s block", async () => {
+    await openDetails(app, BOOKS.refactoring.title);
+    const block = app.getByRole("region", { name: "Map of the library" });
+    await expect(block.getByText(/^Drawn in book details: \w+, 1 books, en$/)).toBeVisible();
+    await withinItsPlace(app);
+    await closeDetails(app);
+  });
+
+  test("on the plugin’s settings page there is none", async () => {
+    const settings = await openPluginPage(app, NAME);
+    await expect(settings.getByText("This plugin has nothing it can show here right now")).toBeVisible();
+    await expect(app.getByTitle("Map", { exact: true })).toHaveCount(0);
+    await closeSettings(app);
+  });
+
+  test("once it holds a button of its own it is taken away, and the app’s own stay", async () => {
+    await open("Map of the shelf");
+    await expect(said(app, "Policy")).toBeVisible();
+    await pressFromMenu("Put a button in the drawing");
+    await expect(app.getByText("This drawing couldn’t be shown.")).toBeVisible();
+    await expect(app.getByTitle("Map", { exact: true })).toHaveCount(0);
+    await expect(app.getByRole("button", { name: "Try again" })).toHaveCount(0);
+    await expect(app.getByRole("button", { name: "Say it in the drawing" })).toBeVisible();
+    await goTo(app, "Library");
+  });
+
+  test("without the permission it is not shown", async () => {
     const manifest = JSON.parse(await readFile(join(folder, "manifest.json"), "utf8"));
-    const other = await mkdtemp(join(tmpdir(), "readaware-own-page-"));
+    const other = await mkdtemp(join(tmpdir(), "readaware-drawing-"));
     try {
       await cp(folder, other, { recursive: true });
       await writeFile(
         join(other, "manifest.json"),
-        JSON.stringify({ ...manifest, id: "own-page-refused", name: "Refused Page", permissions: ["library:read"] }),
+        JSON.stringify({ ...manifest, id: "drawing-refused", name: "Refused Drawing", permissions: ["library:read"] }),
       );
       const main = await readFile(join(folder, "main.js"), "utf8");
       await writeFile(join(other, "main.js"), main.replaceAll("Map of the shelf", "Refused map"));
-      await installPluginFolder(app, other, "Refused Page");
+      await installPluginFolder(app, other, "Refused Drawing");
       await closeSettings(app);
       await open("Refused map");
       await expect(app.getByText(/^Page: /)).toHaveCount(0);

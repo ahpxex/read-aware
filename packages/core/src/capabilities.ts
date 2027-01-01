@@ -79,8 +79,8 @@ export const HOST_CAPABILITY_CATALOG = {
   schemas: DECLARATIVE_SCHEMA_CATALOG,
 } as const;
 
-/** Consent for kinds of view that are the plugin's own and not drawn by the app. */
-export const VIEW_PERMISSIONS = ["ui:webviews"] as const;
+/** Consent for what stands in a view and is drawn by the plugin, not by the app. */
+export const VIEW_PERMISSIONS = ["ui:drawings"] as const;
 
 export type PluginPermission =
   (typeof VIEW_PERMISSIONS)[number] | DomainPermission | ContributionPermission | HostServicePermission;

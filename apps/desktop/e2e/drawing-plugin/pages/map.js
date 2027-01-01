@@ -107,7 +107,7 @@ readaware.onChange((data) => {
   if (!data.ask || data.ask.turn === turn) return;
   turn = data.ask.turn;
   if (data.ask.id === "star") readaware.send({ Heard: `${data.books.length} books, turn ${turn}, page ${opened}` });
-  if (data.ask.id === "open") document.getElementById("choose").click();
+  if (data.ask.id === "open") document.getElementById("map").click();
   if (data.ask.id === "escape") {
     // Again and again, as a script would: it counts only while the reader is in the page.
     const press = () =>
@@ -117,9 +117,10 @@ readaware.onChange((data) => {
   }
   if (data.ask.id === "leave") location.href = `${TARGET}/leave`;
   if (data.ask.id === "picture") location.href = `picture.svg#${TARGET}`;
+  if (data.ask.id === "button") document.body.append(document.createElement("button"));
 });
-document.getElementById("choose").addEventListener("click", () => readaware.send({ open: readaware.data.books[0] }));
-readaware.ready.then(async ({ books }) => {
+document.getElementById("map").addEventListener("click", () => readaware.send({ open: readaware.data.books[0] }));
+readaware.ready.then(async ({ books, place }) => {
   readaware.send({ Page: `${opened}, ${books.length} books, ${readaware.locale}` });
-  readaware.send(await probe());
+  if (!place) readaware.send(await probe());
 });

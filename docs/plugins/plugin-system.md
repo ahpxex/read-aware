@@ -41,6 +41,55 @@ thing lives and who may use it differ.
 The host never names an installed plugin. What the first-party plugins can do, any plugin
 can do, except for the two permissions [only built-in plugins hold](#permissions).
 
+### Where Blocks Come From
+
+The measure is a Minecraft mod: it changes, replaces and builds on what is there, and on other
+mods. That does not come from a longer list of what a plugin may do. Listing uses is guessing.
+It gave the contract about 150 functions in September 2026 that no plugin ever called, and every
+list will miss the next thing somebody wants to build.
+
+So the blocks are not thought up for plugins. They are found by **taking our own pages apart**:
+
+> A page of ours is built only from what a plugin gets. What it cannot be built with is a missing
+> block. What it does not use stays closed.
+
+This is not how the app is built yet, and that is why plugins are less free than they should be.
+Our own features do not go through the plugins' door:
+
+- The shelf's groupings are a constant (`GROUPS` in `features/shelf/lib/shelf-view.ts`), its orders
+  a `switch`, its layouts two fixed names. A plugin's groupings are appended beside them, and a
+  plugin cannot add an order or a layout at all.
+- Four places group things, each with code of its own: the shelf, the notes page, the notes of a
+  book and the list of conversations. Eight components draw a book's cover.
+- What can be done to a note depends on the menu it is met in, not on its being a note: five
+  things in the book, two on the notes page.
+- A plugin's [views](#views) are made of controls. None of their blocks is a book or a note.
+
+The [contribution points](#contributions) below are therefore a list of places, made one at a time.
+They work and plugins rely on them, but no more are added that way. They are to be replaced by
+a small vocabulary of blocks that combine. **The vocabulary is being discussed and none of it is
+in the contract.** The steps after it is settled:
+
+1. Write the shelf on it, looking exactly as it does now. Then replace that shelf with another
+   one, made by a plugin.
+2. Do the same with the notes page and the statistics.
+3. Move the plugins over and remove the points nothing uses any more.
+
+### What A Plugin May Replace
+
+*Decided in January 2027, not built.* A plugin may take the place of a whole page, as long as it
+can ruin neither the page nor the reader's data:
+
+- Only how things look is replaced. Every change to books, notes and the rest goes through the
+  same commands as ours.
+- The app, not the plugin, draws the way back to our page, where the plugin cannot cover it.
+- When the plugin fails, is turned off or is uninstalled, our page is there again.
+- A plugin does not delete what belongs to the reader without the reader being asked. **Today it
+  can:** with `library:write` or `annotations:write`, books and notes are deleted without a
+  question. This has to be closed before pages can be replaced.
+- On turning a plugin off or uninstalling it, the reader chooses whether its own data is kept or
+  cleared. Today there is a fixed rule instead ([Lifecycle](#lifecycle)).
+
 ## A Small Plugin
 
 ```
@@ -414,8 +463,28 @@ const { value } = await ctx.services.plugins.callService({ service: services[0].
 - The `ref` belongs to the running version. After an update, list again.
 - The Agent can call them too, each time with the reader's consent.
 
-A plugin cannot yet declare that it needs another one. Until then it has to work without, and
-look whether the service is there.
+A plugin cannot yet declare that it needs something from another one. Until then it has to work
+without, and look whether the service is there.
+
+### Needing An Ability
+
+*Planned, not built.* A plugin will name the **ability** it needs, such as "pronunciation", and not
+the plugin that has it. Any plugin, or the app, can provide it, and the reader can change who does.
+The rules come from the [Cordis paper](https://arxiv.org/abs/2608.25512), whose framework has run
+more than 4,000 plugins this way:
+
+- While an ability is missing, only the part that needs it waits, without an error. It comes
+  alive when somebody provides it.
+- When a provider is updated, only what needs it restarts. What needs it stops before it does.
+- An ability has one provider at a time, or is shared by several, such as the sources of the
+  search. Which of the two is part of its definition.
+- A replaced page is the same thing: the app needs "a shelf", and ours is the provider unless the
+  reader chose another.
+- Every registration can be undone by the host. What a plugin wrote outside the app cannot, so the
+  reader is asked before, or the plugin puts it right itself.
+
+Cordis trusts all plugins in one process. Ours do not trust each other, so calls between them stay
+asynchronous, in JSON, and limited to the permissions both have.
 
 ## Versions
 
@@ -547,12 +616,21 @@ with the app (`src-tauri/src/plugin_bundled.rs`); the others are in the marketpl
 
 ## Changing The Contract
 
-Open the general building blocks the app itself is made of, in a form that can be combined, and
-do not guess at uses. A new function is right when the app already has the ability, it makes sense
-without naming a feature, and it cannot be put together from what is there. It is wrong when it
-only repeats another one with a different return value, reports on the host's inner workings, or
-wraps several calls a plugin can make itself. The 90 functions removed in January 2027 were of
-these kinds.
+**Do not enumerate.** Never add a function or a contribution point because a plugin might want
+it. Take a page or feature of ours, write it on what plugins get, and add what was missing for that
+([Where Blocks Come From](#where-blocks-come-from)). In the description of the change, name the
+feature of ours that now runs on it. Without one, it does not go in.
+
+Two more tests:
+
+- It combines. It makes sense without naming a feature, and works with the other blocks in ways
+  nobody planned. A block that fits one place only is a place, not a block.
+- It is not there already. Repeating another function with a different return value, reporting on
+  the host's inner workings, or wrapping several calls a plugin can make itself adds nothing. The 90
+  functions removed in January 2027 were of these kinds.
+
+When a plugin cannot be written, that is a reason to look at which of our pages has what it is
+missing, not to add the one function it asks for.
 
 1. Put the ability into the domain or service that owns it, used by the app itself. Settings are
    one domain, and appearance is a section of it.
@@ -560,8 +638,8 @@ these kinds.
    (`runtime/context/`). Permission lists, the Worker's shape and discovery follow from the catalogs;
    do not keep a second list.
 3. Raise the version in the catalog.
-4. For a new contribution point, build the place in the app that shows it, and let the reader
-   choose where there is a choice.
+4. Move our own feature onto it in the same change, and let the reader choose where there is a
+   choice.
 5. Test it: the rules in unit tests, the way through a real Worker in an integration test, and
    the reader's view in a desktop e2e test.
 6. Run `bun run docs:generate` in `apps/landing` for the site. The marketplace's copy of the types is
@@ -573,6 +651,8 @@ the marketplace has an e2e test in the real app.
 
 Do not:
 
+- add another contribution point for one more place, until the vocabulary has settled what
+  replaces them;
 - add a generic native call, or a way around a permission, for one plugin;
 - keep an old function "for compatibility" when no plugin uses it;
 - give a plugin the app's DOM, its styles or its components;

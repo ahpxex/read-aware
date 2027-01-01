@@ -42,6 +42,10 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
 - Design memory retrieval around scope, reading progress, relevance and feedback.
   Memory writes and consolidation must account for promotion, conflicts, deduplication,
   entity identity and forgetting. Context exports use structured, versioned bundles.
+- Plugins are measured by what a Minecraft mod can do, and their building blocks come from taking
+  our own pages apart, never from listing what a plugin might want. Do not add a function or a
+  contribution point to the plugin contract unless one of our own features is written on it in the
+  same change ([Where Blocks Come From](docs/plugins/plugin-system.md#where-blocks-come-from)).
 - `foliate-js` is the single reader engine. Its TypeScript source lives in
   `apps/web/foliate-js/src`; `build:foliate` compiles it into git-ignored static runtime
   modules under `apps/web/public/foliate-js`. Edit the source, never the emitted `.js`.

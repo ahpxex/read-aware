@@ -588,7 +588,7 @@ Under `apps/web/src/features/plugins` unless another place is given.
 | What a plugin may see | `runtime/plugin-capabilities.ts`, `runtime/plugin-context.ts`, `runtime/context/` |
 | Starting and stopping | `runtime/plugin-lifecycle.ts` |
 | The Worker and its calls | `runtime/plugin-worker-host.ts`, `runtime/plugin-sandbox.worker.ts` |
-| What is registered | `state/contribution-registry.ts`, `state/plugin-store.ts` |
+| What is registered | `state/contribution-registry.ts`, `state/contributions.ts` |
 | Updates and migrations | `runtime/plugin-update-transaction.ts`, `runtime/plugin-data-migration.ts` |
 | Marketplace | `runtime/marketplace.ts`, `lib/withdrawn-plugins.ts` |
 | Agent tools | `runtime/plugin-tools.ts` |

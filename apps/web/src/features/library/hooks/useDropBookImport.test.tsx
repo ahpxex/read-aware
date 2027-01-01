@@ -12,6 +12,7 @@ import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { eventually } from "@tests/helpers/eventually";
+import { PageContext } from "@/state/page";
 import { activeCollectionAtom, shelfSelectionAtom } from "@/state/ui";
 import { BOOK_DRAG_TYPE } from "@/features/shelf/lib/book-drag";
 import { LibraryWorkspace } from "../components/LibraryWorkspace";
@@ -24,6 +25,7 @@ import {
   libraryReadyAtom,
   pendingImportsAtom,
 } from "../state/library-store";
+import { ShelfSourceContext } from "../state/shelf-source";
 import { useDropBookImport } from "./useDropBookImport";
 import { useLibraryController } from "./useLibraryController";
 
@@ -50,26 +52,32 @@ function DroppingShelf() {
   return (
     <>
       {dragActive && <p>Drop books here to import</p>}
-      <LibraryWorkspace
-        isReady={library.libraryReady}
-        loadFailure={library.loadFailure}
-        onRetryLoad={library.retryLoad}
-        books={library.books}
-        pendingBooks={library.pendingBooks}
-        collections={library.collections}
-        importingCount={library.importingCount}
-        onImport={library.openImportPicker}
-        onOpenBook={() => {}}
-        onRemoveBook={library.handleRemoveBook}
-        onToggleStar={library.handleToggleStar}
-        onUpdateBookMetadata={library.handleUpdateBookMetadata}
-        onBulkRemove={library.handleRemoveMany}
-        onCreateCollection={library.handleCreateCollection}
-        onRenameCollection={library.handleRenameCollection}
-        onOpenCollection={library.handleOpenCollection}
-        onDeleteCollection={library.handleDeleteCollection}
-        onSetBooksCollection={library.handleSetBooksCollection}
-      />
+      <ShelfSourceContext.Provider
+        value={{
+          isReady: library.libraryReady,
+          loadFailure: library.loadFailure,
+          onRetryLoad: library.retryLoad,
+          books: library.books,
+          pendingBooks: library.pendingBooks,
+          collections: library.collections,
+          importingCount: library.importingCount,
+          onImport: library.openImportPicker,
+          onOpenBook: () => {},
+          onRemoveBook: library.handleRemoveBook,
+          onToggleStar: library.handleToggleStar,
+          onUpdateBookMetadata: library.handleUpdateBookMetadata,
+          onBulkRemove: library.handleRemoveMany,
+          onCreateCollection: library.handleCreateCollection,
+          onRenameCollection: library.handleRenameCollection,
+          onOpenCollection: library.handleOpenCollection,
+          onDeleteCollection: library.handleDeleteCollection,
+          onSetBooksCollection: library.handleSetBooksCollection,
+        }}
+      >
+        <PageContext.Provider value="shelf">
+          <LibraryWorkspace />
+        </PageContext.Provider>
+      </ShelfSourceContext.Provider>
     </>
   );
 }

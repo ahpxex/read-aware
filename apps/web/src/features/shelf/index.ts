@@ -13,4 +13,28 @@ export { coverSurface } from "./lib/cover-surface";
 
 // The library workspace divides its shelf, and puts words under its books, as plugins would have it.
 export { useBookWords } from "./hooks/useBookWords";
-export { useShelfFacet } from "./hooks/useShelfFacet";
+export { useShelfFacets } from "./hooks/useShelfFacets";
+export { filterBooks, filterFacets, isFiltered } from "./lib/shelf-filter";
+
+// What a page that shows books is looking at, for the page and the header over it.
+export {
+  shelfPagesAtom,
+  shelfScope,
+  type ShelfFilter,
+  type ShelfNarrowing,
+  type ShelfScope,
+} from "./state/shelf-scope";
+export { isPluginShelfKey, ownLayout, type ShelfView } from "./lib/shelf-view";
+
+// The library page is put together from these.
+export { Shelf, SHELF_GRID } from "./components/Shelf";
+export { BooksRemoveDialog } from "./components/BookDialogs";
+export { CollectionHeader } from "./components/CollectionHeader";
+export { NewCollectionDialog } from "./components/NewCollectionDialog";
+export { ShelfDragDock } from "./components/ShelfDragDock";
+export { ShelfSelectionToolbar } from "./components/ShelfSelectionToolbar";
+export { useShelfBookDrag } from "./hooks/useShelfBookDrag";
+export { useShelfSelection } from "./hooks/useShelfSelection";
+export { deriveShelfView, type ShelfCollection } from "./lib/derive-shelf-view";
+// A drag of books within the shelf is no import.
+export { dragCarriesBooks } from "./lib/book-drag";

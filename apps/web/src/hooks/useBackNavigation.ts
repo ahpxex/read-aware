@@ -11,6 +11,7 @@ export type BackLayers = {
   pageSearching: boolean;
   /** A primary destination other than the shelf is showing. */
   inSecondary: boolean;
+  /** The page shows one collection of its books. */
   inCollection: boolean;
 };
 
@@ -19,7 +20,7 @@ export type BackStep =
 
 /**
  * The one layer a back press closes: dialogs and selection first, then the
- * open book, a page's search, then pushed shelf surfaces and an open collection. At the shelf
+ * open book, a page's search, an open collection, then pushed shelf surfaces. At the shelf
  * root it backgrounds the app.
  */
 export function nextBackStep(layers: BackLayers): BackStep {
@@ -28,8 +29,8 @@ export function nextBackStep(layers: BackLayers): BackStep {
   if (layers.shelfSelecting) return "selection";
   if (layers.bookOpen) return "book";
   if (layers.pageSearching) return "pageSearch";
-  if (layers.inSecondary) return "secondary";
   if (layers.inCollection) return "collection";
+  if (layers.inSecondary) return "secondary";
   return "background";
 }
 

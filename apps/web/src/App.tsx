@@ -1,4 +1,4 @@
-import { Activity, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Activity, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
@@ -89,15 +89,15 @@ function SurfaceFallback() {
   );
 }
 import {
-  activeCollectionAtom,
   commandSearchOpenAtom,
   activeTopNavAtom,
   generalSettingsAtom,
   settingsOpenAtom,
-  shelfSelectionAtom,
   shelfViewAtom,
   type TopNav,
 } from "./state/ui";
+import { shelfPagesAtom, shelfScope } from "./features/shelf";
+import { ShelfSourceContext, type ShelfSource } from "./features/library/state/shelf-source";
 
 function App() {
   const [searchModalOpen, setSearchModalOpen] = useAtom(commandSearchOpenAtom);
@@ -178,13 +178,17 @@ function App() {
   const [activeTopNav, setActiveTopNav] = useAtom(activeTopNavAtom);
   const setActiveGlobalThreadId = useSetAtom(activeGlobalThreadAtom);
   const setThreadsPaletteOpen = useSetAtom(threadsPaletteOpenAtom);
-  const [activeCollectionId, setActiveCollectionId] = useAtom(activeCollectionAtom);
+  // The page that shows the shelf's books: the library's, or a plugin's made of its parts.
+  const showsBooks = useAtomValue(shelfPagesAtom).has(activeTopNav);
+  const shelfPage = showsBooks ? activeTopNav : "shelf";
+  const scope = shelfScope(shelfPage);
+  const [activeCollectionId, setActiveCollectionId] = useAtom(scope.collection);
   const shelfView = useAtomValue(shelfViewAtom);
-  const shelfSelecting = useAtomValue(shelfSelectionAtom).active;
-  const setShelfSelection = useSetAtom(shelfSelectionAtom);
+  const shelfSelecting = useAtomValue(scope.selection).active;
+  const setShelfSelection = useSetAtom(scope.selection);
   const [tagManagerOpen, setTagManagerOpen] = useState(false);
   const openTagManager = useCallback(() => setTagManagerOpen(true), []);
-  const shelfCommands = useShelfMoreCommands(openTagManager);
+  const shelfCommands = useShelfMoreCommands(shelfPage, openTagManager);
   const annotationsCommands = useAnnotationsMoreCommands();
   const annotationsSearch = useAnnotationsHeaderSearch();
   const library = useLibraryController();
@@ -213,7 +217,7 @@ function App() {
   // The search a phone's header opens for the page in place of the app's.
   const pageSearch = activeTopNav === "annotations" && navigationPlacement === "bottom" ? annotationsSearch : undefined;
   const keyboardOpen = useScreenKeyboard();
-  const bottomNavShown = !(activeTopNav === "shelf" && shelfSelecting);
+  const bottomNavShown = !(showsBooks && shelfSelecting);
   const bottomNavStands =
     navigationPlacement === "bottom" && primaryDestinations.length > 0 && bottomNavShown && !keyboardOpen;
   const selectPrimaryDestination = useCallback(
@@ -335,20 +339,20 @@ function App() {
   // Spinner feedback on the clicked cover while the shelf holds.
   const openingBookId = shelfHandoff !== "idle" ? (reader.selectedBook?.id ?? null) : null;
 
-  // Esc backs out one pushed view at a time — a standalone surface to the
-  // shelf, or an open collection back to the full shelf. Skipped while
+  // Esc backs out one pushed view at a time — an open collection back to every
+  // book of its page, or a standalone surface to the shelf. Skipped while
   // reading (the engine owns Esc), while a dialog is open (it owns its own), and
   // during selection mode (whose own surfaces handle Esc).
   const inSecondary = activeTopNav !== "shelf";
-  const inCollection = activeTopNav === "shelf" && activeCollectionId !== null;
+  const inCollection = showsBooks && activeCollectionId !== null;
   useEffect(() => {
     if (reader.selectedBook || (!inSecondary && !inCollection)) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (settingsOpen || searchModalOpen || shelfSelecting) return;
       event.preventDefault();
-      if (inSecondary) setActiveTopNav("shelf");
-      else setActiveCollectionId(null);
+      if (inCollection) setActiveCollectionId(null);
+      else setActiveTopNav("shelf");
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -485,8 +489,54 @@ function App() {
     }
   };
 
+  const shelfSource: ShelfSource = useMemo(
+    () => ({
+      isReady: library.libraryReady,
+      loadFailure: library.loadFailure,
+      onRetryLoad: library.retryLoad,
+      books: heldShelfBooks ?? library.books,
+      pendingBooks: heldShelfBooks ? [] : library.pendingBooks,
+      collections: library.collections,
+      openingBookId,
+      importingCount: library.importingCount,
+      onImport: library.openImportPicker,
+      onOpenBook: handleOpenBook,
+      onRemoveBook: library.handleRemoveBook,
+      onToggleStar: library.handleToggleStar,
+      onUpdateBookMetadata: library.handleUpdateBookMetadata,
+      onBulkRemove: library.handleRemoveMany,
+      onCreateCollection: library.handleCreateCollection,
+      onRenameCollection: library.handleRenameCollection,
+      onOpenCollection: library.handleOpenCollection,
+      onDeleteCollection: library.handleDeleteCollection,
+      onSetBooksCollection: library.handleSetBooksCollection,
+    }),
+    [
+      library.libraryReady,
+      library.loadFailure,
+      library.retryLoad,
+      heldShelfBooks,
+      library.books,
+      library.pendingBooks,
+      library.collections,
+      openingBookId,
+      library.importingCount,
+      library.openImportPicker,
+      handleOpenBook,
+      library.handleRemoveBook,
+      library.handleToggleStar,
+      library.handleUpdateBookMetadata,
+      library.handleRemoveMany,
+      library.handleCreateCollection,
+      library.handleRenameCollection,
+      library.handleOpenCollection,
+      library.handleDeleteCollection,
+      library.handleSetBooksCollection,
+    ],
+  );
+
   return (
-    <>
+    <ShelfSourceContext.Provider value={shelfSource}>
       <input
         ref={library.importInputRef}
         type="file"
@@ -602,10 +652,15 @@ function App() {
               </>
             }
             viewControl={
-              activeTopNav === "shelf" ? { inline: <ShelfViewMenu />, menuRow: <ShelfViewMenu menuItem /> } : undefined
+              showsBooks
+                ? {
+                    inline: <ShelfViewMenu page={shelfPage} />,
+                    menuRow: <ShelfViewMenu page={shelfPage} menuItem />,
+                  }
+                : undefined
             }
             moreCommands={
-              activeTopNav === "shelf"
+              showsBooks
                 ? shelfCommands
                 : activeTopNav === "annotations" && navigationPlacement === "bottom"
                   ? annotationsCommands
@@ -636,27 +691,7 @@ function App() {
               <Activity mode={shownPages.includes("shelf") ? "visible" : "hidden"}>
                 <PagePane page="shelf" {...paneProps}>
                   <FeatureErrorBoundary surface="library" resetKey={activeTopNav}>
-                    <LibraryWorkspace
-                      isReady={library.libraryReady}
-                      loadFailure={library.loadFailure}
-                      onRetryLoad={library.retryLoad}
-                      books={heldShelfBooks ?? library.books}
-                      pendingBooks={heldShelfBooks ? [] : library.pendingBooks}
-                      collections={library.collections}
-                      openingBookId={openingBookId}
-                      importingCount={library.importingCount}
-                      onImport={library.openImportPicker}
-                      onOpenBook={handleOpenBook}
-                      onRemoveBook={library.handleRemoveBook}
-                      onToggleStar={library.handleToggleStar}
-                      onUpdateBookMetadata={library.handleUpdateBookMetadata}
-                      onBulkRemove={library.handleRemoveMany}
-                      onCreateCollection={library.handleCreateCollection}
-                      onRenameCollection={library.handleRenameCollection}
-                      onOpenCollection={library.handleOpenCollection}
-                      onDeleteCollection={library.handleDeleteCollection}
-                      onSetBooksCollection={library.handleSetBooksCollection}
-                    />
+                    <LibraryWorkspace />
                     {library.libraryReady && activeTopNav === "shelf" && (
                       <WorkspaceCommit surface="shelf" token={workspaceToken} />
                     )}
@@ -679,7 +714,7 @@ function App() {
               destinations={primaryDestinations}
               activeTopNav={activeTopNav}
               shown={bottomNavShown}
-              stepsAside={activeTopNav === "shelf"}
+              stepsAside={showsBooks}
               keyboardOpen={keyboardOpen}
               contentRef={pageAreaRef}
               onNavigate={(topNav) => {
@@ -720,7 +755,7 @@ function App() {
       <PluginDialogHost />
       <PluginUriPrompt />
       <PluginInstallConsentDialog />
-    </>
+    </ShelfSourceContext.Provider>
   );
 }
 

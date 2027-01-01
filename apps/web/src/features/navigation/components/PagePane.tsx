@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ScrollArea } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
+import { PageContext } from "@/state/page";
 import type { TopNav } from "@/state/ui";
 import type { PageSwipe } from "../lib/page-swipe";
 
@@ -31,7 +32,7 @@ export function PagePane({ page, current, swipe, slidIn, swipeable, children }: 
       )}
       style={{ left: `${side * 100}%` }}
     >
-      {children}
+      <PageContext.Provider value={page}>{children}</PageContext.Provider>
     </ScrollArea>
   );
 }

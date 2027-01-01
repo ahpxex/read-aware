@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
 import { HOST_SHELF_SORTS, HOST_SHELF_GROUPS, type HostCommandRequest } from "@read-aware/core";
 import type { TFunction } from "i18next";
 import type { Collection, LibraryBook } from "@/features/library/lib/library-types";
-import type { ShelfLayout, ShelfView } from "@/features/shelf/lib/shelf-view";
+import { ownLayout, type ShelfLayout, type ShelfView } from "@/features/shelf/lib/shelf-view";
 import type { TopNav } from "@/state/ui";
 
 /** `found`: a search of its own found it, in words its title may not show. */
@@ -154,7 +154,7 @@ export function buildCommands(ctx: CommandContext, t: TFunction<"command">): Com
     hostCommand: { id: "select" },
   });
 
-  const nextLayout: ShelfLayout = ctx.shelfView.layout === "grid" ? "list" : "grid";
+  const nextLayout: ShelfLayout = ownLayout(ctx.shelfView.layout) === "grid" ? "list" : "grid";
   items.push({
     id: `layout-${nextLayout}`,
     kind: "action",

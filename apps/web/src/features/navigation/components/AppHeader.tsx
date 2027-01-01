@@ -1,12 +1,13 @@
 import { Fragment, type ReactNode, type RefObject } from "react";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { CaretLeft, MagnifyingGlass } from "@phosphor-icons/react";
 import { IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
 import { useTranslation } from "@/i18n";
 import { desktopChromeKind, type DesktopChromeKind } from "@/platform/environment";
-import { activeCollectionAtom, type TopNav } from "@/state/ui";
+import { shelfPagesAtom, shelfScope } from "@/features/shelf";
+import type { TopNav } from "@/state/ui";
 import { MenuOverflow, type BarPlacement, type MenuOverflowAction, type MenuOverflowEntry } from "@/features/menus";
 import { useHeaderClusterCapacity } from "../hooks/useHeaderClusterCapacity";
 import { useScrolledUnder } from "../hooks/useScrolledUnder";
@@ -103,7 +104,10 @@ export function AppHeader({
   const customChrome = chrome === "custom";
   const primaryDestinations = usePrimaryDestinations();
   const primaryTopNavs = primaryDestinations.map((destination) => destination.topNav);
-  const [activeCollectionId, setActiveCollectionId] = useAtom(activeCollectionAtom);
+  const showsBooks = useAtomValue(shelfPagesAtom).has(activeTopNav);
+  const [activeCollectionId, setActiveCollectionId] = useAtom(
+    shelfScope(showsBooks ? activeTopNav : "shelf").collection,
+  );
   const navAtBottom = isPhone && navigationPlacement === "bottom";
   const ownSearch = navAtBottom ? pageSearch : undefined;
   const openSearch = ownSearch?.onOpen ?? onOpenSearch;
@@ -175,7 +179,7 @@ export function AppHeader({
   // navigation cannot round-trip: the back button appears unless BOTH the
   // current surface and Library are visible primary destinations — the user
   // must never be stranded off the shelf.
-  const inCollection = activeTopNav === "shelf" && activeCollectionId !== null;
+  const inCollection = showsBooks && activeCollectionId !== null;
   const showBack =
     inCollection ||
     (activeTopNav !== "shelf" && !(primaryTopNavs.includes(activeTopNav) && primaryTopNavs.includes("shelf")));

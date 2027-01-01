@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "jotai";
 import { useToast } from "@read-aware/ui";
 import { describeError, useTranslation } from "@/i18n";
-import { dragCarriesBooks } from "@/features/shelf/lib/book-drag";
+import { dragCarriesBooks } from "@/features/shelf";
 import { collectDroppedBooks, isImportableBookName, type DroppedEntry } from "../lib/folder-import";
 import type { BookImportSource } from "../lib/library-types";
 import { libraryLoadFailureAtom, whenLibraryRead } from "../state/library-store";

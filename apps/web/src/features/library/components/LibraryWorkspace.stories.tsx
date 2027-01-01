@@ -3,7 +3,15 @@ import { AppError, ERR_DB_LOCKED } from "@read-aware/core";
 import { activeCollectionAtom } from "@/state/ui";
 import { seed, withAtoms } from "@/story-support/atoms";
 import type { Collection, LibraryBook } from "../lib/library-types";
+import { ShelfSourceContext, type ShelfSource } from "../state/shelf-source";
 import { LibraryWorkspace } from "./LibraryWorkspace";
+
+/** The page over the books and handlers of `args`, as the app gives them to it. */
+const Page = (source: ShelfSource) => (
+  <ShelfSourceContext.Provider value={source}>
+    <LibraryWorkspace />
+  </ShelfSourceContext.Provider>
+);
 
 const cover = (fill: string) =>
   `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='360'%3E%3Crect width='240' height='360' fill='%23${fill}'/%3E%3C/svg%3E`;
@@ -67,7 +75,7 @@ const inCollection = books.map((entry, i) => (i < 3 ? { ...entry, collectionId: 
  */
 const meta = {
   title: "Interface/Library/LibraryWorkspace",
-  component: LibraryWorkspace,
+  component: Page,
   parameters: { layout: "fullscreen" },
   args: {
     isReady: true,
@@ -90,7 +98,7 @@ const meta = {
     onDeleteCollection: () => {},
     onSetBooksCollection: () => {},
   },
-} satisfies Meta<typeof LibraryWorkspace>;
+} satisfies Meta<typeof Page>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

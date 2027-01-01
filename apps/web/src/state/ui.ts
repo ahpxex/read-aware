@@ -93,7 +93,7 @@ export const topNavs = ["shelf", "agent", "stats", "annotations"] as const;
 export type TopNav = (typeof topNavs)[number] | `plugin:${string}`;
 
 /** Keep provenance beside ephemeral values; it never enters persistence or plugin data. */
-function workspaceValue<T>(initial: T) {
+export function workspaceValue<T>(initial: T) {
   const source = atom(stampEventCause({ value: initial }, "system"));
   const value = atom(
     (get) => get(source).value,

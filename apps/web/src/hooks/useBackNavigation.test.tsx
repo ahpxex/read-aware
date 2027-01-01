@@ -131,10 +131,10 @@ test("each layer is unwound in its order", () => {
     "shelfSelecting",
     "bookOpen",
     "pageSearching",
-    "inSecondary",
     "inCollection",
+    "inSecondary",
   ];
-  const steps = ["settings", "search", "selection", "book", "pageSearch", "secondary", "collection"];
+  const steps = ["settings", "search", "selection", "book", "pageSearch", "collection", "secondary"];
   const all = Object.fromEntries(order.map((key) => [key, true])) as BackLayers;
   for (const [index, key] of order.entries()) {
     // With this layer and everything below it open, this layer goes first.

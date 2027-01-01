@@ -3,7 +3,7 @@ import { authorOrderKey } from "@read-aware/core";
 import type { PluginShelfGroups } from "@/features/plugins/runtime";
 import type { Collection, LibraryBook, ShelfEntry, ShelfSection } from "@/features/library/lib/library-types";
 import { fileFormatName } from "./file-format-name";
-import { isShelfFacetGroup, type ShelfGroup, type ShelfSort, type ShelfView } from "./shelf-view";
+import { isPluginShelfKey, type ShelfGroup, type ShelfSort, type ShelfView } from "./shelf-view";
 
 /** A collection with its member books, as the shelf orders it among the books. */
 export type ShelfCollection = { collection: Collection; members: LibraryBook[] };
@@ -121,7 +121,7 @@ export function deriveShelfView(
     members: sortBooks(members),
   }));
 
-  const byPlugin = isShelfFacetGroup(view.group);
+  const byPlugin = isPluginShelfKey(view.group);
   if (view.group === "none" || (byPlugin && !facet)) {
     const entries = sortEntries([...collectionEntries, ...books.map(asEntry)], view.sort);
     return entries.length ? [{ id: "", label: "", entries }] : [];

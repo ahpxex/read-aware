@@ -1,27 +1,30 @@
 import { useCallback, useMemo } from "react";
 import { useAtom, useSetAtom } from "jotai";
-import { shelfSelectionAtom } from "@/state/ui";
+import { usePage } from "@/state/page";
+import { shelfScope } from "../state/shelf-scope";
+import type { TopNav } from "@/state/ui";
 
 /**
  * Enters selection mode, with `ids` already chosen (a book's "Select" action
  * starts with that book). Writes only, so callers that merely start selecting
  * (the header's "Select books") do not render again on every toggle.
  */
-export function useEnterShelfSelection() {
-  const setSelection = useSetAtom(shelfSelectionAtom);
+export function useEnterShelfSelection(page: TopNav) {
+  const setSelection = useSetAtom(shelfScope(page).selection);
   return useCallback((ids: readonly string[] = []) => setSelection({ active: true, ids: [...ids] }), [setSelection]);
 }
 
 /**
- * Shelf multi-select state for batch management. Backed by a single ephemeral
- * atom so the header's "Select books" action (which enters selection) and the shelf
+ * Multi-select state for batch management on this page. Backed by an ephemeral
+ * atom of the page so the header's "Select books" action (which enters selection) and the shelf
  * surfaces (which toggle and act on it) stay in sync without prop drilling.
  *
  * The selection is of `books`, the library's books: one removed while selected
  * (on another device, say) is no longer counted, acted on or dragged.
  */
 export function useShelfSelection(books: readonly { id: string }[]) {
-  const [selection, setSelection] = useAtom(shelfSelectionAtom);
+  const page = usePage();
+  const [selection, setSelection] = useAtom(shelfScope(page).selection);
   const { active } = selection;
   const ids = useMemo(() => {
     const present = new Set(books.map((book) => book.id));
@@ -30,7 +33,7 @@ export function useShelfSelection(books: readonly { id: string }[]) {
 
   const selectedIds = useMemo(() => new Set(ids), [ids]);
 
-  const enter = useEnterShelfSelection();
+  const enter = useEnterShelfSelection(page);
   const exit = useCallback(() => setSelection({ active: false, ids: [] }), [setSelection]);
   const clear = useCallback(() => setSelection((s) => ({ ...s, ids: [] })), [setSelection]);
 

@@ -7,9 +7,10 @@ import { useTranslation } from "@/i18n";
 import { contributionText } from "@/i18n/plugin-text";
 import { menuOverflowRowClass } from "@/features/menus";
 import { actionEnabled, actionVisible, shelfFacetsAtom } from "@/features/plugins/runtime";
-import { shelfViewAtom } from "@/state/ui";
+import { shelfScope } from "../state/shelf-scope";
+import type { TopNav } from "@/state/ui";
 import { useBookLabelChoices } from "../hooks/useBookWords";
-import { GROUPS, type ShelfGroup, type ShelfLayout, type ShelfSort } from "../lib/shelf-view";
+import { GROUPS, ownLayout, type ShelfGroup, type ShelfLayout, type ShelfSort } from "../lib/shelf-view";
 
 const LAYOUT_ICONS: { value: ShelfLayout; icon: ReactNode }[] = [
   { value: "grid", icon: <SquaresFour size={15} weight="regular" /> },
@@ -19,6 +20,8 @@ const LAYOUT_ICONS: { value: ShelfLayout; icon: ReactNode }[] = [
 const SORT_VALUES: ShelfSort[] = ["recent", "added", "title", "author", "progress"];
 
 type ShelfViewMenuProps = {
+  /** The page whose view this is; the library page's unless said otherwise. */
+  page?: TopNav;
   /** Render the trigger as a full-width row of the header's dots menu — icon
    *  and label laid out like the plain rows around it — instead of the
    *  compact header icon. */
@@ -30,10 +33,10 @@ type ShelfViewMenuProps = {
  * (selecting books, managing tags) lives at the end of the header's dots
  * menu instead (`useShelfMoreCommands`).
  */
-export function ShelfViewMenu({ menuItem = false }: ShelfViewMenuProps) {
+export function ShelfViewMenu({ page = "shelf", menuItem = false }: ShelfViewMenuProps) {
   const { t } = useTranslation("shelf");
   const { t: tSettings } = useTranslation("settings");
-  const [view, setView] = useAtom(shelfViewAtom);
+  const [view, setView] = useAtom(shelfScope(page).view);
   const [open, setOpen] = useState(false);
   const label = tSettings("menus.items.viewControl");
 
@@ -50,7 +53,7 @@ export function ShelfViewMenu({ menuItem = false }: ShelfViewMenuProps) {
   ];
   // The grouping of a plugin that is not running is kept for when it is; the shelf is flat meanwhile, and says so.
   const group = groupOptions.some(({ value }) => value === view.group) ? view.group : "none";
-  const bookLabels = useBookLabelChoices();
+  const bookLabels = useBookLabelChoices(page);
   const sortOptions = SORT_VALUES.map((value) => ({ value, label: t(`sort.${value}`) }));
 
   return (
@@ -84,7 +87,7 @@ export function ShelfViewMenu({ menuItem = false }: ShelfViewMenuProps) {
       <div className="w-56">
         <ChoiceGroup
           label={t("manage.layout")}
-          value={view.layout}
+          value={ownLayout(view.layout)}
           options={layoutOptions}
           onChange={(layout) => setView({ ...view, layout })}
         />

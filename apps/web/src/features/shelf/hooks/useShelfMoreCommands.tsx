@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { CheckSquareOffset, Tag } from "@phosphor-icons/react";
 import { useTranslation } from "@/i18n";
 import type { MenuOverflowAction } from "@/features/menus";
+import type { TopNav } from "@/state/ui";
 import { useEnterShelfSelection } from "./useShelfSelection";
 
 /**
@@ -9,9 +10,9 @@ import { useEnterShelfSelection } from "./useShelfSelection";
  * batch actions and managing tags. Shelf-wide management, not header items —
  * they always close that menu's library group and are never user-arranged.
  */
-export function useShelfMoreCommands(onManageTags: () => void): MenuOverflowAction[] {
+export function useShelfMoreCommands(page: TopNav, onManageTags: () => void): MenuOverflowAction[] {
   const { t } = useTranslation("shelf");
-  const enterSelection = useEnterShelfSelection();
+  const enterSelection = useEnterShelfSelection(page);
   return useMemo(
     () => [
       {

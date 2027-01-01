@@ -15,7 +15,13 @@ import {
   commandSearchOpenAtom,
   settingsOpenAtom,
   shelfSelectionAtom,
+  shelfViewAtom,
 } from "../state/ui";
+import { shelfScope } from "../features/shelf";
+import { isFiltered } from "../features/shelf";
+import { isPluginShelfKey } from "../features/shelf";
+
+const filterAtom = shelfScope("shelf").filter;
 
 export function useWorkspaceShell(
   reading: boolean,
@@ -31,6 +37,8 @@ export function useWorkspaceShell(
   const section = useAtomValue(activeSettingsSectionAtom),
     searchOpen = useAtomValue(commandSearchOpenAtom),
     query = useAtomValue(commandQueryAtom);
+  const flatFilter = useAtomValue(filterAtom),
+    { layout } = useAtomValue(shelfViewAtom);
   const [token, setToken] = useState(0);
   const binding = useRef<ReturnType<typeof workspace.bind> | null>(null);
   const view: WorkspaceView = {
@@ -73,7 +81,13 @@ export function useWorkspaceShell(
     const current = store.get(activeCollectionAtom);
     const collection = current && collections.some((c) => c.id === current) ? current : null;
     if (collection !== current) store.set(activeCollectionAtom, collection, actorFromEvent(collections));
-    const visible = new Set(books.filter((book) => (book.collectionId ?? null) === collection).map((book) => book.id));
+    // A filter of the whole shelf, and a layout of a plugin's, show the books inside collections as well.
+    const flat = isFiltered(store.get(filterAtom)) || isPluginShelfKey(store.get(shelfViewAtom).layout);
+    const visible = new Set(
+      books
+        .filter((book) => (flat && collection === null) || (book.collectionId ?? null) === collection)
+        .map((book) => book.id),
+    );
     const old = store.get(shelfSelectionAtom);
     const ids = old.ids.filter((id) => visible.has(id));
     const active = old.active && books.length > 0;
@@ -89,6 +103,6 @@ export function useWorkspaceShell(
       store.set(shelfSelectionAtom, { active, ids }, actorFromEvent(mergeEventCauses(changedSources, {})));
     }
     reconciled.current = { books, collection };
-  }, [books, collections, collectionId, ready, store]);
+  }, [books, collections, collectionId, flatFilter, layout, ready, store]);
   return token;
 }

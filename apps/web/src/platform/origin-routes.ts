@@ -2,10 +2,10 @@
  * Public origins an isolated Understudy instance (the desktop e2e tests)
  * reaches on a local server instead.
  *
- * A plugin that talks to one fixed service, such as Open Library, has no
- * setting that could point it at a test server, and an isolated instance must
- * never reach the real service. So a test that drives such a plugin names the
- * origins to replace: it sets `window.__readawareOriginRoutes` to a map from
+ * What talks to one fixed service, such as the Open Library plugin or a web
+ * search provider, has no setting that could point it at a test server, and an
+ * isolated instance must never reach the real service. So a test that drives it
+ * names the origins to replace: it sets `window.__readawareOriginRoutes` to a map from
  * the public origin to a local one (`{ "https://openlibrary.org":
  * "http://127.0.0.1:4100" }`). Only a page Understudy runs as an isolated
  * instance reads it, the page with `window.__understudyStandIns`, as in

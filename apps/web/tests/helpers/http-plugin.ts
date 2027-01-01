@@ -5,6 +5,8 @@ export type HttpPluginRequest = {
   method: string;
   url: string;
   headers: Array<[string, string]>;
+  /** How many redirects the native client may follow; unset, as many as it does by itself. */
+  maxRedirections?: number;
   /** The request body; empty when the request has none. */
   body: Uint8Array;
 };
@@ -18,8 +20,13 @@ export function httpPluginRequest(args: unknown, headers: NativeCall["headers"])
   const config = headers?.["client-config"];
   if (config === undefined) throw new Error("plugin:http|fetch was called without its client-config header");
   if (!(args instanceof Uint8Array)) throw new Error("plugin:http|fetch was called without a raw body");
-  const { method, url, headers: sent } = JSON.parse(decodeURIComponent(config)) as Omit<HttpPluginRequest, "body">;
-  return { method, url, headers: sent, body: args };
+  const {
+    method,
+    url,
+    headers: sent,
+    maxRedirections,
+  } = JSON.parse(decodeURIComponent(config)) as Omit<HttpPluginRequest, "body">;
+  return { method, url, headers: sent, maxRedirections, body: args };
 }
 
 /** Every request the app made through the HTTP plugin so far, in order. */

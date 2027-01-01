@@ -118,6 +118,60 @@ struct Extent {
     cut: bool,
 }
 
+/// The records whose stated places can be believed: the most that follow one
+/// another. A damaged place costs the record it belongs to, and no two records
+/// share a part of the file, however its table is written. The engine keeps
+/// the same ones (`inOrder` in foliate-js `mobi.ts`).
+fn in_order(starts: &[u64], first: u64) -> Vec<bool> {
+    // The last record of the best run of each length so far, and what comes
+    // before each record in its run.
+    let mut ends: Vec<usize> = Vec::new();
+    let mut before = vec![None; starts.len()];
+    for (index, &start) in starts.iter().enumerate() {
+        if start < first {
+            continue;
+        }
+        let at = ends.partition_point(|&end| starts[end] <= start);
+        before[index] = at.checked_sub(1).map(|previous| ends[previous]);
+        if at == ends.len() {
+            ends.push(index);
+        } else {
+            ends[at] = index;
+        }
+    }
+    let mut kept = vec![false; starts.len()];
+    let mut last = ends.last().copied();
+    while let Some(index) = last {
+        kept[index] = true;
+        last = before[index];
+    }
+    kept
+}
+
+/// Every record's place within a file of `size` bytes whose records begin at `first`.
+fn place_records(starts: &[u64], first: u64, size: u64) -> Vec<Extent> {
+    let kept = in_order(starts, first);
+    let mut next = size;
+    let mut sound = true;
+    let mut records: Vec<Extent> = starts
+        .iter()
+        .zip(kept)
+        .rev()
+        .map(|(&stated, kept)| {
+            let end = next.min(size);
+            let start = if kept { stated.min(size) } else { end };
+            let cut = !kept || !sound || start != stated || end != next;
+            if kept {
+                next = stated;
+            }
+            sound = kept;
+            Extent { start, end, cut }
+        })
+        .collect();
+    records.reverse();
+    records
+}
+
 pub struct PalmBook {
     file: File,
     /// Every record, in file order.
@@ -146,17 +200,7 @@ impl PalmBook {
             .map(|index| u64::from(be_u32(&table, index * 8).unwrap_or(0)))
             .collect();
         let first = PDB_HEADER_BYTES + (count as u64) * 8;
-        let mut records: Vec<Extent> = starts
-            .iter()
-            .enumerate()
-            .map(|(index, &stated)| {
-                let next = starts.get(index + 1).copied().unwrap_or(size);
-                let start = stated.max(first).min(size);
-                let end = next.max(start).min(size);
-                let cut = start != stated || end != next;
-                Extent { start, end, cut }
-            })
-            .collect();
+        let mut records = place_records(&starts, first, size);
         // Those wholly past the end are not there at all.
         while records
             .last()
@@ -784,6 +828,25 @@ mod tests {
         assert_eq!(book.record(0).unwrap(), b"header");
         assert_eq!(book.record(3).unwrap(), b"third");
         assert!(book.text_records(1, 1, STORED).unwrap()[0].damaged);
+    }
+
+    #[test]
+    fn records_never_share_a_part_of_the_file() {
+        let lengths = |starts: &[u64]| {
+            place_records(starts, 100, 1000)
+                .iter()
+                .map(|record| record.end - record.start)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(lengths(&[100, 200, 300]), [100, 100, 700]);
+        // Too far, and too near.
+        assert_eq!(lengths(&[100, 900, 300, 400]), [200, 0, 100, 600]);
+        assert_eq!(lengths(&[100, 200, 7, 400]), [100, 200, 0, 600]);
+        assert_eq!(lengths(&[100, 200, 1200, 1300]), [100, 800, 0, 0]);
+        let overlapping: Vec<u64> = (0..1000)
+            .map(|index| if index % 2 == 0 { 100 } else { 1000 })
+            .collect();
+        assert!(lengths(&overlapping).iter().sum::<u64>() <= 900);
     }
 
     #[test]

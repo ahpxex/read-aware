@@ -98,6 +98,35 @@ const getMOBIHeader = (buf: ArrayBuffer): Struct<typeof MOBI_HEADER> => {
   return header;
 };
 
+/** READAWARE: as much text as a book is read for; the shell stops at the same (`MAX_RESPONSE_BYTES` in `palm_book.rs`). */
+const MAX_TEXT_BYTES = 256 * 1024 * 1024;
+
+/**
+ * READAWARE: the records whose stated places can be believed: the most that
+ * follow one another. A damaged place costs the record it belongs to, and no
+ * two records share a part of the file, however its table is written.
+ */
+const inOrder = (starts: readonly number[], first: number): boolean[] => {
+  // The last record of the best run of each length so far, and what comes before each record in its run.
+  const ends: number[] = [];
+  const before = new Int32Array(starts.length).fill(-1);
+  for (const [index, start] of starts.entries()) {
+    if (start < first) continue;
+    let low = 0;
+    let high = ends.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (starts[ends[middle]] <= start) low = middle + 1;
+      else high = middle;
+    }
+    if (low) before[index] = ends[low - 1];
+    ends[low] = index;
+  }
+  const kept = new Array<boolean>(starts.length).fill(false);
+  for (let index = ends.at(-1) ?? -1; index >= 0; index = before[index]) kept[index] = true;
+  return kept;
+};
+
 class PDB {
   #file: BookFile | undefined;
   #records: PalmRecords | undefined;
@@ -127,12 +156,16 @@ class PDB {
     // one that is cut short, or whose table is damaged, still has the others.
     // `palm_book.rs` (crates/store) places them the same way.
     const first = 78 + numRecords * 8;
-    this.#offsets = starts.map((stated, i) => {
-      const next = starts[i + 1] ?? file.size;
-      const start = Math.min(Math.max(stated, first), file.size);
-      const end = Math.min(Math.max(next, start), file.size);
-      return { start, end, cut: start !== stated || end !== next };
-    });
+    const kept = inOrder(starts, first);
+    let next = file.size;
+    let sound = true;
+    for (let index = starts.length - 1; index >= 0; index--) {
+      const end = Math.min(next, file.size);
+      const start = kept[index] ? Math.min(starts[index], file.size) : end;
+      this.#offsets[index] = { start, end, cut: !kept[index] || !sound || start !== starts[index] || end !== next };
+      if (kept[index]) next = starts[index];
+      sound = kept[index];
+    }
     // Those wholly past the end are not there at all.
     while (this.#offsets.at(-1)?.cut && this.#offsets.at(-1)!.start >= file.size) this.#offsets.pop();
   }
@@ -177,13 +210,16 @@ class PalmDoc extends PDB {
     if (encryption) throw new UnsupportedEncryptionError("PalmDOC");
     if (compression !== 1 && compression !== 2) throw new BookParseError("Unknown PalmDOC compression type");
     const texts: Uint8Array[] = [];
+    let total = 0;
     // Bookmarks may follow the text; the header counts what is text.
     const stated = getStruct(PALMDOC_HEADER, head).numTextRecords || this.numRecords - 1;
     for (let index = 1; index <= Math.min(stated, this.numRecords - 1); index++) {
       const record = new Uint8Array(await this.loadRecord(index));
-      texts.push(compression === 2 ? decompressPalmDOC(record).bytes : record);
+      const text = compression === 2 ? decompressPalmDOC(record).bytes : record;
+      if ((total += text.length) > MAX_TEXT_BYTES) throw new BookParseError("The text of the book is too large");
+      texts.push(text);
     }
-    const text = new Uint8Array(texts.reduce((sum, { length }) => sum + length, 0));
+    const text = new Uint8Array(total);
     texts.reduce((offset, bytes) => (text.set(bytes, offset), offset + bytes.length), 0);
     return text;
   }
@@ -345,14 +381,19 @@ export class MOBI extends PDB {
     if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 0)
       throw new RangeError("Record index out of bounds");
     this.checkIndex(this.#start + last + 1);
-    const records: TextRecord[] = [];
+    let served: TextRecord[] | undefined;
     if (this.records) {
       if (!this.#coding) throw new Error("MOBI decompressor is not ready");
-      records.push(
-        ...(await this.records.loadTextRecords(this.#start + first + 1, this.#start + last + 1, this.#coding)),
-      );
-    } else for (let index = first; index <= last; index++) records.push(await this.#loadTextRecord(index));
-    return records.map((record, at) => this.#inItsPlace(record, first + at));
+      served = await this.records.loadTextRecords(this.#start + first + 1, this.#start + last + 1, this.#coding);
+    }
+    const texts: Uint8Array[] = [];
+    let total = 0;
+    for (let index = first; index <= last; index++) {
+      const text = this.#inItsPlace(served ? served[index - first] : await this.#loadTextRecord(index), index);
+      if ((total += text.length) > MAX_TEXT_BYTES) throw new BookParseError("The text of the book is too large");
+      texts.push(text);
+    }
+    return texts;
   }
   /** READAWARE: records `first..last` (as `loadRecord` counts them) are about to be read. */
   expectRecords(first: number, last: number) {

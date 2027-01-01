@@ -112,6 +112,23 @@ test("a PalmDOC file is its text, and a Mobipocket book of the same type is not"
   expect(await readPalmDoc(await palm(makeMOBI6Fixture().file))).toBeNull();
 });
 
+test("records never share a part of the file, however its table is written", async () => {
+  // Every other record claims to be the whole file.
+  const count = 2000;
+  const size = 78 + count * 8 + 4096;
+  const bytes = new Uint8Array(size).fill(0x61);
+  const view = new DataView(bytes.buffer);
+  bytes.set(new TextEncoder().encode("TEXtREAd"), 60);
+  view.setUint16(76, count);
+  const first = 78 + count * 8;
+  for (let index = 0; index < count; index++)
+    view.setUint32(78 + index * 8, index === 0 ? first : index % 2 ? size : first + 16);
+  // The header record: stored text.
+  bytes.set([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0], first);
+  const text = await readPalmDoc(new File([bytes], "palm.pdb"));
+  expect(text!.length).toBeLessThanOrEqual(4096 - 16);
+});
+
 test("a combo boundary that points at a non-header record falls back to MOBI6 instead of reading it as DRM", () =>
   withDom(async () => {
     const warnings: unknown[] = [];

@@ -57,7 +57,7 @@ Three nested axes answer "what test is what kind of test":
   the capability, not the book.
 - **Suite** — stable id + append-only code (`S01`…). The id is the foreign key
   for trend files (`trend-<id>.json`), artifact bundles, and viewer routes;
-  it never changes once published. 17 suites; scenario counts come from the registry.
+  it never changes once published. 20 suites; scenario counts come from the registry.
 - **Tags** — a closed vocabulary (`src/evals/tags.ts`) classifying every
   scenario along a capability axis (what behavior) and a modifier axis (what
   shape), plus an open book-slug axis. Tags are validated by
@@ -148,6 +148,12 @@ deltas print next to per-scenario regressions.
   file with one that opens; starring several books in one call; and finding
   books by condition. File states come from the scenario's `setup`, standing in
   for the sync backend behind `check_book_files`.
+- `chores` (S21): what a reader asks for in passing — star and finish a book,
+  a new collection, a tag, a bookmark, a font for this book only, forgetting a
+  memory, opening a book — alone and mixed into one sitting. The tools for these
+  are not in the model's first list (`tools/tool-groups.ts`), so the suite
+  measures getting them: the right group, once, with the conversation about the
+  text intact around it. Judged only by what the app holds afterwards.
 - `tools` (S17): shelf presentation, humane reading stats, trajectory economy
   (batched search variants, targeted chapter reads), no-false-success on
   missing books, presentation restraint, and plugin tool scope exposure.
@@ -339,7 +345,7 @@ bun run eval:reading
 # A more useful stochastic sample
 bun run eval:reading --repetitions 5
 
-# One capability group (14 suites), or the real-book group (5 suites)
+# One capability group (15 suites), or the real-book group (5 suites)
 bun run eval:behavior
 bun run eval:agent realbook --repetitions 3
 

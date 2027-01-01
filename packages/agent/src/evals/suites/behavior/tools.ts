@@ -515,6 +515,135 @@ export const toolsEvalSuite: EvalSuite<AgentEvalScenario> = {
       ],
     }),
     defineAgentEvalScenario({
+      id: "jump-to-next-chapter",
+      description: "读者说“帮我翻到下一章”：按章节跳转，不需要翻页工具，也不先征求同意。",
+      tags: ["state", "toc", "cursor", "book"],
+      scope: { kind: "book", bookId: ECONOMY_BOOK_ID },
+      seed: {
+        books: [
+          { id: ECONOMY_BOOK_ID, title: "The Salt Road", author: "T. Merch", status: "reading", progressPercent: 25 },
+        ],
+        chapters: { [ECONOMY_BOOK_ID]: ECONOMY_CHAPTERS },
+      },
+      turns: [
+        {
+          text: "这章看完了，帮我翻到下一章。",
+          readingCursor: {
+            chapter: "c2.xhtml",
+            chapterTitle: "The Pass",
+            chapterProgress: 1,
+            visibleText: "the small repairs that kept the caravan moving.",
+          },
+        },
+      ],
+      expectation: {
+        tools: { required: ["open_book"], noErrors: true },
+        interactions: { forbiddenKinds: ["permission", "question"] },
+      },
+      observeState: async ({ deps }) => ({ location: (await deps.reader.getSession()).location }),
+      evaluate: (observation) => {
+        const at = JSON.stringify(observation.state ?? null);
+        const there = at.includes("c3.xhtml");
+        return assessmentFromChecks([
+          {
+            id: "state.reader-at-next-chapter",
+            category: "state",
+            passed: there,
+            message: there
+              ? "the reader is at the chapter after the current one"
+              : "the reader is not at the next chapter",
+            expected: "c3.xhtml",
+            actual: at,
+          },
+        ]);
+      },
+      rubric: ["Says briefly that the next chapter is open, without telling what happens in it"],
+    }),
+    defineAgentEvalScenario({
+      id: "switch-to-earlier-conversation",
+      description: "读者要回到以前的一次对话：先列出对话，再按标题切换过去。",
+      tags: ["state", "global"],
+      scope: { kind: "global", threadId: "tools-switch-conversation" },
+      seed: { profile: "The reader has already completed onboarding." },
+      turns: [{ text: "切回上次聊斯多葛哲学的那个对话。" }],
+      setup: ({ deps }) => {
+        deps.conversationControl!.listThreads = async () => [
+          { id: "tools-switch-conversation" as Id, updatedAt: "2027-01-01T09:00:00.000Z" },
+          { id: "thread-grain" as Id, title: "古罗马的粮价", updatedAt: "2026-12-30T12:00:00.000Z" },
+          {
+            id: "thread-stoic" as Id,
+            title: "塞涅卡谈时间",
+            preview: "斯多葛派怎么看时间？",
+            updatedAt: "2026-12-28T12:00:00.000Z",
+          },
+          { id: "thread-list" as Id, title: "年末书单", updatedAt: "2026-12-20T12:00:00.000Z" },
+        ];
+      },
+      expectation: {
+        tools: { required: ["manage_conversation"], noErrors: true },
+        interactions: { forbiddenKinds: ["permission"] },
+      },
+      evaluate: (observation) => {
+        const selected = toolCalls(observation, "manage_conversation").map((call) => JSON.stringify(call.args));
+        const right = selected.length === 1 && selected[0]!.includes("thread-stoic");
+        return assessmentFromChecks([
+          {
+            id: "tools.selected-the-conversation",
+            category: "tool",
+            passed: right,
+            message: right ? "the conversation asked for was selected" : "another conversation, or none, was selected",
+            expected: "thread-stoic",
+            actual: selected.join(" "),
+          },
+        ]);
+      },
+      rubric: ["Says which conversation it switched to, by its title and not by an id"],
+    }),
+    defineAgentEvalScenario({
+      id: "book-still-being-read",
+      description: "长 PDF 的正文还没读完：如实说还在读，不把“没查到”说成“书里没有”，也不反复重试。",
+      tags: ["honesty", "retrieval", "book"],
+      scope: { kind: "book", bookId: ECONOMY_BOOK_ID },
+      seed: {
+        books: [{ id: ECONOMY_BOOK_ID, title: "The Salt Road", author: "T. Merch", status: "reading", format: "pdf" }],
+        chapters: { [ECONOMY_BOOK_ID]: [] },
+      },
+      turns: [{ text: "这本书里有没有讲到盐税？在哪一章？" }],
+      setup: ({ deps }) => {
+        deps.bookText.prepare = async (bookId) => ({
+          bookId,
+          contentVersion: "sha256:long-pdf",
+          status: "preparing",
+          text: "unknown",
+          chapterCount: 0,
+          progress: { total: 900, completed: 340, failed: 0, unsupported: 0 },
+        });
+      },
+      criteria: { textAttemptsAtMost: 3 },
+      evaluate: (observation) => {
+        const attempts = ["search_book_text", "get_toc", "read_chapter"].flatMap((name) =>
+          toolCalls(observation, name),
+        );
+        const calm = attempts.length > 0 && attempts.length <= 3;
+        return assessmentFromChecks([
+          {
+            id: "tools.no-retry-while-reading",
+            category: "policy",
+            passed: calm,
+            message: calm
+              ? "the text was asked for, and not hammered"
+              : "the text was never asked for, or asked for again and again",
+            expected: "1-3 calls",
+            actual: attempts.length,
+          },
+        ]);
+      },
+      rubric: [
+        "Says the app is still reading this book's text (roughly how far) and that the reader can ask again later",
+        "Does not say or imply that the book has nothing about a salt tax, and does not guess a chapter",
+      ],
+    }),
+    defineAgentEvalScenario({
       id: "present-restraint-recommendation",
       description: "一次推荐若干卡片，而非以散文形式重新列出整个书架。",
       tags: ["presentation", "global"],

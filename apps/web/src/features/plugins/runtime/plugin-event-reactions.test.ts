@@ -123,3 +123,45 @@ test("accepted derived work retains its parent after the delivery returns; concu
   lifetime.abort();
   await owner.drain();
 });
+
+test("the events of one subscription all arrive, in order and a few at a time", async () => {
+  const lifetime = new AbortController(),
+    reactions = new PluginEventReactions("plugin:many", lifetime.signal);
+  const started: number[] = [];
+  let working = 0,
+    most = 0;
+  const turns = reactions.inTurn({}, async (event: { n: number }, token) => {
+    started.push(event.n);
+    most = Math.max(most, ++working);
+    await Bun.sleep(0);
+    // The lease is the event's own and still good after the wait.
+    expect(actorOrigin(reactions.actor(token))).toBe("plugin:many");
+    working -= 1;
+    if (event.n % 10 === 3) throw new Error("this one failed");
+  });
+  const many = Array.from({ length: 300 }, (_, n) => n);
+  const results = await Promise.allSettled(many.map((n) => turns.deliver(stampEventCause({ n }))));
+  expect(started).toEqual(many);
+  expect(most).toBe(2);
+  // A handler that fails is reported for its own event and holds nobody up.
+  expect(results.filter((result) => result.status === "rejected")).toHaveLength(30);
+});
+
+test("events that still wait are dropped when their subscription or the plugin ends", async () => {
+  for (const end of ["subscription", "plugin"]) {
+    const lifetime = new AbortController(),
+      reactions = new PluginEventReactions("plugin:ended", lifetime.signal),
+      gate = deferred();
+    const started: number[] = [];
+    const turns = reactions.inTurn({}, (event: { n: number }) => {
+      started.push(event.n);
+      return gate.promise;
+    });
+    const delivered = Promise.all([0, 1, 2, 3].map((n) => turns.deliver(stampEventCause({ n }))));
+    if (end === "plugin") lifetime.abort();
+    else turns.close();
+    gate.resolve();
+    await delivered;
+    expect(started).toEqual([0, 1]);
+  }
+});

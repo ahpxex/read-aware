@@ -20,6 +20,9 @@ import { assertOperationAvailable, type OperationAvailabilityPort } from "@read-
 const LIMITS = {
   defaultTimeoutMs: 60_000,
   maxTimeoutMs: 110_000,
+  /** Waiting and answering together stay below the deadline of a plugin's call (120 s): past it the
+   * answer would reach nobody and still be paid for. */
+  maxTotalMs: 115_000,
   perPluginLimit: 2,
   appLimit: 8,
   maxOutputTokensLimit: 65_536,
@@ -47,13 +50,46 @@ export type PluginModelChoiceResolver = (choice: string) => { role: ModelRole; m
 export class PluginInferenceSlots {
   private total = 0;
   private readonly owners = new Map<string, number>();
-  acquire(pluginId: string): () => void {
-    const owned = this.owners.get(pluginId) ?? 0;
-    if (owned >= LIMITS.perPluginLimit || this.total >= LIMITS.appLimit) {
-      throw new AppError(ERR_AI_BUSY, "Plugin inference capacity is occupied", { retryable: true });
-    }
+  private readonly waiting: { pluginId: string; admit: (release: () => void) => void }[] = [];
+
+  /** A place for one question, in the order they were asked; `ai/busy` when none came free in `waitMs`. */
+  async acquire(pluginId: string, waitMs: number, signal: AbortSignal): Promise<() => void> {
+    signal.throwIfAborted();
+    if (this.free(pluginId)) return this.take(pluginId);
+    return await new Promise((resolve, reject) => {
+      const leave = () => {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", cancelled);
+        const index = this.waiting.indexOf(entry);
+        if (index >= 0) this.waiting.splice(index, 1);
+      };
+      const entry = {
+        pluginId,
+        admit: (release: () => void) => {
+          leave();
+          resolve(release);
+        },
+      };
+      const cancelled = () => {
+        leave();
+        reject(signal.reason);
+      };
+      const timer = setTimeout(() => {
+        leave();
+        reject(new AppError(ERR_AI_BUSY, "Plugin inference capacity is occupied", { retryable: true }));
+      }, waitMs);
+      signal.addEventListener("abort", cancelled, { once: true });
+      this.waiting.push(entry);
+    });
+  }
+
+  private free(pluginId: string): boolean {
+    return (this.owners.get(pluginId) ?? 0) < LIMITS.perPluginLimit && this.total < LIMITS.appLimit;
+  }
+
+  private take(pluginId: string): () => void {
     this.total++;
-    this.owners.set(pluginId, owned + 1);
+    this.owners.set(pluginId, (this.owners.get(pluginId) ?? 0) + 1);
     let released = false;
     return () => {
       if (released) return;
@@ -62,6 +98,9 @@ export class PluginInferenceSlots {
       const remaining = this.owners.get(pluginId)! - 1;
       if (remaining) this.owners.set(pluginId, remaining);
       else this.owners.delete(pluginId);
+      // A plugin at its own limit does not hold up the others behind it.
+      const next = this.waiting.find((entry) => this.free(entry.pluginId));
+      next?.admit(this.take(next.pluginId));
     };
   }
 }
@@ -171,20 +210,23 @@ export function createPluginLlm(
     // Resolved once, before admission: the request keeps the model it started with.
     const role: ModelRole = chosen?.role ?? (input.model as ModelRole);
     const modelId = chosen?.modelId;
-    const deadlineAt = Date.now() + input.timeoutMs!;
     const controller = new AbortController();
     const cancel = () => controller.abort(new AppError(ERR_AI_REQUEST_CANCELLED, "Plugin inference was cancelled"));
     if (input.signal?.aborted || lifecycle.signal.aborted)
       throw new AppError(ERR_AI_REQUEST_CANCELLED, "Plugin inference was cancelled before dispatch");
-    if (Date.now() >= deadlineAt)
-      throw new AppError(ERR_AI_REQUEST_TIMEOUT, "Plugin inference deadline exceeded during admission");
-    const release = capacity.acquire(pluginId);
     const external = AbortSignal.any([lifecycle.signal, ...(input.signal ? [input.signal] : [])]);
+    const release = await capacity
+      .acquire(pluginId, LIMITS.maxTotalMs - input.timeoutMs!, external)
+      .catch((error: unknown) => {
+        if (external.aborted)
+          throw new AppError(ERR_AI_REQUEST_CANCELLED, "Plugin inference was cancelled before dispatch");
+        throw error;
+      });
     external.addEventListener("abort", cancel, { once: true });
     if (external.aborted) cancel();
     const timer = setTimeout(
       () => controller.abort(new AppError(ERR_AI_REQUEST_TIMEOUT, "Plugin inference deadline exceeded")),
-      Math.max(0, deadlineAt - Date.now()),
+      input.timeoutMs,
     );
     const sources = new Set<Promise<unknown>>();
     const trackSource = (source: Promise<unknown>) => {

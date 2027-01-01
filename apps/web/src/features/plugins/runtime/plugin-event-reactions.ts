@@ -3,6 +3,8 @@ import { eventCause, reactionActor, type DomainActor } from "@/platform/domain-a
 
 import type { PluginReactionToken } from "@read-aware/plugin-types";
 export type { PluginReactionToken } from "@read-aware/plugin-types";
+/** How many events of one subscription a plugin works on at once: as many as it may ask the model. */
+const EVENTS_AT_ONCE = 2;
 type Entry = { token: PluginReactionToken; actor?: DomainActor };
 
 /** One owner per plugin activation. No mutable ambient actor is used: each
@@ -58,6 +60,43 @@ export class PluginEventReactions {
     this.lifetime.throwIfAborted();
     if (!/^[a-z][a-z0-9-]{0,63}$/.test(id)) throw new AppError("plugin/invalid-argument", "Invalid schedule id");
     this.rules.set(subscription, `rule:${this.origin}:schedule:${id}`);
+  }
+
+  /** Delivers the events of one subscription in order, a few at a time, and keeps the others until it is
+   * their turn: an import of hundreds of books is hundreds of events, and each has to arrive. A
+   * handler is released by its call's deadline at the latest, so one that hangs holds the rest up only
+   * that long. What still waits when the subscription or the activation ends is dropped with it. */
+  inTurn<E extends object>(
+    subscription: object,
+    handler: (event: E, token: PluginReactionToken) => unknown,
+  ): { deliver: (event: E) => Promise<void>; close: () => void } {
+    const waiting: (() => void)[] = [];
+    let active = 0;
+    let closed = false;
+    const close = () => {
+      closed = true;
+      for (const resume of waiting.splice(0)) resume();
+    };
+    this.lifetime.addEventListener("abort", close, { once: true });
+    return {
+      close: () => {
+        this.lifetime.removeEventListener("abort", close);
+        close();
+      },
+      deliver: async (event) => {
+        if (active < EVENTS_AT_ONCE) active += 1;
+        // The one that finishes hands its place on, so nothing that arrives in between overtakes.
+        else await new Promise<void>((resume) => waiting.push(resume));
+        if (closed) return;
+        try {
+          await this.deliver(subscription, event, (token) => handler(event, token));
+        } finally {
+          const next = waiting.shift();
+          if (next) next();
+          else active -= 1;
+        }
+      },
+    };
   }
 
   async deliver<T>(

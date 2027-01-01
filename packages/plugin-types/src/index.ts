@@ -2023,7 +2023,8 @@ export type PluginDomainEvent<K extends DomainEventType = DomainEventType> = {
 /** Subscribe helper: one domain's event names, canonical, fully typed. */
 export type DomainSubscribe<E extends DomainEventType> = <K extends E>(
   event: K,
-  /** An async handler keeps its event reaction until the returned promise settles. */
+  /** An async handler keeps its event reaction until the returned promise settles. Events arrive in
+   * order, at most two of a subscription at a time; the others wait and are not lost. */
   handler: (event: PluginDomainEvent<K>) => unknown,
   options?: {
     /**
@@ -3233,7 +3234,9 @@ export type PluginInferenceInput = {
   readingContext?: import("@read-aware/core").ModelReadingContext;
   /** Cancellation reaches host inference; no remote rollback guarantee. */
   signal?: AbortSignal;
-  /** Integer milliseconds, 1..110000, default 60000; covers structured retries. */
+  /** Integer milliseconds, 1..110000, default 60000; covers structured retries, not the wait for a
+   * place: two questions of a plugin and eight in all are answered at once. Waiting and answering take
+   * at most 115 seconds together; a question that finds no place in time ends with `ai/busy`. */
   timeoutMs?: number;
   /** llm 1.3: positive integer <= 65536, requested separately for each attempt.
    * Model/account/provider limits may be stricter. Omit to retain account defaults.

@@ -138,7 +138,13 @@ test("detailed calls forward output caps and share ordinary inference capacity a
   await tick();
   expect(f.calls[0].input.maxOutputTokens).toBe(128);
   expect(f.calls[0].input.thinking).toBeUndefined();
-  await expect(f.api.askDetailed({ prompt: "busy" })).rejects.toMatchObject({ code: "ai/busy" });
+  // A third question waits for its turn, and leaves the line when it is called off.
+  const third = new AbortController();
+  const waiting = Promise.allSettled([f.api.askDetailed({ prompt: "third", signal: third.signal })]);
+  await tick();
+  expect(f.calls).toHaveLength(2);
+  third.abort();
+  expect(await waiting).toMatchObject([{ status: "rejected", reason: { code: "ai/request-cancelled" } }]);
   controller.abort();
   expect(await cancelled).toMatchObject([{ status: "rejected", reason: { code: "ai/request-cancelled" } }]);
   f.calls[0].finish({ value: "late", attempts: [] });
@@ -179,7 +185,9 @@ test("cancelled inference keeps slots and retirement waiting until provider term
   expect(f.calls.every((call) => call.input.signal?.aborted)).toBe(true);
   f.lifecycle.stop();
   const replacement = fixture(capacity);
-  await expect(replacement.api.ask({ prompt: "blocked" })).rejects.toMatchObject({ code: "ai/busy" });
+  const next = replacement.api.ask({ prompt: "next" });
+  await tick();
+  expect(replacement.calls).toHaveLength(0);
   let drained = false;
   const drain = f.lifecycle.drainCleanups().then(() => {
     drained = true;
@@ -189,7 +197,6 @@ test("cancelled inference keeps slots and retirement waiting until provider term
   for (const call of f.calls) call.finish("late");
   await drain;
   expect(drained).toBe(true);
-  const next = replacement.api.ask({ prompt: "next" });
   await tick();
   replacement.calls[0].finish("ok");
   expect(await next).toBe("ok");
@@ -218,13 +225,49 @@ test("deadline aborts inference and a successful structured call keeps its input
   await f.lifecycle.drainCleanups();
 });
 
-test("global slots bound different plugin owners and service remains permission gated", () => {
+test("questions past the limit go out in order as places come free, and a full plugin does not hold up another", async () => {
   const capacity = new PluginInferenceSlots();
-  const releases = Array.from({ length: 8 }, (_, i) => capacity.acquire(`plugin-${i}`));
-  expect(() => capacity.acquire("another")).toThrow("capacity");
-  releases[0]();
-  releases[0]();
-  const release = capacity.acquire("another");
+  const { signal } = new AbortController();
+  const admitted: string[] = [];
+  const ask = async (plugin: string, name: string) => {
+    const release = await capacity.acquire(plugin, 1000, signal);
+    admitted.push(name);
+    return release;
+  };
+  const first = await ask("a", "a1");
+  await ask("a", "a2");
+  const third = ask("a", "a3");
+  const fourth = ask("a", "a4");
+  await ask("b", "b1");
+  expect(admitted).toEqual(["a1", "a2", "b1"]);
+  first();
+  const release = await third;
+  expect(admitted.at(-1)).toBe("a3");
+  release();
+  await fourth;
+  expect(admitted).toEqual(["a1", "a2", "b1", "a3", "a4"]);
+});
+
+test("a question that finds no place in time is refused as busy and leaves the line", async () => {
+  const capacity = new PluginInferenceSlots();
+  const { signal } = new AbortController();
+  const held = [await capacity.acquire("a", 5, signal), await capacity.acquire("a", 5, signal)];
+  await expect(capacity.acquire("a", 5, signal)).rejects.toMatchObject({ code: "ai/busy", retryable: true });
+  // The place that comes free later belongs to who asks next, not to the one that gave up.
+  held[0]!();
+  (await capacity.acquire("a", 5, signal))();
+  held[1]!();
+});
+
+test("global slots bound different plugin owners and service remains permission gated", async () => {
+  const capacity = new PluginInferenceSlots();
+  const { signal } = new AbortController();
+  const releases = await Promise.all(Array.from({ length: 8 }, (_, i) => capacity.acquire(`plugin-${i}`, 5, signal)));
+  await expect(capacity.acquire("another", 5, signal)).rejects.toThrow("capacity");
+  releases[0]!();
+  releases[0]!();
+  const release = await capacity.acquire("another", 5, signal);
+  await expect(capacity.acquire("one more", 5, signal)).rejects.toThrow("capacity");
   release();
   for (const release of releases) release();
   const built = buildPluginContext(

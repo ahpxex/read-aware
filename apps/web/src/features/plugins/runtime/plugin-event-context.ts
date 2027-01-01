@@ -51,8 +51,8 @@ export function attachPluginEventReactions(context: PluginContext, reactions: Pl
         handler = args[index],
         subscription = {};
       const release = reactions.bindRule(subscription, args[index + 1]?.ruleId);
-      args[index] = (event: object) =>
-        reactions.deliver(subscription, event, (reaction) => handler({ ...event, reaction }));
+      const turns = reactions.inTurn(subscription, (event: object, reaction) => handler({ ...event, reaction }));
+      args[index] = turns.deliver;
       try {
         const registration = subscribe(...args) as PluginDisposable;
         return {
@@ -60,11 +60,13 @@ export function attachPluginEventReactions(context: PluginContext, reactions: Pl
             try {
               registration.dispose();
             } finally {
+              turns.close();
               release();
             }
           },
         };
       } catch (error) {
+        turns.close();
         release();
         throw error;
       }

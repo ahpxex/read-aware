@@ -33,7 +33,7 @@ describe("tool step outcome", () => {
   function threadWith(execute: AgentTool["execute"]) {
     faux = registerFauxProvider({ tokensPerSecond: 100_000 });
     faux.setResponses([
-      fauxAssistantMessage([fauxToolCall("get_host_capabilities", { catalog: "tools", query: TOOL })], {
+      fauxAssistantMessage([fauxToolCall("get_host_capabilities", { query: TOOL })], {
         stopReason: "toolUse",
       }),
       fauxAssistantMessage([fauxToolCall(TOOL, {})], { stopReason: "toolUse" }),

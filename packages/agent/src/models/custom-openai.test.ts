@@ -504,7 +504,7 @@ describe("Custom OpenAI-compatible wire format", () => {
                       type: "function",
                       function: {
                         name: "get_host_capabilities",
-                        arguments: JSON.stringify({ catalog: "tools", query: "schema_probe" }),
+                        arguments: JSON.stringify({ query: "schema_probe" }),
                       },
                     },
                   ],

@@ -35,14 +35,16 @@ import { buildOnboardingTool } from "./onboarding-tool";
 import type { AgentTurnState } from "./turn-state";
 import { prepareHostTools } from "./tool-availability";
 import { consolidateHostTools } from "./consolidate-tools";
-import { createToolLoadout, loadTools } from "./tool-loadout";
+import { TOOL_GROUPS, type ToolGroupName } from "./tool-groups";
+import { createToolLoadout, loadTools, type ToolLoadout } from "./tool-loadout";
 
 export type { AgentTurnState, SpoilerFence } from "./turn-state";
 export { createAgentTurnState } from "./turn-state";
 
-// New host/plugin capabilities remain discoverable without taxing every reading
-// request. Changes here require the model-surface budget test, not a count of the
-// entire host catalog. Domain permissions still belong to the original tools.
+// What nearly every conversation uses: finding books, reading and searching them,
+// memory, the conversation itself, the web when it is set up. Everything else
+// comes in groups (tool-groups) when a task needs it, without taxing every
+// request. The model-surface test holds the budget. Domain permissions still belong to the original tools.
 const CORE_TOOLS = new Set([
   "get_host_capabilities",
   "ask_user",
@@ -58,29 +60,28 @@ const CORE_TOOLS = new Set([
   "query_book_graph",
   "search_memory",
   "remember",
-  "get_user_profile",
-  "get_settings",
-  "get_setting_options",
-  "update_settings",
   "web_search",
   "web_fetch",
   "present_web_images",
   "present_books",
+  // Drawing is the one thing the agent should think of unasked, and it only does with
+  // the tool in front of it: behind a group, evals show none drawn of its own accord.
   DRAW_FIGURE_TOOL,
-  "open_book",
 ]);
 /**
- * What a reader does in a book, offered without discovery: mark a passage,
- * correct or annotate a mark, keep a place, check what the reader sees, and
- * set the book's spoiler protection when asked.
+ * What a book conversation holds besides: going to a place in the book, and the
+ * book's spoiler protection, which the reader may turn on in the middle of a
+ * sentence. Marking a passage comes with the passage (see SELECTION_GROUP).
  */
-const BOOK_CORE_TOOLS = new Set([
-  "create_annotation",
-  "apply_annotation_changes",
-  "save_bookmark",
-  "get_reading_session",
-  "set_spoiler_protection",
-]);
+const BOOK_CORE_TOOLS = new Set(["open_book", "set_spoiler_protection"]);
+
+/** A message with a passage attached is likely to have it marked: that group is in hand from the first request. */
+const SELECTION_GROUP: ToolGroupName = "marks";
+
+/** Load what the reader's message already points at, before the model is asked. */
+export function preloadForMessage(loadout: ToolLoadout, message: { attachments?: readonly unknown[] }): void {
+  if (message.attachments?.length) loadTools(loadout, TOOL_GROUPS[SELECTION_GROUP].tools);
+}
 
 /** Every host tool for a scope, before readiness and family consolidation. */
 function buildHostTools(scope: ThreadScope, deps: RuntimeDeps, turnState?: AgentTurnState): AgentTool[] {

@@ -343,7 +343,8 @@ const LIKELY: Record<string, fc.Arbitrary<Record<string, unknown>>> = {
   ),
   get_host_capabilities: fc.oneof(
     fc.constant({}),
-    fc.record({ catalog: some("tools"), query: some("tags", "书签", "get_toc", "👩‍👩‍👧‍👦") }),
+    fc.record({ query: some("tags", "书签", "get_toc", "👩‍👩‍👧‍👦") }),
+    fc.record({ groups: some(["settings"], ["marks", "bookmarks"], ["organize", "cleanup", "reader"]) }),
   ),
   draw_figure: fc.record({
     kind: some("timeline", "map", "flow", "bars", "trend", "curves", "matrix"),

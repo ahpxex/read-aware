@@ -77,7 +77,7 @@ export async function runToolRefreshLoop(options: {
               type: "toolCall",
               id: `discover-${++callId}`,
               name: "get_host_capabilities",
-              arguments: { catalog: "tools", query: pending.name },
+              arguments: { query: pending.name },
             },
           ],
           "toolUse",

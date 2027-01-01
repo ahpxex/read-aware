@@ -95,7 +95,7 @@ describe("AgentThread", () => {
     });
     const contexts: string[] = [];
     faux.setResponses([
-      fauxAssistantMessage([fauxToolCall("get_host_capabilities", { catalog: "tools", query: "read_book_image" })], {
+      fauxAssistantMessage([fauxToolCall("get_host_capabilities", { query: "read_book_image" })], {
         stopReason: "toolUse",
       }),
       fauxAssistantMessage([fauxToolCall("read_book_image", { image })], { stopReason: "toolUse" }),

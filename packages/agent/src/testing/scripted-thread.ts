@@ -23,7 +23,7 @@ export function createScriptedThread(
   const provider = registerFauxProvider({ tokensPerSecond: 100_000 });
   const responses = [
     ...calls.flatMap((call) => [
-      fauxAssistantMessage([fauxToolCall("get_host_capabilities", { catalog: "tools", query: call.name })], {
+      fauxAssistantMessage([fauxToolCall("get_host_capabilities", { query: call.name })], {
         stopReason: "toolUse",
       }),
       fauxAssistantMessage([fauxToolCall(call.name, call.arguments)], { stopReason: "toolUse" }),

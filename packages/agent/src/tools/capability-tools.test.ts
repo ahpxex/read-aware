@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { HOST_CAPABILITY_CATALOG } from "@read-aware/core";
 import type { ThreadScope } from "../thread-scope";
 import { createInMemoryDeps } from "../testing/fixtures";
 import { buildAgentTools } from "./registry";
@@ -10,10 +9,6 @@ import { obj } from "@earendil-works/pi-schema";
 type Entry = {
   name?: string;
   source?: string;
-  family?: string;
-  id?: string;
-  version?: string;
-  pluginPermissions?: string[];
   textTruncated?: boolean;
 };
 type Page = {
@@ -60,7 +55,7 @@ test("scope catalogs exactly match registered tools, include extensions and surv
       const registered = buildAgentTools(scope, deps);
       const before = builds;
       const tool = registered.find((tool) => tool.name === "get_host_capabilities")!;
-      const page = parse(await tool.execute("catalog", { catalog: "tools", offset, revision }));
+      const page = parse(await tool.execute("catalog", { offset, revision }));
       expect(builds).toBe(before);
       expect(page.scope).toBe(scope.kind);
       expect(page.semantics).toContain("not-live-readiness");
@@ -77,39 +72,10 @@ test("scope catalogs exactly match registered tools, include extensions and surv
   }
 });
 
-test("host catalog uses all canonical families and versions without claiming Agent callability or grants", async () => {
-  const tool = buildCapabilityTool(scopes[0], [], []),
-    all: Entry[] = [];
-  let offset: number | null = 0,
-    revision: string | undefined;
-  while (offset !== null) {
-    const page = parse(await tool.execute("host", { offset, revision, limit: 20 }));
-    expect(page.semantics).toContain("not-agent-callability");
-    expect(page.semantics).toContain("not-grants");
-    all.push(...page.items);
-    offset = page.nextOffset;
-    revision = page.revision;
-  }
-  expect(all.map((entry) => `${entry.family}.${entry.id}@${entry.version}`).sort()).toEqual(
-    Object.entries(HOST_CAPABILITY_CATALOG)
-      .flatMap(([family, entries]) => Object.entries(entries).map(([id, entry]) => `${family}.${id}@${entry.version}`))
-      .sort(),
-  );
-  expect(all.find((entry) => entry.family === "domains" && entry.id === "library")?.pluginPermissions).toEqual([
-    "library:read",
-    "library:write",
-  ]);
-  expect(all.find((entry) => entry.family === "schemas" && entry.id === "views")?.pluginPermissions).toEqual([]);
-  const page = parse(await tool.execute("filtered", { family: "schemas", query: "views" }));
-  expect(page.items).toHaveLength(1);
-  expect(page.items[0].id).toBe("views");
-  expect(parse(await tool.execute("camel-case", { query: "VOICEPROVIDERS" })).items[0].id).toBe("voiceProviders");
-});
-
 test("changed request scope, metadata or query rejects continuation rather than skipping entries", async () => {
   const first = buildCapabilityTool(scopes[0], [], [extension("plugin_one")]);
-  const page = parse(await first.execute("first", { catalog: "tools", limit: 1 }));
-  const next = { catalog: "tools", offset: page.nextOffset, revision: page.revision };
+  const page = parse(await first.execute("first", { limit: 1 }));
+  const next = { offset: page.nextOffset, revision: page.revision };
   await expect(
     buildCapabilityTool(scopes[1], [], [extension("plugin_one")]).execute("scope", next),
   ).rejects.toMatchObject({ code: "ai/capability-catalog-changed" });
@@ -122,7 +88,7 @@ test("changed request scope, metadata or query rejects continuation rather than 
   await expect(first.execute("filter", { ...next, query: "one" })).rejects.toMatchObject({
     code: "ai/capability-catalog-changed",
   });
-  expect(parse(await first.execute("none", { catalog: "tools", query: "absent_name" })).items).toEqual([]);
+  expect(parse(await first.execute("none", { query: "absent_name" })).items).toEqual([]);
 });
 
 test("discovery validates its own boundary and honors cancellation", async () => {
@@ -130,8 +96,9 @@ test("discovery validates its own boundary and honors cancellation", async () =>
   for (const input of [
     null,
     [],
-    { catalog: "private" },
-    { catalog: "tools", family: "schemas" },
+    { groups: ["private"] },
+    { groups: "settings" },
+    { groups: ["settings"], query: "theme" },
     { offset: -1 },
     { limit: 0 },
     { limit: 21 },
@@ -153,7 +120,7 @@ test("escaped extension metadata is paged by actual JSON size and oversized entr
     revision: string | undefined;
   const all: Entry[] = [];
   while (offset !== null) {
-    const page = parse(await tool.execute("page", { catalog: "tools", query: "plugin_", limit: 20, offset, revision }));
+    const page = parse(await tool.execute("page", { query: "plugin_", limit: 20, offset, revision }));
     expect(page.items.length).toBeGreaterThan(0);
     expect(page.items.length).toBeLessThan(20);
     expect(page.items.every((entry) => entry.textTruncated)).toBe(true);
@@ -163,9 +130,9 @@ test("escaped extension metadata is paged by actual JSON size and oversized entr
   }
   expect(all.map((entry) => entry.name ?? "").sort()).toEqual(extensions.map((tool) => tool.name).sort());
   const oversized = buildCapabilityTool(scopes[0], [], [extension("z".repeat(13_000))]);
-  const first = parse(await oversized.execute("first", { catalog: "tools" }));
+  const first = parse(await oversized.execute("first", {}));
   await expect(
-    oversized.execute("oversized", { catalog: "tools", offset: first.nextOffset, revision: first.revision }),
+    oversized.execute("oversized", { offset: first.nextOffset, revision: first.revision }),
   ).rejects.toMatchObject({ code: "ai/capability-catalog-unavailable" });
 });
 
@@ -173,13 +140,12 @@ test("a later page needs no revision; a revision from another query is refused w
   const extensions = Array.from({ length: 15 }, (_, index) => extension(`plugin_page_${index}`));
   const tool = buildCapabilityTool(scopes[0], [], extensions);
   // Models page with the offset alone; that reads the current ranking rather than failing.
-  const second = parse(await tool.execute("second", { catalog: "tools", query: "plugin", offset: 10 }));
+  const second = parse(await tool.execute("second", { query: "plugin", offset: 10 }));
   expect(second.items).toHaveLength(5);
   expect(second.nextOffset).toBeNull();
-  const other = parse(await tool.execute("other", { catalog: "tools", query: "page" }));
+  const other = parse(await tool.execute("other", { query: "page" }));
   await expect(
     tool.execute("stale", {
-      catalog: "tools",
       query: "plugin",
       offset: 10,
       revision: other.revision.replace(/.$/, "0"),

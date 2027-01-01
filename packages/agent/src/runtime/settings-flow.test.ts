@@ -28,6 +28,9 @@ describe("settings flow", () => {
   test("the core agent can update host settings in its normal tool loop", async () => {
     faux = registerFauxProvider({ tokensPerSecond: 100_000 });
     faux.setResponses([
+      fauxAssistantMessage([fauxToolCall("get_host_capabilities", { groups: ["settings"] })], {
+        stopReason: "toolUse",
+      }),
       fauxAssistantMessage(
         [
           fauxToolCall("update_settings", {

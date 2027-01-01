@@ -41,7 +41,7 @@ import { threadScopeKey, type ThreadScope } from "../thread-scope";
 import { visibleScopes } from "../tools/memory-tools";
 import { figureFromToolDetails } from "../tools/figure-tools";
 import { referenceFromToolDetails } from "../tools/present-tools";
-import { buildModelTools, createAgentTurnState } from "../tools/registry";
+import { buildModelTools, createAgentTurnState, preloadForMessage } from "../tools/registry";
 import { beginLoadoutTurn, noteToolUse, resetToolLoadout } from "../tools/tool-loadout";
 import { limitToolResults } from "../tools/tool-result-limit";
 import { interactionFromToolDetails } from "../tools/user-interaction";
@@ -626,6 +626,7 @@ export class AgentThread {
       call.assertActive();
       // The loop preparation hook runs only after the first model response.
       // Build before attaching the abort listener, so a failed discovery cannot leak it.
+      if (!resume) preloadForMessage(this.turnState.loadout, input);
       agent.state.tools = this.modelTools();
 
       const userText = formatUserTurn(input.text, input.attachments, input.quotes);

@@ -16,7 +16,7 @@
 import { realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-type RecordedTool = { name?: string; args?: { catalog?: string; query?: string }; isError?: boolean };
+type RecordedTool = { name?: string; args?: { query?: string }; isError?: boolean };
 type RecordedRun = {
   startedAt?: string;
   input?: { scope?: { kind?: string } };
@@ -62,9 +62,7 @@ for (const file of [...files].sort()) {
     if (seen.has(identity)) continue;
     seen.add(identity);
     const tools = run.output?.tools ?? [];
-    const first = tools.findIndex(
-      (tool) => tool.name === DISCOVERY && !tool.isError && tool.args?.catalog === "tools" && tool.args.query?.trim(),
-    );
+    const first = tools.findIndex((tool) => tool.name === DISCOVERY && !tool.isError && tool.args?.query?.trim());
     if (first < 0) continue;
     runs++;
     const initial = new Set((run.output?.modelRequests?.[0]?.context?.tools ?? []).map((tool) => tool.name));

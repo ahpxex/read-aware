@@ -25,7 +25,7 @@ test("host discovery filters ambient failures, preserves recovery/queries and ex
   expect(names).toContain("open_book");
   const result = await tools
     .find((tool) => tool.name === "get_host_capabilities")!
-    .execute("catalog", { catalog: "tools", includeUnavailable: true, query: "control_read_aloud" });
+    .execute("catalog", { includeUnavailable: true, query: "control_read_aloud" });
   expect(JSON.parse((result.content[0] as { text: string }).text).items).toMatchObject([
     {
       name: "control_read_aloud",

@@ -15,7 +15,7 @@ test("each round is timed from its own start: the first words, then the whole ro
   // Slow enough that writing the answer takes longer than starting it.
   provider = registerFauxProvider({ tokensPerSecond: 400, tokenSize: { min: 1, max: 1 } });
   provider.setResponses([
-    fauxAssistantMessage([fauxToolCall("get_host_capabilities", { catalog: "tools", query: "list_books" })], {
+    fauxAssistantMessage([fauxToolCall("get_host_capabilities", { query: "list_books" })], {
       stopReason: "toolUse",
     }),
     fauxAssistantMessage("An answer of some length, written out one word at a time for the reader. ".repeat(2)),

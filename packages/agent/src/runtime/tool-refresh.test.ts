@@ -22,7 +22,7 @@ async function collect(events: AsyncIterable<ThreadChunk>) {
 }
 
 const discover = (query: string) =>
-  fauxAssistantMessage([fauxToolCall("get_host_capabilities", { catalog: "tools", query })], { stopReason: "toolUse" });
+  fauxAssistantMessage([fauxToolCall("get_host_capabilities", { query })], { stopReason: "toolUse" });
 
 function tool(name: string, run: () => string): AgentTool {
   return {

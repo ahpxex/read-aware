@@ -29,7 +29,7 @@ async function discover(scope: ThreadScope, query: string) {
   const state = createAgentTurnState();
   const initial = buildModelTools(scope, deps, state);
   const tool = initial.find((item) => item.name === "get_host_capabilities")!;
-  const result = await tool.execute("benchmark", { catalog: "tools", query });
+  const result = await tool.execute("benchmark", { query });
   const page = JSON.parse((result.content[0] as { text: string }).text) as Page;
   return {
     page,

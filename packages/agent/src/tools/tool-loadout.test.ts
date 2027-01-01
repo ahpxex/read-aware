@@ -92,7 +92,7 @@ for (const scope of [
     const state = createAgentTurnState();
     const discover = async (query: string) => {
       const tool = buildModelTools(scope, deps, state).find((t) => t.name === "get_host_capabilities")!;
-      const result = await tool.execute("discover", { catalog: "tools", query });
+      const result = await tool.execute("discover", { query });
       return JSON.parse((result.content[0] as { text: string }).text) as {
         loadedTools: string[];
         unloadedTools?: string[];

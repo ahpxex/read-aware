@@ -91,8 +91,8 @@ A plugin does two kinds of work, and there is no third:
 
 Two more things hang on the tree. Each page has a **scope**, what it is looking at: the search, the
 filter, the order, the selection, the place turned to. Every node under the page reads and changes it, so a
-list that someone else drew follows a filter it has never heard of. And an event can be met **before** it
-happens as well as after.
+list that someone else drew follows a filter it has never heard of. Events are heard [after they have
+happened](#acting-when-something-happens), with three exceptions.
 
 The rules:
 
@@ -133,6 +133,18 @@ answering. A plugin arranges what is around the text and how a conversation look
 
 When a page is done, the built-in plugins on it move over and the contribution points nothing uses any more are
 removed.
+
+### What A Plugin Does With Content
+
+*Settled in January 2027, partly built.* There are five things: read, change, add a field, add a kind of thing, and
+link two things. Reading and changing exist for most of what the reader has; bookmarks are missing. The rest:
+
+- **A field** can be added to a book today. It is to be possible for everything: a note, a chapter, a person.
+- **A kind of thing** a plugin brings says what it is, so that other plugins, the search and the Agent know it. Today
+  a saved word is known to the dictionary alone.
+- **A link** joins any two things: this note is about that person. Today a document can only name the book it is from.
+- **What the reader entered or chose is the reader's.** It stays when the plugin goes, is part of the export, and the
+  next plugin can go on with it. What a plugin computed is the plugin's and can be cleared.
 
 ### What The Agent Can Do
 
@@ -781,7 +793,11 @@ ctx.domains.library.events.subscribe(
 - **Only what happens on this device is told**, while the app runs. A book that comes by sync was told of on the
   device it was imported on. What a plugin missed because the app was closed it finds by looking when it starts,
   with its own record of what is done or with `services.changes`.
-- **After the event only.** A plugin cannot yet step in [before something happens](#one-tree-one-graph).
+- **After the event, with three exceptions** (settled in January 2027, not built). Where nothing can be put right
+  afterwards, a plugin may change what goes out before it does: **an export, a message to the model, words read
+  aloud.** It changes the content and cannot forbid the act; without an answer in a few seconds the app goes on without
+  it; and the reader sees what was changed in their message. Nowhere else, or every slow plugin would slow the app.
+- **Plugins do not hear of each other's things yet**, such as a word the dictionary saved, nor of bookmarks.
 
 `apps/desktop/e2e/plugin-events.e2e.ts` imports eighty books at once into the real app with a plugin like this one.
 

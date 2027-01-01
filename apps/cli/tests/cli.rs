@@ -300,6 +300,53 @@ fn export_copies_originals_without_replacing_anything() {
     );
 }
 
+#[test]
+fn export_writes_everything_into_one_new_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("library");
+    assert!(ra(&library, &["init"]).status.success());
+    let id = import_text(&library, dir.path(), "cities.txt", PROSE);
+    let file = dir.path().join("all.zip");
+    let arg = file.to_str().unwrap();
+
+    let whole = ra(&library, &["--json", "export", arg]);
+    assert!(whole.status.success(), "{}", stdout(&whole));
+    let report = json(&whole);
+    assert_eq!(report["counts"]["books"], 1);
+    assert_eq!(report["missingBookFiles"], 0);
+    assert_eq!(report["size"], file.metadata().unwrap().len());
+    let open = || zip::ZipArchive::new(std::fs::File::open(&file).unwrap()).unwrap();
+    let books: serde_json::Value =
+        serde_json::from_reader(open().by_name("data/books.json").unwrap()).unwrap();
+    assert_eq!(books[0]["id"], id.as_str());
+    let mut text = String::new();
+    std::io::Read::read_to_string(
+        &mut open().by_name(books[0]["file"].as_str().unwrap()).unwrap(),
+        &mut text,
+    )
+    .unwrap();
+    assert_eq!(text, PROSE);
+
+    // A file that is there stays, and nothing half-written is left beside it.
+    let before = std::fs::read(&file).unwrap();
+    let again = ra(&library, &["--json", "export", arg]);
+    assert_eq!(again.status.code(), Some(1));
+    assert_eq!(json(&again)["error"]["code"], "export/target-invalid");
+    assert_eq!(std::fs::read(&file).unwrap(), before);
+    let here = std::fs::read_dir(dir.path()).unwrap().count();
+
+    let records = dir.path().join("records.zip");
+    let lean = ra(
+        &library,
+        &["export", records.to_str().unwrap(), "--records-only"],
+    );
+    assert!(lean.status.success(), "{}", stderr(&lean));
+    assert!(stdout(&lean).contains("1  books"));
+    let lean = zip::ZipArchive::new(std::fs::File::open(&records).unwrap()).unwrap();
+    assert!(lean.file_names().all(|name| !name.starts_with("books/")));
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), here + 1);
+}
+
 /// The rows of an existing library, for what no `ra` command writes.
 fn edit(library: &Path, sql: &str) {
     let conn = rusqlite::Connection::open(library.join("read-aware.db")).unwrap();

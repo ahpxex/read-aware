@@ -14,6 +14,7 @@ mod book_storage;
 mod book_text;
 mod command_line_tool;
 mod covers;
+mod data_export;
 mod desktop_preferences;
 mod desktop_startup;
 mod desktop_update;
@@ -1277,6 +1278,7 @@ macro_rules! ipc_commands {
             book_storage::book_storage_pause,
             book_storage::book_storage_give_up,
             book_storage::book_storage_reveal,
+            data_export::data_export,
             library_export::library_export_book,
             library_export::export_choose_folder,
             library_export::library_export_books,

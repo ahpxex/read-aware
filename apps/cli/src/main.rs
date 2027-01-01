@@ -61,6 +61,20 @@ enum Command {
         #[arg(required = true, value_name = "FILE")]
         files: Vec<PathBuf>,
     },
+    /// Write everything into one ZIP: plain JSON, and the books' original files
+    ///
+    /// The records of books, notes, reading time, conversations, memories,
+    /// settings and plugins, for use in other programs. Passwords and keys are
+    /// left out. It is not a backup: nothing imports it back.
+    Export {
+        /// The file to write; one that exists is never replaced
+        /// (default: "ReadAware data <today>.zip" in the current folder)
+        #[arg(value_name = "FILE")]
+        to: Option<PathBuf>,
+        /// Leave out the files of books, covers, fonts and plugins
+        #[arg(long)]
+        records_only: bool,
+    },
     /// Create a new, empty library in the library directory
     Init,
 }
@@ -237,6 +251,9 @@ fn main() -> ExitCode {
         Command::Chats(ChatsCommand::List) => companion::chats(&dir, &out),
         Command::Chats(ChatsCommand::Show { id }) => companion::chat(&dir, &id, &out),
         Command::Import { files } => commands::import(&dir, &files, &out),
+        Command::Export { to, records_only } => {
+            commands::export(&dir, to.as_deref(), !records_only, &out)
+        }
         Command::Init => commands::init(&dir, &out),
     };
     let code = match result {

@@ -150,7 +150,7 @@ fn split_extension(file_name: &str) -> (&str, Option<&str>) {
 /// One part of a name: characters that separate paths or that Windows,
 /// macOS or Android refuse become "_", control characters disappear, and runs
 /// of whitespace collapse to one space.
-fn clean_component(value: &str) -> String {
+pub(crate) fn clean_component(value: &str) -> String {
     let replaced: String = value
         .chars()
         .filter(|c| !c.is_control())

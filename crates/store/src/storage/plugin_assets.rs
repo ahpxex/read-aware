@@ -89,7 +89,7 @@ fn key(value: &str) -> Result<(), CommandError> {
     }
     Ok(())
 }
-fn blob_key(owner: &str, hash: &str) -> String {
+pub fn blob_key(owner: &str, hash: &str) -> String {
     format!("pluginasset:{owner}:{hash}")
 }
 fn metadata(row: &PluginDocumentRow) -> Result<AssetData, CommandError> {

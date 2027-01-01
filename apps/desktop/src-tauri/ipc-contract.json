@@ -3987,6 +3987,57 @@
         ],
         "type": "object"
       },
+      "DataExport": {
+        "anyOf": [
+          {
+            "properties": {
+              "cancelled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "cancelled"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "cancelled": {
+                "type": "boolean"
+              },
+              "counts": {
+                "additionalProperties": {
+                  "format": "uint64",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              "fileName": {
+                "type": "string"
+              },
+              "missingBookFiles": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "size": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cancelled",
+              "fileName",
+              "size",
+              "counts",
+              "missingBookFiles"
+            ],
+            "type": "object"
+          }
+        ]
+      },
       "DeliveredOccurrence": {
         "properties": {
           "at": {
@@ -10926,6 +10977,25 @@
       "failure": "coded",
       "result": {
         "$ref": "#/$defs/results/CommitReport",
+        "unevaluatedProperties": false
+      }
+    },
+    "data_export": {
+      "arguments": {
+        "properties": {
+          "bookFiles": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bookFiles"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/DataExport",
         "unevaluatedProperties": false
       }
     },

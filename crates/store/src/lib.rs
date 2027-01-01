@@ -13,6 +13,7 @@ pub mod book_metadata;
 pub mod book_text;
 pub mod comic_metadata;
 pub mod covers;
+pub mod data_export;
 pub mod desktop_preferences;
 pub mod error;
 pub mod fb2_metadata;

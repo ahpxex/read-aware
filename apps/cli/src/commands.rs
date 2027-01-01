@@ -1,7 +1,9 @@
 //! The `ra` commands.
+use crate::companion::after_the_app;
 use crate::library;
-use crate::output::{json_path, plain, Output};
+use crate::output::{count, json_path, plain, Output};
 use read_aware_store::book_export::{export_books_to_dir, BookExport};
+use read_aware_store::data_export::{archive_name, export_data_to};
 use read_aware_store::error::CommandError;
 use read_aware_store::import::{
     import_book, ImportBookOutcome, ImportBookRequest, ImportIntent, StageFrom,
@@ -167,6 +169,41 @@ pub fn books_export(
     } else {
         ExitCode::SUCCESS
     })
+}
+
+/// `export [FILE]`: everything in the library, as one ZIP.
+pub fn export(
+    dir: &Path,
+    to: Option<&Path>,
+    book_files: bool,
+    out: &Output,
+) -> Result<ExitCode, CommandError> {
+    let library = library::open(dir)?;
+    let to = to.map_or_else(|| PathBuf::from(archive_name()), Path::to_path_buf);
+    let version = env!("READAWARE_VERSION");
+    let exported = export_data_to(&library.db, &library.dir, book_files, version, &to)
+        .map_err(after_the_app)?;
+    let size = to.metadata()?.len();
+    let report = json!({
+        "file": json_path(&to),
+        "size": size,
+        "counts": exported.counts,
+        "missingBookFiles": exported.missing_book_files,
+    });
+    out.emit(&report, || {
+        for (name, records) in exported.counts.iter().filter(|(_, records)| **records > 0) {
+            out.line(format_args!("{records:>8}  {name}"));
+        }
+        if exported.missing_book_files > 0 {
+            let books = count(exported.missing_book_files as usize, "book");
+            out.line(format_args!("{books} without a file on this device"));
+        }
+        out.line(format_args!(
+            "Exported to {} ({size} bytes)",
+            plain(to.display())
+        ));
+    });
+    Ok(ExitCode::SUCCESS)
 }
 
 /// The book with this id, or the only one whose id starts with it.

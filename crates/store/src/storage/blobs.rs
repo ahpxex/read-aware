@@ -216,7 +216,9 @@ pub fn copy_blob_file(
     }
 }
 
-pub fn get_blob_record_inner(
+/// A blob's bytes where this device keeps them, as the registry has it:
+/// `sha256` is empty on rows from before digests were kept.
+pub fn blob_file(
     conn: &Connection,
     data_dir: &Path,
     key: &str,
@@ -269,27 +271,35 @@ pub fn get_blob_record_inner(
             return Err(e.into());
         }
     };
-    // Older registry rows may lack a digest. Establish their immutable content
-    // revision with the same streaming hasher used during import.
-    let sha256 = match sha256 {
-        Some(value) if !value.is_empty() => Some(value),
-        _ => {
-            let (hash, _) = crate::import::hash_file(&path)?;
-            conn.execute(
-                "UPDATE blob_objects SET sha256 = ?1 WHERE key = ?2",
-                params![hash, key],
-            )?;
-            Some(hash)
-        }
-    };
     Ok(Some((
         path,
         BlobInfo {
             byte_size: metadata.len(),
             mime_type,
-            sha256,
+            sha256: sha256.filter(|value| !value.is_empty()),
         },
     )))
+}
+
+/// [`blob_file`] with its digest, which an older row is given here.
+pub fn get_blob_record_inner(
+    conn: &Connection,
+    data_dir: &Path,
+    key: &str,
+) -> Result<Option<(PathBuf, BlobInfo)>, CommandError> {
+    let Some((path, mut info)) = blob_file(conn, data_dir, key)? else {
+        return Ok(None);
+    };
+    if info.sha256.is_none() {
+        // The same streaming hasher import uses: its immutable content revision.
+        let (hash, _) = crate::import::hash_file(&path)?;
+        conn.execute(
+            "UPDATE blob_objects SET sha256 = ?1 WHERE key = ?2",
+            params![hash, key],
+        )?;
+        info.sha256 = Some(hash);
+    }
+    Ok(Some((path, info)))
 }
 
 /// Empty vec means "no such blob" (the raw-response contract; no real payload

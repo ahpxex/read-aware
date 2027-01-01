@@ -126,7 +126,8 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
         highlight &&
           cn(
             "relative isolate transition-colors before:pointer-events-none before:absolute before:inset-y-0 before:-inset-x-2 before:-z-10 before:rounded-control before:transition-colors",
-            selected ? "before:bg-fill" : "hover:before:bg-fg/5",
+            // Firm enough to be seen on the page itself, whose color the quiet fill has.
+            selected ? "before:bg-fill-strong" : "hover:before:bg-fg/5",
           ),
         actions && "flex items-center",
         className,

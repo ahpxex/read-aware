@@ -32,7 +32,6 @@ import type {
   ReaderSettingsPreferences,
   ReaderThemePreference,
 } from "@/features/settings/lib/reader-settings";
-import { applyReaderThemeSelection } from "@/features/settings/lib/reader-theme";
 import { builtinThemesFor } from "@/features/settings/lib/appearance-control";
 import { contributionText } from "@/i18n/plugin-text";
 import { isTimeOfDay } from "@read-aware/core";
@@ -918,9 +917,7 @@ export function buildSettingDefinitions(draft: SettingsDraft): SettingDefinition
       options: readerThemeOptions,
       read: (state, target) => readingPrefs(state, target).theme,
       write: (state, value, target) => {
-        writeReading(state, target, (current) =>
-          applyReaderThemeSelection(current, value as ReaderThemePreference, state.pluginThemes),
-        );
+        writeReading(state, target, (current) => ({ ...current, theme: value as ReaderThemePreference }));
       },
     }),
     readingDefinition({

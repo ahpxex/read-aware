@@ -144,6 +144,7 @@ describe("agent settings port", () => {
 
   test("applies plugin choices through ordinary path/value operations", async () => {
     const store = getDefaultStore();
+    const { fontFamily, fontSize, lineSpacing } = store.get(readerPreferencesAtom);
     store.set(pluginThemesAtom, [GUTENBERG]);
 
     const result = await createSettingsPort().updateSettings([
@@ -161,9 +162,10 @@ describe("agent settings port", () => {
     expect(store.get(appSettingsAtom).theme).toBe("plugin:editorial-themes:gutenberg");
     expect(store.get(readerPreferencesAtom)).toMatchObject({
       theme: "plugin:editorial-themes:gutenberg",
-      fontFamily: "plugin:editorial-themes:eb-garamond",
-      fontSize: "large",
-      lineSpacing: "relaxed",
+      // A theme that would like a font of its own does not take the reader's.
+      fontFamily,
+      fontSize,
+      lineSpacing,
     });
     expect(result.changed).toEqual([
       {

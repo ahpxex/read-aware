@@ -138,11 +138,6 @@
           "rule": "rgba(43, 36, 26, 0.16)",
           "faint": "rgba(43, 36, 26, 0.05)",
           "muted": "rgba(43, 36, 26, 0.65)"
-        },
-        "typography": {
-          "fontFamily": "plugin:eb-garamond",
-          "fontSize": "large",
-          "lineSpacing": "comfortable"
         }
       }
     },
@@ -187,11 +182,6 @@
           "rule": "rgba(204, 210, 221, 0.18)",
           "faint": "rgba(204, 210, 221, 0.07)",
           "muted": "rgba(204, 210, 221, 0.6)"
-        },
-        "typography": {
-          "fontFamily": "plugin:eb-garamond",
-          "fontSize": "large",
-          "lineSpacing": "comfortable"
         }
       }
     }

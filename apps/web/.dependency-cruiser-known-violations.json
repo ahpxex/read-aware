@@ -4874,23 +4874,6 @@
   {
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
-    "to": "src/features/settings/lib/reader-theme.ts",
-    "unresolvedTo": "@/features/settings/lib/reader-theme",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/domain/settings/catalog.ts",
     "to": "src/features/settings/lib/shortcut-catalog.ts",
     "unresolvedTo": "@/features/settings/lib/shortcut-catalog",
     "dependencyTypes": [

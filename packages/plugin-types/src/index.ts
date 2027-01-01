@@ -524,10 +524,12 @@ export type PluginReaderLineSpacing = "compact" | "comfortable" | "relaxed";
 export type PluginReaderParagraphSpacing = "tight" | "normal" | "loose";
 
 /**
- * Typography a reader theme suggests. Applied as a one-shot preset when the
- * user SELECTS the theme — seeding the ordinary reader settings, which the
- * user can then adjust freely (re-selecting the theme re-applies). Never a
- * live constraint.
+ * Typography a reader theme would suggest. Accepted so that published themes
+ * keep loading, and not applied: choosing a page color changes the color, and
+ * the font and sizes stay the ones the reader chose. Offer a font through
+ * `fonts` instead, which lists it in the font picker.
+ *
+ * @deprecated Has no effect.
  *
  * `fontFamily` accepts `plugin:<fontId>` (a font this manifest declares),
  * `curated:<id>` (a host curated font), or `system:<family>`.
@@ -553,9 +555,10 @@ export type PluginThemeContribution = {
   polarity: PluginThemePolarity;
   /** App-chrome token overrides (Settings → Appearance). */
   app?: PluginAppThemeTokens;
-  /** Book-page palette and optional typography preset (reader page color). */
+  /** The book page's colors (reader page color). */
   reader?: {
     palette: PluginReaderPalette;
+    /** @deprecated Has no effect: see {@link PluginReaderTypographyDefaults}. */
     typography?: PluginReaderTypographyDefaults;
   };
 };

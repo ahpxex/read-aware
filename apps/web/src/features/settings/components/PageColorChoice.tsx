@@ -1,7 +1,7 @@
 import { Caption, SettingsRow, SwatchGroup } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { useDisplayMode } from "../hooks/useDisplayMode";
-import { usePageColors } from "../hooks/useReaderPalette";
+import { usePageColorOptions } from "../hooks/useReaderPalette";
 import type { ReaderSettingsPreferences } from "../lib/reader-settings";
 
 type PageColorChoiceProps = {
@@ -11,10 +11,13 @@ type PageColorChoiceProps = {
   layout?: "swatches" | "row";
 };
 
-/** The page's color, each shown as itself. */
+/**
+ * The page's color, each shown as itself. A color and nothing else: the font and
+ * the sizes are the reader's own, whatever a plugin's theme would like.
+ */
 export function PageColorChoice({ prefs, onChange, layout = "swatches" }: PageColorChoiceProps) {
   const { t } = useTranslation("reader");
-  const colors = usePageColors();
+  const colors = usePageColorOptions();
   const { eink } = useDisplayMode();
   // E-ink mode paints every page black on white: the colors would change nothing.
   if (eink && layout === "row") return <SettingsRow title={t("pageColor")} description={t("pageColorEink")} />;
@@ -26,8 +29,8 @@ export function PageColorChoice({ prefs, onChange, layout = "swatches" }: PageCo
       spread
       className={layout === "row" ? undefined : "max-w-sm"}
       value={prefs.theme}
-      options={colors.options}
-      onChange={(theme) => onChange(colors.apply(prefs, theme))}
+      options={colors}
+      onChange={(theme) => onChange({ ...prefs, theme })}
     />
   );
 }

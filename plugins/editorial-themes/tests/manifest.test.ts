@@ -67,15 +67,11 @@ describe("editorial-themes manifest", () => {
     }
   });
 
-  test("themes cover both polarities and reference a declared font", () => {
-    const fontIds = new Set(manifest.fonts.map((font) => font.id));
+  test("themes cover both polarities and are colors, nothing else", () => {
     const polarities = new Set(manifest.themes.map((theme) => theme.polarity));
     expect(polarities).toEqual(new Set(["light", "dark"]));
     for (const theme of manifest.themes) {
-      const family = theme.reader?.typography?.fontFamily;
-      if (family?.startsWith("plugin:")) {
-        expect(fontIds.has(family.slice("plugin:".length))).toBe(true);
-      }
+      expect(Object.keys(theme.reader ?? {})).toEqual(["palette"]);
       // The six-color palette is complete.
       expect(Object.keys(theme.reader?.palette ?? {}).sort()).toEqual([
         "bg",

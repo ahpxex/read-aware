@@ -11,13 +11,7 @@
  */
 import { findRegisteredByRef, isPluginRef } from "@/features/plugins/lib/plugin-theme";
 import type { RegisteredPluginTheme } from "@/features/plugins/lib/plugin-types";
-import type {
-  BuiltinReaderTheme,
-  ReaderFontFamily,
-  ReaderSettingsPreferences,
-  ReaderTheme,
-  ReaderThemePreference,
-} from "./reader-settings";
+import type { BuiltinReaderTheme, ReaderTheme, ReaderThemePreference } from "./reader-settings";
 
 /** The palette a reader theme paints book pages with. */
 export type ReaderPalette = {
@@ -139,28 +133,6 @@ export function resolveReaderPalette(
       : BUILTIN_READER_PALETTES.light;
   }
   return BUILTIN_READER_PALETTES[theme];
-}
-
-/**
- * Selecting a page color in either appearance surface goes through here.
- * Built-ins just switch the theme; a plugin theme additionally applies its
- * declared typography as a one-shot preset — seeding the ordinary settings,
- * which stay freely editable afterwards (re-selecting re-applies).
- */
-export function applyReaderThemeSelection(
-  prefs: ReaderSettingsPreferences,
-  theme: ReaderThemePreference,
-  pluginThemes: readonly RegisteredPluginTheme[],
-): ReaderSettingsPreferences {
-  const next: ReaderSettingsPreferences = { ...prefs, theme };
-  const typography = findPluginReaderTheme(theme, pluginThemes)?.reader?.typography;
-  if (!typography) return next;
-  if (typography.fontFamily) next.fontFamily = typography.fontFamily as ReaderFontFamily;
-  if (typography.fontSize) next.fontSize = typography.fontSize;
-  if (typography.fontWeight) next.fontWeight = typography.fontWeight;
-  if (typography.lineSpacing) next.lineSpacing = typography.lineSpacing;
-  if (typography.paragraphSpacing) next.paragraphSpacing = typography.paragraphSpacing;
-  return next;
 }
 
 /**

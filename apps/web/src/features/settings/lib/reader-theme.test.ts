@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  applyReaderThemeSelection,
-  BUILTIN_READER_PALETTES,
-  readerThemeSwatch,
-  resolveReaderPalette,
-} from "./reader-theme";
+import { BUILTIN_READER_PALETTES, readerThemeSwatch, resolveReaderPalette } from "./reader-theme";
 import { DEFAULT_READER_PREFERENCES, normalizeReaderTheme, resolveReaderTheme } from "./reader-settings";
 import type { RegisteredPluginTheme } from "@/features/plugins/lib/plugin-types";
 
@@ -108,30 +103,6 @@ describe("readerThemeSwatch", () => {
     const swatch = readerThemeSwatch("auto", []);
     expect(swatch.colors.background).toBe(BUILTIN_READER_PALETTES.light.bg);
     expect(swatch.alternate?.background).toBe(BUILTIN_READER_PALETTES.dark.bg);
-  });
-});
-
-describe("applyReaderThemeSelection", () => {
-  test("built-in selection only switches the theme", () => {
-    const next = applyReaderThemeSelection(DEFAULT_READER_PREFERENCES, "dark", [NOCTURNE]);
-    expect(next.theme).toBe("dark");
-    expect(next.fontFamily).toBe(DEFAULT_READER_PREFERENCES.fontFamily);
-  });
-
-  test("plugin selection seeds its typography preset", () => {
-    const next = applyReaderThemeSelection(DEFAULT_READER_PREFERENCES, "plugin:editorial-themes:nocturne", [NOCTURNE]);
-    expect(next.theme).toBe("plugin:editorial-themes:nocturne");
-    expect(next.fontFamily).toBe("plugin:editorial-themes:eb-garamond");
-    expect(next.fontSize).toBe("large");
-    expect(next.lineSpacing).toBe("comfortable");
-    // Undeclared axes keep the user's values.
-    expect(next.paragraphSpacing).toBe(DEFAULT_READER_PREFERENCES.paragraphSpacing);
-  });
-
-  test("selecting a dangling ref keeps the settings untouched beyond the theme", () => {
-    const next = applyReaderThemeSelection(DEFAULT_READER_PREFERENCES, "plugin:gone:x", []);
-    expect(next.theme).toBe("plugin:gone:x");
-    expect(next.fontFamily).toBe(DEFAULT_READER_PREFERENCES.fontFamily);
   });
 });
 

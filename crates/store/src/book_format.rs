@@ -323,13 +323,13 @@ fn sniff_textual_format(head: &[u8]) -> Option<&'static str> {
     if looks_like_html(head) {
         return Some("html");
     }
-    // A truncated multi-byte sequence at the window edge would fail the
-    // strict decode, so the last few bytes are dropped first.
-    let trimmed = &head[..head.len().saturating_sub(4)];
-    if trimmed.len() < 4 {
-        return None;
-    }
-    let text = std::str::from_utf8(trimmed).ok()?;
+    // The window may end within a letter, which is no mistake.
+    let text = std::str::from_utf8(head)
+        .or_else(|error| match error.error_len() {
+            Some(_) => Err(error),
+            None => std::str::from_utf8(&head[..error.valid_up_to()]),
+        })
+        .ok()?;
     // JavaScript's trim also strips the BOM.
     if text
         .trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}')

@@ -140,12 +140,10 @@ function sniffTextualFormat(head: Uint8Array, ascii: string): BookFormat | null 
   if (looksLikeHtml(ascii)) return "html";
 
   // Valid UTF-8 with no control bytes other than the usual whitespace reads as
-  // plain text. A truncated multi-byte sequence at the window edge would fail
-  // the strict decode, so the last few bytes are dropped before decoding.
-  const trimmed = head.subarray(0, Math.max(0, head.length - 4));
-  if (trimmed.length < 4) return null;
+  // plain text. The window may end within a letter, which is no mistake: a
+  // stream is read as far as it goes.
   try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(trimmed);
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(head, { stream: true });
     if (!text.trim()) return null;
     for (const char of text) {
       const code = char.codePointAt(0)!;

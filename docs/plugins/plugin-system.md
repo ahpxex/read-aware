@@ -133,6 +133,14 @@ contents, the notes, the chat and what plugins bring are nodes that stand in the
 without a plugin too**: two nodes in one panel, the notes on the right, a list of people above the chat. A plugin
 only brings nodes; where it asks to stand is a proposal. On a phone a panel is a sheet with the same nodes in it.
 
+### What An Empty Conversation Shows
+
+*Settled in January 2027, not built.* The opening of the Agent page, its greeting and the questions to begin
+with, is one node, and a plugin may replace all of it: with a character the reader likes, who greets them by
+what they are reading. The character is a [drawing](#drawings), which may move and may be pressed. The message
+field is not part of the node, so the reader can always begin. What the plugin changes is who greets, not how
+the Agent answers: [plugins do not write instructions for it](#for-the-agent).
+
 ### The Text Of A Book
 
 *Settled in January 2027, not built.* **The original cannot be changed; how it is drawn can.**

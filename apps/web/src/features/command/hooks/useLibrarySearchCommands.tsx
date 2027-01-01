@@ -11,7 +11,7 @@ import { createLogger } from "@/platform/logger";
 import type { CommandItem } from "../lib/build-commands";
 import { foundSnippet, messageWords } from "../lib/found-snippet";
 import { openTextHit } from "../lib/open-text-hit";
-import { textQueries } from "../lib/text-queries";
+import { textQuery } from "../lib/text-query";
 import { useSettledSearch } from "./useSettledSearch";
 
 const log = createLogger("command-library");
@@ -28,9 +28,9 @@ async function findBookmarks(query: string): Promise<Bookmark[]> {
 }
 const findChats = (query: string) => searchConversations(query, CHAT_LIMIT);
 async function findTexts(query: string, signal: AbortSignal): Promise<BookTextHit[]> {
-  const queries = textQueries(query);
-  if (!queries.length) return [];
-  const { hits } = await searchShelfBooks({ queries, limit: TEXT_LIMIT * 2 }, signal);
+  const words = textQuery(query);
+  if (!words) return [];
+  const { hits } = await searchShelfBooks({ queries: [words], limit: TEXT_LIMIT * 2 }, signal);
   // Words that are only somewhere in the same chapter are not what was typed.
   return hits.filter((hit) => hit.match === "exact");
 }

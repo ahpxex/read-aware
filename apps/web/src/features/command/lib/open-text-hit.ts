@@ -1,4 +1,4 @@
-import type { BookTextHit } from "@read-aware/core";
+import { foldPrinted, type BookTextHit } from "@read-aware/core";
 import { userDomain } from "@/domain";
 import { findPassage } from "@/domain/library";
 
@@ -16,7 +16,7 @@ export function wordsAround({ snippet, offset }: BookTextHit, query: string): st
   const text = snippet.slice(cut ? 1 : 0);
   // Cut beside a character of two units, the snippet begins one unit earlier.
   const near = cut ? SNIPPET_LEAD : offset;
-  const at = text.toLowerCase().indexOf(query.toLowerCase(), Math.max(0, near - 1));
+  const at = foldPrinted(text).indexOf(foldPrinted(query), Math.max(0, near - 1));
   const from = Math.max(0, (at < 0 ? near : at) - AROUND);
   const ends = snippet.endsWith("…") ? text.length - 1 : text.length;
   // A cut inside a character of two units would match nothing.

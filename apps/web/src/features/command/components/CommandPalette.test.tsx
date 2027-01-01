@@ -523,7 +523,7 @@ test("the books are read through for a word, not for the letters it begins with"
   expect(asked).toEqual([]);
   await app.user.type(search(), "x");
   await app.screen.findByText("No matches for “zqx”");
-  expect(asked).toEqual([["zqx", "Zqx", "ZQX"]]);
+  expect(asked).toEqual([["zqx"]]);
 });
 
 test("a search that could not read the conversations says so, never as no matches", async () => {

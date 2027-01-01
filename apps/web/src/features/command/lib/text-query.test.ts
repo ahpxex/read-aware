@@ -1,19 +1,18 @@
 import { expect, test } from "bun:test";
 import type { BookTextHit } from "@read-aware/core";
 import { wordsAround } from "./open-text-hit";
-import { textQueries } from "./text-queries";
+import { textQuery } from "./text-query";
 
-test("words are looked for as a book may print them", () => {
-  expect(textQueries(" the  pond ")).toEqual(["the pond", "The pond", "THE POND"]);
-  expect(textQueries("McCarthy")).toEqual(["McCarthy", "mccarthy", "Mccarthy", "MCCARTHY"]);
-  expect(textQueries("don't")).toEqual(["don't", "don’t", "Don't", "Don’t", "DON'T", "DON’T"]);
-  expect(textQueries("红楼")).toEqual(["红楼"]);
+test("words are looked for as typed, with the spaces between them made one", () => {
+  expect(textQuery(" the  pond ")).toBe("the pond");
+  expect(textQuery("McCarthy")).toBe("McCarthy");
+  expect(textQuery("红楼")).toBe("红楼");
 });
 
 test("too few letters are not looked for through whole books", () => {
-  expect(textQueries("th")).toEqual([]);
-  expect(textQueries("楼")).toEqual([]);
-  expect(textQueries("  ")).toEqual([]);
+  expect(textQuery("th")).toBeNull();
+  expect(textQuery("楼")).toBeNull();
+  expect(textQuery("  ")).toBeNull();
 });
 
 const hit = (text: string, offset: number, length: number): BookTextHit => {

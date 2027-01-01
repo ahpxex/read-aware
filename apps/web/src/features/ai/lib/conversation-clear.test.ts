@@ -2,7 +2,7 @@ import { expect, spyOn, test } from "bun:test";
 import * as events from "@/platform/domain-events";
 import { installNativeShell } from "@tests/helpers/native-shell";
 import { clearConversation } from "./conversation-store";
-import { deferred } from "@tests/helpers/entity-host";
+import { deferred } from "@tests/helpers/deferred";
 
 test("conversation clear checks cancellation after envelope preparation, before native dispatch", async () => {
   const entered = deferred(),

@@ -8,7 +8,7 @@ import { presentBookStats, presentStatsOverview } from "./format-stats";
 import { pageOf } from "./paging";
 import { textResult } from "./tool-result";
 import { requestUserInteraction } from "./user-interaction";
-import { buildDeleteBooksTool, buildListBookRemovalCleanupTool } from "./delete-books";
+import { buildDeleteBooksTool } from "./delete-books";
 import { buildExportBookFilesTool } from "./export-book-files";
 import { buildReadingTimeTool } from "./reading-time";
 import { buildReadingInsightsTool } from "./reading-insights";
@@ -272,32 +272,6 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
     },
   };
 
-  const deleteBook: AgentTool = {
-    name: "delete_book",
-    label: "Delete book",
-    description:
-      "Permanently remove a book and its imported source file. The host ALWAYS asks the user for permission before deletion; never ask separately or claim success before this tool returns. bookId defaults to the current book.",
-    parameters: obj({ bookId: opt(str()) }),
-    executionMode: "sequential",
-    execute: async (toolCallId, params, signal, onUpdate) => {
-      const target = resolveBookId(scope, (params as { bookId?: string }).bookId);
-      const book = await deps.library.getBook(target);
-      if (!book) throw new Error(`unknown book: ${target}`);
-      const { answer, details } = await requestUserInteraction({
-        deps,
-        toolCallId,
-        threadKey: threadScopeKey(scope),
-        request: { kind: "permission", action: "delete-book", subject: book.title },
-        signal,
-        onUpdate,
-      });
-      const approved = !answer.cancelled && answer.optionId === "approve";
-      if (!approved) return { ...textResult({ deleted: false, reason: "User declined." }), details };
-      await deps.library.removeBook(target);
-      return { ...textResult({ deleted: true, bookId: target, title: book.title }), details };
-    },
-  };
-
   const deleteCollection: AgentTool = {
     name: "delete_collection",
     label: "Delete collection",
@@ -334,7 +308,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
       buildReadingTimeTool(scope, deps),
       buildReadingInsightsTool(scope, deps),
       updateBook,
-      deleteBook,
+      buildDeleteBooksTool(scope, deps),
       buildExportBookFilesTool(scope, deps),
     ];
   }
@@ -346,10 +320,8 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
     buildReadingInsightsTool(scope, deps),
     updateBook,
     manageCollection,
-    deleteBook,
     buildDeleteBooksTool(scope, deps),
     buildExportBookFilesTool(scope, deps),
-    buildListBookRemovalCleanupTool(deps),
     deleteCollection,
   ];
 }

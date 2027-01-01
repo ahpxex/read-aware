@@ -116,7 +116,7 @@
     "query": "delete book",
     "runs": 4,
     "expect": [
-      "delete_book"
+      "delete_books"
     ]
   },
   {
@@ -124,7 +124,7 @@
     "query": "delete book from shelf",
     "runs": 3,
     "expect": [
-      "delete_book"
+      "delete_books"
     ]
   },
   {
@@ -132,7 +132,7 @@
     "query": "delete book remove from shelf",
     "runs": 7,
     "expect": [
-      "delete_book"
+      "delete_books"
     ]
   },
   {

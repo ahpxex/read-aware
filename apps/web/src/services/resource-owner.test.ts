@@ -31,9 +31,6 @@ function fixture(authorizeBook: (id: string) => void = () => {}) {
     },
     read: async (id, offset, length) => new Uint8Array(files.get(id)!.slice(offset, offset + length)).buffer,
     commit: async () => {},
-    commitContext: async () => {
-      throw Error("Unexpected context seal");
-    },
     save: async () => false,
     release: async (id) => {
       released.push(id);
@@ -254,66 +251,6 @@ test("host drops copy bounded chunks to immutable owned snapshots and clean part
     expect(f.files.size).toBe(0);
   } finally {
     await f.owner.dispose();
-  }
-});
-
-test("associated opening requires an owned sealed document and rechecks before dispatch, preserving accepted effects", async () => {
-  const f = fixture(),
-    other = fixture(),
-    signal = new AbortController();
-  let dispatched = 0;
-  f.adapter.openAssociated = async (_id, _name, _signal, beforeWrite) => {
-    beforeWrite!();
-    dispatched++;
-    return false;
-  };
-  try {
-    const text = await f.owner.create({ name: "note.txt" });
-    expect(await f.owner.conditions({ operation: "resources.openAssociated", resourceId: text.id })).toEqual([
-      { kind: "object", state: "unavailable", reason: "resource-not-sealed", errorCode: "ui/invalid-target" },
-    ]);
-
-    await expect(f.owner.openAssociated(text.id)).rejects.toMatchObject({ code: "ui/invalid-target" });
-    await f.owner.commit(text.id);
-    expect(
-      (await f.owner.conditions({ operation: "resources.openAssociated", resourceId: text.id })).map(
-        (item) => item.reason,
-      ),
-    ).toContain("resource-associated-app-not-checked");
-    expect((await other.owner.conditions({ operation: "resources.save", resourceId: text.id }))[0]?.errorCode).toBe(
-      "fs/not-found",
-    );
-    expect(dispatched).toBe(0);
-
-    await expect(other.owner.openAssociated(text.id)).rejects.toMatchObject({ code: "fs/not-found" });
-    expect(await f.owner.openAssociated(text.id)).toEqual({ opened: false });
-    const executable = await f.owner.create({ name: "run.exe" });
-    await f.owner.commit(executable.id);
-    await expect(f.owner.openAssociated(executable.id)).rejects.toMatchObject({ code: "ui/invalid-target" });
-    expect(dispatched).toBe(1);
-    f.adapter.openAssociated = async (_id, _name, _signal, beforeWrite) => {
-      signal.abort(Error("cancel"));
-      beforeWrite!();
-      dispatched++;
-      return true;
-    };
-    await expect(f.owner.openAssociated(text.id, signal.signal)).rejects.toThrow("cancel");
-    expect(dispatched).toBe(1);
-    const late = new AbortController();
-    f.adapter.openAssociated = async (_id, _name, _signal, beforeWrite) => {
-      beforeWrite!();
-      dispatched++;
-      late.abort();
-      return true;
-    };
-    expect(await f.owner.openAssociated(text.id, late.signal)).toEqual({ opened: true });
-    f.adapter.openAssociated = async () => {
-      throw Error("No associated app");
-    };
-    await expect(f.owner.openAssociated(text.id)).rejects.toThrow("No associated app");
-  } finally {
-    await f.owner.dispose();
-    await other.owner.dispose();
   }
 });
 

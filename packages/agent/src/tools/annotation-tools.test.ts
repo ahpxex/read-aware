@@ -56,10 +56,7 @@ test("create_annotation preserves a dictated note body, including terminal punct
 });
 
 test("exact annotation reads preserve book/type filters without scanning the list", async () => {
-  const { deps, tool } = fixture();
-  deps.annotations.listAnnotations = async () => {
-    throw new Error("Unexpected full list");
-  };
+  const { tool } = fixture();
   expect(parsed(await tool("get_annotations").execute("get", { annotationId: "note" })).items).toEqual([note]);
   expect(parsed(await tool("get_annotations").execute("get", { annotationId: "missing" })).items).toEqual([]);
   expect(parsed(await tool("get_annotations").execute("get", { annotationId: "note", kind: "ask" })).items).toEqual([]);
@@ -79,10 +76,7 @@ test("type filters reach the annotations port", async () => {
 });
 
 test("Agent annotation browsing is paginated and cursor filters cannot be changed", async () => {
-  const { deps, tool } = fixture();
-  deps.annotations.listAnnotations = async () => {
-    throw new Error("Must not scan the legacy list");
-  };
+  const { tool } = fixture();
   const first = parsed(await tool("get_annotations").execute("get", { limit: 1 }));
   expect(first.items).toHaveLength(1);
   expect(first.nextCursor).toBeString();
@@ -97,25 +91,22 @@ test("Agent annotation browsing is paginated and cursor filters cannot be change
 
 test("edit and approved ask deletion use exact lookup, retaining the approval boundary", async () => {
   const { deps, stores, tool } = fixture();
-  deps.annotations.listAnnotations = async () => {
-    throw new Error("Unexpected full list");
-  };
   const expectedRevision = (await deps.annotations.inspectAnnotation("note"))!.revision;
   await tool("apply_annotation_changes").execute("edit", {
     changes: [{ op: "updateNote", annotationId: "note", body: "Revised", expectedRevision }],
   });
   expect(await deps.annotations.getAnnotation(note.id)).toMatchObject({ body: "Revised" });
-  const result = parsed(await tool("delete_annotation").execute("delete", { annotationId: "ask" }));
-  expect(result).toMatchObject({ deleted: true, annotationKind: "ask" });
+  await tool("apply_annotation_changes").execute("delete", { changes: [{ op: "remove", annotationId: "ask" }] });
   expect(await deps.annotations.getAnnotation(ask.id)).toBeNull();
-  expect(stores.interactions).toMatchObject([{ kind: "permission", action: "delete-annotation" }]);
+  expect(stores.interactions).toMatchObject([{ kind: "permission", action: "delete-annotation", subject: ask.text }]);
 });
 
 test("declined ask deletion preserves the trace", async () => {
   const { deps, tool } = fixture();
   deps.interactions.request = async () => ({ cancelled: true });
-  expect(parsed(await tool("delete_annotation").execute("delete", { annotationId: "ask" }))).toMatchObject({
-    deleted: false,
+  const changes = [{ op: "remove", annotationId: "ask" }];
+  expect(parsed(await tool("apply_annotation_changes").execute("delete", { changes }))).toMatchObject({
+    committed: false,
   });
   expect(await deps.annotations.getAnnotation(ask.id)).toEqual(ask);
 });
@@ -152,7 +143,7 @@ test("editing requires the observed revision and never overwrites a newer note",
     tool("apply_annotation_changes").execute("edit", {
       changes: [{ op: "updateNote", annotationId: "note", body: "No token" }],
     }),
-  ).rejects.toMatchObject({ code: "annotations/invalid-input" });
+  ).rejects.toMatchObject({ code: "annotations/conflict" });
 });
 
 test("a change during deletion approval invalidates that approval's target version", async () => {
@@ -168,7 +159,9 @@ test("a change during deletion approval invalidates that approval's target versi
     ]);
     return { optionId: "approve" };
   };
-  await expect(tool("delete_annotation").execute("delete", { annotationId: "note" })).rejects.toMatchObject({
+  await expect(
+    tool("apply_annotation_changes").execute("delete", { changes: [{ op: "remove", annotationId: "note" }] }),
+  ).rejects.toMatchObject({
     code: "annotations/conflict",
   });
   expect(await deps.annotations.getAnnotation("note")).toMatchObject({ body: "Changed while approval was open" });
@@ -183,12 +176,7 @@ test("mixed batches honor decline and do not apply any accompanying edits", asyn
       body: "New",
       expectedRevision: (await deps.annotations.inspectAnnotation("note"))!.revision,
     },
-    {
-      op: "remove",
-      kind: "ask",
-      annotationId: "ask",
-      expectedRevision: (await deps.annotations.inspectAnnotation("ask"))!.revision,
-    },
+    { op: "remove", annotationId: "ask" },
   ];
   deps.interactions.request = async () => ({ optionId: "decline" });
   expect(parsed(await tool("apply_annotation_changes").execute("batch", { changes }))).toMatchObject({
@@ -215,12 +203,7 @@ test("batch checks every version again after approval, without partial changes",
       body: "Lost edit",
       expectedRevision: (await deps.annotations.inspectAnnotation("note"))!.revision,
     },
-    {
-      op: "remove",
-      kind: "ask",
-      annotationId: "ask",
-      expectedRevision: (await deps.annotations.inspectAnnotation("ask"))!.revision,
-    },
+    { op: "remove", annotationId: "ask" },
   ];
   deps.interactions.request = async () => {
     await deps.annotations.applyChanges([
@@ -323,14 +306,14 @@ test("versioned creation preserves exact whitespace and passes the read fence an
 
 test("only the current versioned reader selection bypasses the narrative read fence", async () => {
   const fencedBookId = "fenced-book" as Id;
-  const { deps } = createInMemoryDeps({
+  const { deps, stores } = createInMemoryDeps({
     books: [{ id: fencedBookId, title: "Fenced book", status: "reading", narrativity: "narrative" }],
     chapters: { [fencedBookId]: [{ text: "safe" }, { text: "Quote" }] },
   });
   await deps.reader.openBook(fencedBookId);
   const located = await deps.bookText.searchLocations({ bookId: fencedBookId, query: "Quote" });
   const range = located.hits[0]!.range!;
-  await deps.reader.selectRange(range);
+  await stores.selectInReader(range);
   const { createAgentTurnState } = await import("./turn-state");
   const state = createAgentTurnState();
   state.spoilerFence = { throughChapterIndex: 0, readerChapterIndex: 1 };

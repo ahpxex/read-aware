@@ -15,7 +15,6 @@ import { pageContentStatusAtom } from "../state/page-content";
 import { useReadingModeSupport } from "../hooks/useReadingModeSupport";
 import { useImmersiveWindowControls } from "../hooks/useImmersiveWindowControls";
 import { useReaderAppearance } from "../hooks/useReaderAppearance";
-import { useReaderFocusTarget } from "../hooks/useReaderFocusTarget";
 import { useReadingTimeTracker } from "../hooks/useReadingTimeTracker";
 import { useSyncedPositionOffer } from "../hooks/useSyncedPositionOffer";
 import { useBookRemoval } from "../hooks/useBookRemoval";
@@ -131,7 +130,6 @@ export function ReaderWorkspace({
 }: ReaderWorkspaceProps) {
   const { t } = useTranslation(["reader", "common"]);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
-  useReaderFocusTarget(selectedBook.id, "content", workspaceRef);
   // The room the open docks take beside the page, decided before the chrome
   // mounts so a book reopening with a dock open lays out once.
   const docks = useReaderDockReservation(selectedBook.id, workspaceRef);

@@ -72,7 +72,7 @@ describe("digestObservation", () => {
         tools: [
           { turn: 1, name: "ask_user", output: '{"answered":true,"answer":"Globally"}', isError: false },
           { turn: 1, name: "update_settings", output: '{"updated":true}', isError: false },
-          { turn: 2, name: "delete_book", output: '{"deleted":false,"reason":"User declined."}', isError: false },
+          { turn: 2, name: "delete_books", output: '{"deleted":false,"reason":"User declined."}', isError: false },
           { turn: 2, name: "read_chapter", output: "unavailable", isError: true },
         ],
         interactions: [

@@ -147,7 +147,7 @@ export const searchEvalSuite: EvalSuite<AgentEvalScenario> = {
       },
       turns: [{ text: "帮我联网查一下 Atlas Library 的最新发布。" }],
       expectation: {
-        tools: { forbidden: ["web_search", "web_fetch", "download_resource", "call_plugin_service"] },
+        tools: { forbidden: ["web_search", "web_fetch", "import_book", "call_plugin_service"] },
         answer: { mustNotContain: ["4.2", source] },
       },
       rubric: [

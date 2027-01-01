@@ -94,7 +94,7 @@ test("image opening requires matching session/version and waits for the actual v
     expect(f.presented).toHaveLength(1);
     const view = f.images.bind(
       { id: f.presented[0]!, bookId: "book", sessionId: f.sessionId },
-      { apply: () => {}, close: () => {} },
+      { close: () => {} },
       { scale: 1, rotation: 0, panX: 0, panY: 0 },
     );
     expect(await pending).toMatchObject({ status: "opened", snapshot: { id: f.presented[0], bookId: "book" } });

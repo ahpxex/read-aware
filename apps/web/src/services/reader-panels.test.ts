@@ -42,17 +42,6 @@ function fixture(deadline = 1000) {
     id,
     "book",
     {
-      applyWidth: async (panel, width, passed) => {
-        applyCount++;
-        signal = passed;
-        if (held)
-          await new Promise<void>((resolve, reject) => {
-            commitWrite = resolve;
-            rejectWrite = reject;
-          });
-        passed.throwIfAborted();
-        view.sizes[panel] = width;
-      },
       apply: async (panel, open, passed) => {
         applyCount++;
         signal = passed;
@@ -140,40 +129,6 @@ test("panel receipt waits for durable apply and a matching fresh DOM commit", as
     revision: before.revision + 1,
     change: { origin: "user", reason: "controls" },
   });
-  f.binding.dispose();
-});
-test("width changes share session arbitration and await persistence and commit without opening panels", async () => {
-  const f = fixture();
-  f.hold();
-  let settled = false;
-  const request = f.service.setWidth("toc", 420).then((result) => {
-    settled = true;
-    return result;
-  });
-  await tick();
-  f.commit();
-  expect(settled).toBe(false);
-  f.release();
-  await tick();
-  expect(settled).toBe(false);
-  f.commit();
-  expect((await request).snapshot).toMatchObject({
-    sizes: { toc: 420, chat: 352 },
-    controlsVisible: false,
-    panels: { toc: { open: false } },
-  });
-  for (const width of [NaN, Infinity, 239, 641, 300.5])
-    await expect(f.service.setWidth("chat", width)).rejects.toMatchObject({ code: "reader/invalid-target" });
-  await expect(f.service.setWidth("appearance" as "toc", 300)).rejects.toMatchObject({ code: "reader/invalid-target" });
-  await expect(f.service.setWidth("toc", 300, undefined, { sessionId: "old" })).rejects.toMatchObject({
-    code: "reader/superseded",
-  });
-  f.hold();
-  const failed = f.service.setWidth("chat", 400).catch((error) => error);
-  await tick();
-  f.reject(new AppError("db/locked", "private"));
-  expect(await failed).toMatchObject({ code: "db/locked" });
-  expect(f.service.snapshot()?.sizes.chat).toBe(352);
   f.binding.dispose();
 });
 test("same-value close still requires a new UI commit and does not reveal chrome", async () => {
@@ -333,12 +288,7 @@ test("a change asked for while the book's engine re-opens waits for its panels t
   expect(attached).toBe("pending");
   const asked = f.service.whenAttached("book");
   const noop = async () => {};
-  f.service.bind(
-    f.id,
-    "book",
-    { apply: noop, applyPlugin: noop, applyWidth: noop, requestCommit: () => {} },
-    initial(),
-  );
+  f.service.bind(f.id, "book", { apply: noop, applyPlugin: noop, requestCommit: () => {} }, initial());
   await tick();
   expect(attached).toMatchObject({ sessionId: f.id, bookId: "book" });
   // Attached panels answer at once.

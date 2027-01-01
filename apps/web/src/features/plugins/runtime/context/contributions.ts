@@ -1,4 +1,4 @@
-import { AppError, canUseContribution, type ContributionId, type ReadingIntentScope } from "@read-aware/core";
+import { AppError, canUseContribution, type ContributionId } from "@read-aware/core";
 import type { DomainActor } from "@/platform/domain-actor";
 import { registerSyncTransport } from "@/platform/sync/transport-registry";
 import { pluginObjectAccessDenied, runFenced } from "@/domain/plugin-object-access";
@@ -66,7 +66,6 @@ import { resolvePluginBookCards } from "../plugin-book-cards";
 import { releasePluginCallbacks } from "../plugin-callback-wire";
 import { registerPluginContentProvider } from "../plugin-content-provider";
 import { registerPluginMetadataProvider } from "../plugin-metadata-provider";
-import { wrapReadingIntent } from "../plugin-reading-intents";
 import { prepareRuntimeTheme, readerThemeBases } from "../plugin-runtime-theme";
 import { registerPluginVoiceProvider } from "../plugin-voice-provider";
 import type { PluginActorKit } from "./kit";
@@ -407,9 +406,6 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
       register: (provider) => {
         requireId(provider?.id, "Agent context provider");
         requireCallback(provider.provide, "Agent context provider provide()");
-        const readingIntent = wrapReadingIntent(provider.readingIntent, lifecycle);
-        const intentOf = <T>(scope: ReadingIntentScope, operation: string, ask: () => Promise<T>) =>
-          inItsScope(scope.kind === "book" ? scope.id : null, `reading intention.${operation}`, ask);
         return trackContribution((source) =>
           registerAgentContextProviderContribution(
             {
@@ -421,12 +417,6 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
                   "agent context provider",
                   async () => provider.provide(input),
                 ),
-              readingIntent: readingIntent && {
-                ...readingIntent,
-                prepare: (scope) => intentOf(scope, "prepare", () => readingIntent.prepare(scope)),
-                read: (scope) => intentOf(scope, "read", () => readingIntent.read(scope)),
-              },
-              readingIntentLifetime: lifecycle.signal,
               ...agentBookGrant,
             },
             source,

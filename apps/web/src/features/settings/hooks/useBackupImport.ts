@@ -16,7 +16,7 @@ import { reviewFullBackupPrograms } from "../lib/full-backup-program-review";
 import { migrateFullBackupPrograms } from "../lib/full-backup-program-migration";
 import { loadBackupReviewModel, type BackupReviewModel } from "../lib/full-backup-review-model";
 
-export type BackupImportOutcome = FullBackupRestoreReceipt | null;
+type BackupImportOutcome = FullBackupRestoreReceipt | null;
 /** The merge the reader confirms once: what the backup adds, nothing to pick. */
 type ReviewView = {
   step: "review";

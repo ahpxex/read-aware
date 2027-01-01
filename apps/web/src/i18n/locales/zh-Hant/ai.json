@@ -92,6 +92,11 @@
       "control_book_reference": "正在顯示書中引用",
       "reading_action": "正在啟動閱讀工作",
       "apply_annotation_changes": "正在更新標註",
+      "import_book": "正在加入書籍",
+      "read_file": "正在讀檔案",
+      "export_data": "正在匯出全部資料",
+      "sync_now": "正在同步",
+      "merge_duplicate_books": "正在合併重複的書",
       "draw_figure": "畫圖",
       "present_book_image": "顯示書裡的插圖"
     },

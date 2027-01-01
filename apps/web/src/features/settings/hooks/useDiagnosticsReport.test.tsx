@@ -1,164 +1,109 @@
-import { actorCause, causalActor, eventCause } from "@/platform/domain-actor";
-import { expect, spyOn, test } from "bun:test";
-import { JSDOM } from "jsdom";
-import { act, StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { ToastProvider } from "@read-aware/ui";
-import type { DiagnosticsReportReceipt } from "@read-aware/core";
-import { initI18n } from "@/i18n";
-import { hostDiagnosticsFlows } from "@/services/diagnostics";
-import { workspace } from "@/services/workspace";
+/** A report is seen before it is sent or saved, and what was seen is what goes. */
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { act } from "react";
+import { AppError } from "@read-aware/core";
+import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
+import { DiagnosticsReportDialog } from "../components/DiagnosticsReportDialog";
 import * as diagnostics from "../lib/diagnostics";
 import { useDiagnosticsReport } from "./useDiagnosticsReport";
 
-if (process.env.DIAGNOSTIC_REPORT_HOOK_CASE === "1") {
-  test("mounted report flow never exports/sends before preview confirmation and returns only final status", async () => {
-    const dom = new JSDOM("<!doctype html><div id='root'></div>", { url: "http://localhost" });
-    const globals = {
-      window: dom.window,
-      document: dom.window.document,
-      navigator: dom.window.navigator,
-      localStorage: dom.window.localStorage,
-      IS_REACT_ACT_ENVIRONMENT: true,
-    };
-    const saved = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
-    for (const [key, value] of Object.entries(globals))
-      Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
-    const bundle: diagnostics.DiagnosticsBundle = {
-      generatedAt: "2026-09-11",
-      appVersion: "1",
-      platform: "test",
-      build: { commit: "abc", mode: "test" },
-      environment: { unavailable: "test" },
-      timeZone: "UTC",
-      utcOffsetMinutes: 0,
-      plugins: [],
-      language: "en",
-      userAgent: "private",
-      logs: [{ name: "private.log", modifiedMs: 0, text: "PRIVATE LOG", truncated: false }],
-      projections: { consistent: true, eventsReplayed: 0, drift: [] },
-    };
-    let exports = 0,
-      sends = 0,
-      savedFile = false;
-    const assemble = spyOn(diagnostics, "assembleDiagnosticsBundle").mockResolvedValue(bundle);
-    const mocks = [
-      assemble,
-      spyOn(workspace, "navigate").mockResolvedValue({ status: "completed" } as never),
-      spyOn(diagnostics, "exportDiagnosticsBundle").mockImplementation(async (value) => {
-        expect(value).toBe(bundle);
-        exports++;
-        return savedFile;
-      }),
-      spyOn(diagnostics, "sendDiagnosticsReport").mockImplementation(async (value) => {
-        expect(value).toBe(bundle);
-        sends++;
-        return "PRIVATE REPORT ID";
-      }),
-    ];
-    let flow!: ReturnType<typeof useDiagnosticsReport>;
-    function Harness() {
-      flow = useDiagnosticsReport();
-      return null;
-    }
-    const root = createRoot(dom.window.document.getElementById("root")!);
-    const tick = () => Bun.sleep(0);
-    try {
-      await initI18n("en");
-      await act(async () => {
-        root.render(
-          <StrictMode>
-            <ToastProvider>
-              <Harness />
-            </ToastProvider>
-          </StrictMode>,
-        );
-      });
-      let request!: Promise<DiagnosticsReportReceipt>;
-      const origin = causalActor("plugin:diagnostics");
-      await act(async () => {
-        request = hostDiagnosticsFlows.request({ action: "send" }, undefined, origin);
-        await tick();
-      });
-      expect(eventCause(flow.report!)).toEqual(actorCause(origin));
-      expect(actorCause(assemble.mock.calls.at(-1)?.[0])).toEqual(actorCause(origin));
-      expect(flow.report?.step).toBe("preview");
-      expect(sends).toBe(0);
-      expect(exports).toBe(0);
-      await act(async () => {
-        flow.close();
-      });
-      expect(await request).toEqual({ action: "send", status: "cancelled" });
-      for (const saved of [false, true]) {
-        savedFile = saved;
-        await act(async () => {
-          request = hostDiagnosticsFlows.request({ action: "export" });
-          await tick();
-        });
-        expect(flow.report?.step).toBe("preview");
-        await act(async () => {
-          await flow.confirm();
-        });
-        expect(await request).toEqual({ action: "export", status: saved ? "exported" : "cancelled" });
-        expect(flow.report).toBeNull();
-      }
-      await act(async () => {
-        request = hostDiagnosticsFlows.request({ action: "send" }, undefined, origin);
-        await tick();
-      });
-      await act(async () => {
-        await flow.confirm();
-      });
-      expect(await request).toEqual({ action: "send", status: "sent" });
-      expect(eventCause(flow.report!)).toEqual(eventCause(await request));
-      expect(eventCause(flow.report!)).not.toEqual(actorCause(origin));
-      expect(flow.report).toEqual({ action: "send", step: "sent", reportId: "PRIVATE REPORT ID" });
-      expect(sends).toBe(1);
-      expect(exports).toBe(2);
-      await act(async () => {
-        flow.close();
-      });
+const bundle: diagnostics.DiagnosticsBundle = {
+  generatedAt: "2026-09-11",
+  appVersion: "1",
+  platform: "test",
+  build: { commit: "abc", mode: "test" },
+  environment: { unavailable: "test" },
+  timeZone: "UTC",
+  utcOffsetMinutes: 0,
+  plugins: [],
+  language: "en",
+  userAgent: "agent",
+  logs: [{ name: "app.log", modifiedMs: 0, text: "A LOG LINE", truncated: false }],
+  projections: { consistent: true, eventsReplayed: 0, drift: [] },
+};
+let app: AppDom;
+let flow: ReturnType<typeof useDiagnosticsReport>;
+const assemble = spyOn(diagnostics, "assembleDiagnosticsBundle");
+const save = spyOn(diagnostics, "exportDiagnosticsBundle");
+const send = spyOn(diagnostics, "sendDiagnosticsReport");
+beforeEach(async () => {
+  app = await installAppDom();
+  assemble.mockResolvedValue(bundle);
+});
+afterEach(async () => {
+  for (const mock of [assemble, save, send]) mock.mockReset();
+  await app.cleanup();
+});
 
-      const pending = Promise.withResolvers<diagnostics.DiagnosticsBundle>();
-      assemble.mockReturnValueOnce(pending.promise);
-      const caller = new AbortController();
-      await act(async () => {
-        request = hostDiagnosticsFlows.request({ action: "send" }, caller.signal);
-        await tick();
-      });
-      expect(flow.report?.step).toBe("assembling");
-      const rejected = request.catch((error) => error);
-      await act(async () => {
-        caller.abort(Error("cancel assembly"));
-        await rejected;
-      });
-      await act(async () => {
-        pending.resolve(bundle);
-        await tick();
-      });
-      expect(flow.report).toBeNull();
-      expect(sends).toBe(1);
-    } finally {
-      await act(async () => {
-        root.unmount();
-      });
-      for (const mock of mocks) mock.mockRestore();
-      dom.window.close();
-      for (const [key, descriptor] of saved) {
-        if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-        else Reflect.deleteProperty(globalThis, key);
-      }
-    }
-  });
-} else {
-  test("isolated mounted diagnostic preview contract", async () => {
-    const child = Bun.spawn([process.execPath, "test", import.meta.path], {
-      env: { ...process.env, DIAGNOSTIC_REPORT_HOOK_CASE: "1" },
-      stdout: "ignore",
-      stderr: "pipe",
-    });
-    const output = await new Response(child.stderr).text();
-    expect(await child.exited, output).toBe(0);
-    expect(output).toContain("1 pass");
-  });
+function Diagnostics() {
+  flow = useDiagnosticsReport();
+  return (
+    <>
+      <button type="button" onClick={() => flow.open("send")}>
+        Report a problem
+      </button>
+      <button type="button" onClick={() => flow.open("export")}>
+        Keep a report
+      </button>
+      <DiagnosticsReportDialog diagnostics={flow} />
+    </>
+  );
 }
+/** The dialog leaves with its exit motion. */
+const closed = () => eventually(() => expect(app.screen.queryByRole("dialog")).toBeNull());
+const press = (name: string) => app.user.click(app.screen.getByRole("button", { name }));
+
+test("the whole report is shown first; leaving it sends nothing", async () => {
+  await app.render(<Diagnostics />);
+  await press("Report a problem");
+  expect(app.screen.getByRole("dialog").textContent).toContain("A LOG LINE");
+  await press("Cancel");
+  await closed();
+  expect(send).not.toHaveBeenCalled();
+  expect(save).not.toHaveBeenCalled();
+});
+
+test("sending hands over the report that was shown and gives its receipt", async () => {
+  send.mockResolvedValue("RECEIPT-1");
+  await app.render(<Diagnostics />);
+  await press("Report a problem");
+  await press("Send");
+  expect(send.mock.calls).toEqual([[bundle]]);
+  expect(app.screen.getByRole("dialog").textContent).toContain("RECEIPT-1");
+  await press("Done");
+  await closed();
+});
+
+test("a saved report says so; one whose save panel was closed does not", async () => {
+  await app.render(<Diagnostics />);
+  for (const saved of [false, true]) {
+    save.mockResolvedValue(saved);
+    await press("Keep a report");
+    await press("Save…");
+    await closed();
+    expect(app.screen.queryByText("Report saved.") !== null).toBe(saved);
+  }
+  expect(save.mock.calls).toEqual([[bundle], [bundle]]);
+});
+
+test("a report that could not be sent stays open to try again", async () => {
+  send.mockRejectedValue(new AppError("sync/server", "PRIVATE upload detail"));
+  await app.render(<Diagnostics />);
+  await press("Report a problem");
+  await press("Send");
+  expect(flow.report).toMatchObject({ step: "preview" });
+  expect(app.document.body.textContent).toContain("Couldn’t send the report");
+  expect(app.document.body.textContent).not.toContain("PRIVATE");
+});
+
+test("a report closed while it is being gathered does not open later", async () => {
+  const gathering = Promise.withResolvers<diagnostics.DiagnosticsBundle>();
+  assemble.mockReturnValueOnce(gathering.promise);
+  await app.render(<Diagnostics />);
+  await press("Report a problem");
+  expect(flow.report).toMatchObject({ step: "assembling" });
+  await act(async () => flow.close());
+  await act(async () => gathering.resolve(bundle));
+  expect(flow.report).toBeNull();
+});

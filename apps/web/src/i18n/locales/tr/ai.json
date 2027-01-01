@@ -95,6 +95,11 @@
       "control_book_reference": "Kitaptaki bir gönderme gösteriliyor",
       "reading_action": "Bir okuma görevi başlatılıyor",
       "apply_annotation_changes": "İşaretler güncelleniyor",
+      "import_book": "Kitap ekleniyor",
+      "read_file": "Dosya okunuyor",
+      "export_data": "Tüm verilerin dışa aktarılıyor",
+      "sync_now": "Eşitleniyor",
+      "merge_duplicate_books": "Yinelenen kitaplar birleştiriliyor",
       "draw_figure": "Şekil çiziliyor",
       "present_book_image": "Kitaptan bir resim gösteriliyor"
     },

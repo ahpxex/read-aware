@@ -892,8 +892,6 @@ test("a chapter read across a rebuild retries once on the new generation; a remo
   await h.repo.prepare("book", { rebuild: true });
   expect((await h.repo.persisted("book"))!.generation).not.toBe(old.generation);
   expect(await h.chapterText()).toContain("second");
-  expect(await h.repo.generation("book", old.generation)).toEqual({ status: "replaced" });
-  expect((await h.repo.generation("book", (await h.repo.persisted("book"))!.generation)).status).toBe("complete");
   await h.repo.remove("book");
   expect(await h.publishedText()).toBeUndefined();
 });

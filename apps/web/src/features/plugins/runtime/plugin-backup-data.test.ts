@@ -1,4 +1,4 @@
-import { afterAll, expect, spyOn, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
@@ -16,9 +16,6 @@ if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
     lastHlcWallMs: null,
     lastHlcCounter: null,
   });
-  // No saved jobs. An unreadable answer would fail each plugin's job
-  // recovery, whose error log then lands among the counted commands
-  // at whatever moment the recovery settles.;
   /** A write the store holds while `hold` is set, until the test settles it. */
   for (const command of ["set_kv_batch", "secret_set", "secret_delete", "plugin_docs_put", "plugin_docs_apply"])
     native.answer(command, () => {
@@ -30,7 +27,6 @@ if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
   const commands = () => native.calls.map((call) => call.command);
   const { buildPluginContext } = await import("./plugin-context");
   const { withPluginDataBackup, withPluginDataUpdate } = await import("@/platform/plugin-data-access");
-  const { hostMaintenance } = await import("@/services/maintenance");
   await import("@/platform/roaming-preferences");
   const create = (id: string) =>
     buildPluginContext(
@@ -54,18 +50,11 @@ if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
     ];
     const io = Promise.withResolvers<void>();
     let entered = false;
-    const request = spyOn(hostMaintenance, "requestBackup").mockImplementation((action, signal) =>
-      withPluginDataBackup(
-        action,
-        async () => {
-          entered = true;
-          await io.promise;
-          return { action, status: "exported" as const };
-        },
-        signal,
-      ),
-    );
-    const backup = hostMaintenance.requestBackup("export");
+    const backup = withPluginDataBackup("export", async () => {
+      entered = true;
+      await io.promise;
+      return "saved";
+    });
     await Bun.sleep(0);
     expect(entered).toBe(false);
     expect(pending).toHaveLength(4);
@@ -93,11 +82,10 @@ if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
     expect(entered).toBe(true);
     expect(runtime.lifecycle.phase).toBe("active");
     io.resolve();
-    expect(await backup).toEqual({ action: "export", status: "exported" });
+    expect(await backup).toBe("saved");
     hold = false;
     await storage.set("after", true);
     await secrets.remove("token");
-    request.mockRestore();
     runtime.lifecycle.stop();
     late.lifecycle.stop();
     await runtime.lifecycle.drainStorageWrites();

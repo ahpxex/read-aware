@@ -10,7 +10,7 @@ beforeEach(async () => {
 afterEach(() => app.cleanup());
 
 /** The page behind the note, with the reference that opens it. */
-function Page({ foreground }: { foreground?: boolean }) {
+function Page() {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -23,7 +23,6 @@ function Page({ foreground }: { foreground?: boolean }) {
           anchorRect={null}
           label="Footnote"
           text="A note on the name."
-          foreground={foreground}
           onClose={() => setOpen(false)}
         />
       )}
@@ -34,20 +33,16 @@ function Page({ foreground }: { foreground?: boolean }) {
 const note = () => app.screen.queryByRole("dialog", { name: "Footnote" });
 const reference = () => app.screen.getByRole("button", { name: "1" });
 
-for (const foreground of [false, true]) {
-  const where = foreground ? "a previewed note" : "a note on the page";
+test("a note takes the keyboard, and Escape gives it back to the reference", async () => {
+  await app.render(<Page />);
+  await app.user.click(reference());
+  expect(note()?.textContent).toBe("A note on the name.");
+  expect(app.document.activeElement).toBe(note());
 
-  test(`${where} takes the keyboard, and Escape gives it back to the reference`, async () => {
-    await app.render(<Page foreground={foreground} />);
-    await app.user.click(reference());
-    expect(note()?.textContent).toBe("A note on the name.");
-    expect(app.document.activeElement).toBe(note());
-
-    await app.user.keyboard("{Escape}");
-    expect(note()).toBeNull();
-    expect(app.document.activeElement).toBe(reference());
-  });
-}
+  await app.user.keyboard("{Escape}");
+  expect(note()).toBeNull();
+  expect(app.document.activeElement).toBe(reference());
+});
 
 test("the close button and a click beside the note close it, back at the reference", async () => {
   await app.render(<Page />);

@@ -139,10 +139,7 @@ export function setLocalKVEventSource(source: KVEventSource | null): void {
   kvEventSource = source;
 }
 /** The events a local write of `entries` must carry (empty for non-roaming keys). */
-export function localKVEventDrafts(
-  entries: ReadonlyMap<string, string | null>,
-  actor: DomainActor,
-): DomainEventDraft[] {
+function localKVEventDrafts(entries: ReadonlyMap<string, string | null>, actor: DomainActor): DomainEventDraft[] {
   return kvEventSource?.(entries, actor) ?? [];
 }
 

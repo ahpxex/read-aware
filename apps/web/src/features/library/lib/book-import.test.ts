@@ -251,7 +251,6 @@ test.each(["imported", "duplicate"])(
       openCover: unexpected,
       read: unexpected,
       append: unexpected,
-      commitContext: unexpected,
       save: unexpected,
       copyImage: unexpected,
       imagePreview: unexpected,

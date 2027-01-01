@@ -26,8 +26,7 @@ export function consolidateHostTools(all: AgentTool[]): { all: AgentTool[]; enab
       description: family.description,
       // A family containing mutations must preserve sequential execution even
       // if a read operation happens to be selected this time.
-      ...(("sequential" in family && family.sequential) ||
-      members.some(({ tool }) => tool.executionMode === "sequential")
+      ...(members.some(({ tool }) => tool.executionMode === "sequential")
         ? { executionMode: "sequential" as const }
         : {}),
       parameters: obj({

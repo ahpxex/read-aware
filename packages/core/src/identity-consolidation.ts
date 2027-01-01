@@ -3,7 +3,7 @@ import { normalizeEntityDecision, type EntityDecision } from "./entity-registry"
 import type { MemorySnapshot } from "./memory-management";
 import type { UserProfileSnapshot } from "./user-profile";
 
-export type IdentitySource = { memoryId: string; revision: string };
+type IdentitySource = { memoryId: string; revision: string };
 export type IdentityConsolidationSnapshot = {
   revision: string;
   profile: UserProfileSnapshot;
@@ -114,7 +114,7 @@ export function normalizeIdentityConsolidationPlan(input: IdentityConsolidationP
   };
 }
 
-export function parseConsolidatedProfile(value: unknown): ConsolidatedProfile {
+function parseConsolidatedProfile(value: unknown): ConsolidatedProfile {
   if (
     !record(value) ||
     !fields(value, ["version", "summary", "sources", "entityEvidence"]) ||

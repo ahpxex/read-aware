@@ -1,11 +1,5 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import {
-  AppError,
-  normalizeConversationTarget,
-  normalizeConversationTurnRequest,
-  type ConversationTarget,
-  type ConversationTurnRequest,
-} from "@read-aware/core";
+import { AppError, normalizeConversationTarget, type ConversationTarget } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import { threadScopeKey, type ThreadScope } from "../thread-scope";
 import { requestUserInteraction } from "./user-interaction";
@@ -24,11 +18,6 @@ export function buildConversationControlTools(scope: ThreadScope, deps: RuntimeD
         signal?.throwIfAborted();
         const state = await deps.conversationControl.snapshot();
         const threads = scope.kind === "global" ? await deps.conversationControl.listThreads() : [];
-        const requests = await deps.conversationControl.turnRequests();
-        const visibleRequests = requests.filter(
-          (request) =>
-            scope.kind === "global" || (request.target.kind === "book" && request.target.id === scope.bookId),
-        );
         signal?.throwIfAborted();
         return textResult({
           ...state,
@@ -39,8 +28,6 @@ export function buildConversationControlTools(scope: ThreadScope, deps: RuntimeD
               : state.sessions.filter((item) => item.kind === "book" && item.id === scope.bookId),
           threads: threads.slice(0, 100).map(({ id, updatedAt }) => ({ id, updatedAt })),
           moreThreads: threads.length > 100,
-          turnRequests: visibleRequests.slice(-20),
-          moreTurnRequests: visibleRequests.length > 20,
         });
       },
     },
@@ -93,45 +80,5 @@ export function buildConversationControlTools(scope: ThreadScope, deps: RuntimeD
       },
     },
   ];
-  return [
-    ...(scope.kind === "book" ? tools.slice(0, 1) : tools),
-    {
-      name: "request_conversation_turn",
-      label: "Propose a conversation turn",
-      executionMode: "sequential",
-      description:
-        "Propose text for an empty composer, a new send, or retry of the last user turn in a mounted conversation. Nothing is sent until the user confirms on the host chat surface. Draft adoption never overwrites typed text. Send/retry require an idle unchanged transcript; retry preserves the original user message and attachments and does not undo tool effects. Requests expire after five minutes or on surface close/actor cancellation. Receipt pending is not user acceptance; started is not a finished model reply. Use get_conversation_state to read your request outcomes and cancel with requestId. Book scope is restricted to this book. Never claim a request was sent merely because it was proposed.",
-      parameters: obj({
-        action: oneOf(["draft", "send", "retry", "cancel"]),
-        target: opt(
-          obj({
-            kind: oneOf(["book", "global"]),
-            id: str({ minLength: 1, maxLength: 256 }),
-          }),
-        ),
-        text: opt(str({ minLength: 1, maxLength: 65_536 })),
-        requestId: opt(str({ minLength: 1 })),
-      }),
-      execute: async (_id, params, signal) => {
-        signal?.throwIfAborted();
-        const input = params as { action: string; target?: ConversationTarget; text?: string; requestId?: string };
-        if (input.action === "cancel") {
-          if (!input.requestId || input.target !== undefined || input.text !== undefined)
-            throw new AppError("ui/invalid-target", "Cancel requires only requestId");
-          const owned = (await deps.conversationControl.turnRequests()).find(
-            (request) => request.id === input.requestId,
-          );
-          if (!owned || (scope.kind === "book" && (owned.target.kind !== "book" || owned.target.id !== scope.bookId)))
-            throw new AppError("ui/invalid-target", "Conversation request is outside this scope");
-          return textResult(await deps.conversationControl.cancelTurnRequest(input.requestId, signal));
-        }
-        if (input.requestId !== undefined)
-          throw new AppError("ui/invalid-target", "New proposals cannot specify requestId");
-        const request = normalizeConversationTurnRequest(input as ConversationTurnRequest);
-        if (scope.kind === "book" && (request.target.kind !== "book" || request.target.id !== scope.bookId))
-          throw new AppError("reader/out-of-scope", "Conversation is outside this book");
-        return textResult(await deps.conversationControl.requestTurn(request, signal));
-      },
-    },
-  ];
+  return scope.kind === "book" ? tools.slice(0, 1) : tools;
 }

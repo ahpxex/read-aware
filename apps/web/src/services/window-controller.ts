@@ -85,34 +85,6 @@ export class HostWindowService implements HostWindowPort {
     ];
   }
 
-  /** Read only; the result is a snapshot, never a reservation or OS receipt. */
-  async conditions(input: HostWindowRequest, signal?: AbortSignal): Promise<OperationCondition[]> {
-    const request = normalizeHostWindowRequest(input);
-    signal?.throwIfAborted();
-    const conditions = [...this.platformConditions(), ...this.capacityConditions()];
-    if (conditions.some((value) => value.state === "unavailable")) return conditions;
-    try {
-      const state = await this.snapshot(signal);
-      return [
-        ...this.platformConditions(),
-        ...this.capacityConditions(),
-        {
-          kind: "input",
-          state: "satisfied",
-          reason: requestedState(state, request) ? "window-already-in-requested-state" : "window-change-required",
-        },
-      ];
-    } catch (error) {
-      signal?.throwIfAborted();
-      this.report(error);
-      return [
-        ...this.platformConditions(),
-        ...this.capacityConditions(),
-        { kind: "object", state: "unknown", reason: "window-state-read-failed", errorCode: "ui/unavailable" },
-      ];
-    }
-  }
-
   private enqueue<T>(run: () => Promise<T>): Promise<T> {
     try {
       assertOperationConditions(this.capacityConditions());

@@ -1,4 +1,3 @@
-import { checkOperationAvailability } from "./operation-availability";
 import { expect, test } from "bun:test";
 import {
   AppError,
@@ -66,9 +65,6 @@ test("a window request keeps who asked for it on the state it reports, without t
 
 test("where there is no window to control, nothing about it is guessed", async () => {
   expect(await hostWindow.snapshot()).toMatchObject({ supported: false });
-  expect(
-    await checkOperationAvailability({ operation: "window.control", request: { action: "maximize" } }),
-  ).toMatchObject({ operation: "window.control", state: "unavailable", remoteChecked: false });
   await expect(hostWindow.control({ action: "maximize" })).rejects.toMatchObject({ code: "platform/desktop-only" });
 });
 
@@ -116,12 +112,6 @@ test("queued cancellation prevents dispatch, native failures do not poison later
   abort.abort(new AppError("plugin/cancelled", "Retired"));
   const rest = Array.from({ length: 30 }, () => f.service.control({ action: "restore" }));
   await expect(f.service.control({ action: "maximize" })).rejects.toMatchObject({ code: "ui/unavailable" });
-  expect(await f.service.conditions({ action: "restore" })).toContainEqual({
-    kind: "capacity",
-    state: "unavailable",
-    reason: "window-queue-full",
-    errorCode: "ui/unavailable",
-  });
   held.resolve();
   await first;
   await Promise.all(rest);
@@ -215,40 +205,4 @@ test("desktop window capabilities grant the bounded native operations only to ma
   ])
     expect(capability.permissions).toContain("core:window:allow-" + name);
   expect(capability.windows).toEqual(["main"]);
-});
-
-test("window prerequisites are read-only and reflect unsupported, unknown and target-state conditions", async () => {
-  const f = fixture();
-  expect(await f.service.conditions({ action: "restore" })).toContainEqual({
-    kind: "input",
-    state: "satisfied",
-    reason: "window-already-in-requested-state",
-  });
-  expect(await f.service.conditions({ action: "maximize" })).toContainEqual({
-    kind: "input",
-    state: "satisfied",
-    reason: "window-change-required",
-  });
-  expect(f.calls).toHaveLength(0);
-  f.adapter.read = async () => {
-    throw Error("private native failure");
-  };
-  expect(await f.service.conditions({ action: "maximize" })).toContainEqual({
-    kind: "object",
-    state: "unknown",
-    reason: "window-state-read-failed",
-    errorCode: "ui/unavailable",
-  });
-  f.adapter.supported = () => false;
-  expect(await f.service.conditions({ action: "maximize" })).toContainEqual({
-    kind: "provider",
-    state: "unavailable",
-    reason: "desktop-window-unsupported",
-    errorCode: "platform/desktop-only",
-  });
-  await expect(f.service.control({ action: "maximize" })).rejects.toMatchObject({ code: "platform/desktop-only" });
-  const aborted = new AbortController();
-  aborted.abort();
-  await expect(f.service.conditions({ action: "restore" }, aborted.signal)).rejects.toBeDefined();
-  expect(f.calls).toHaveLength(0);
 });

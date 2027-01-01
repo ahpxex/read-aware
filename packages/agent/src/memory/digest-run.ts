@@ -57,9 +57,6 @@ export interface DigestMissingChaptersInput {
   onProgress?: (digested: number) => void;
   rebuild?: boolean;
   targets?: readonly number[];
-  preparedDigest?(
-    chapter: number,
-  ): Promise<{ digest: import("@read-aware/core").ChapterDigest; revision: string } | undefined>;
   onPlan?: (chapters: number[]) => void | Promise<void>;
   onChapterAttempted?: (chapter: number) => void;
   onChapterCommitted?: (chapter: number) => void;
@@ -194,32 +191,27 @@ export async function digestMissingChapters(input: DigestMissingChaptersInput): 
         }
         await input.checkChapter?.(index);
         input.signal?.throwIfAborted();
-        const prepared = await input.preparedDigest?.(index);
-        const digest =
-          prepared?.digest ??
-          (await extractChapterDigest({
-            complete: input.complete,
-            model: input.model,
-            chapterIndex: index,
-            chapterHref: chapter?.hrefs?.[0] ?? toc[index]?.hrefs?.[0],
-            chapterTitle: chapter?.title ?? toc[index]?.title,
-            chapterText: text,
-            flavor,
-            signal: input.signal,
-            // A repaired early chapter must not inherit names/aliases revealed later.
-            knownCharacters: mergeCharacterRegistry(
-              [...current.values()].filter(
-                (d) => d.chapterIndex < index && d.contentVersion === snapshot.contentVersion,
-              ),
-            ),
-          }));
+        const digest = await extractChapterDigest({
+          complete: input.complete,
+          model: input.model,
+          chapterIndex: index,
+          chapterHref: chapter?.hrefs?.[0] ?? toc[index]?.hrefs?.[0],
+          chapterTitle: chapter?.title ?? toc[index]?.title,
+          chapterText: text,
+          flavor,
+          signal: input.signal,
+          // A repaired early chapter must not inherit names/aliases revealed later.
+          knownCharacters: mergeCharacterRegistry(
+            [...current.values()].filter((d) => d.chapterIndex < index && d.contentVersion === snapshot.contentVersion),
+          ),
+        });
         input.signal?.throwIfAborted();
         if (stopped) return;
         if (!digest) throw new AppError("ai/provider", "Nonempty chapter produced no digest");
         await input.checkChapter?.(index);
         input.signal?.throwIfAborted();
         if (snapshot.contentVersion) digest.contentVersion = snapshot.contentVersion;
-        await input.bookMemory.saveDigest(input.bookId, digest, prepared?.revision ?? snapshot.revision, input.signal);
+        await input.bookMemory.saveDigest(input.bookId, digest, snapshot.revision, input.signal);
         current.set(index, digest);
         report.digested++;
         report.remaining--;

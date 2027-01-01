@@ -61,11 +61,11 @@ test("the name counts more than the description, and a keyword counts like the n
 test("a long description does not win by mentioning everything once", () => {
   const filler = Array.from({ length: 400 }, (_, i) => `word${i}`).join(" ");
   const docs = [
-    doc("get_operation_availability", `${filler} backup clipboard window`),
-    doc("request_backup", "export a backup"),
+    doc("get_settings", `${filler} backup clipboard window`),
+    doc("export_data", "export everything, as a backup"),
     doc("other", "unrelated"),
   ];
-  expect(rank(docs, "backup")[0]).toBe("request_backup");
+  expect(rank(docs, "backup")[0]).toBe("export_data");
 });
 
 test("no shared word, no hit; stopwords alone are not a query", () => {
@@ -87,10 +87,7 @@ test("schema wording covers property names, enum values and nested descriptions"
 
 test("every discovery hint names a real tool, and companions are tools too", () => {
   const { deps } = createInMemoryDeps();
-  // These groups exist only when the host supplies their port; only their names matter here.
-  deps.transactions = () => ({}) as never;
-  deps.jobs = () => ({}) as never;
-  deps.changes = () => ({}) as never;
+  // These tools exist only when the host supplies their port; only their names matter here.
   deps.pluginServices = {} as never;
   const names = new Set(
     [

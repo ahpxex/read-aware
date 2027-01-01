@@ -19,19 +19,13 @@ if (process.env.ROAMING_PREFERENCE_WRITE_PROOF === "1") {
     .answer(
       "commit_events",
       appending((args) => ({ appended: args.events.length, applied: args.events.length })),
-    )
-    .answer("atomic_commit", (args: any) => ({
-      status: "applied",
-      events: { appended: args.input.events.length, applied: args.input.events.length },
-      documents: [],
-    }));
+    );
   afterAll(() => native.restore());
   const calls = () => native.calls as { command: string; args: any }[];
   const { localKV } = await import("./local-store");
   await import("./roaming-preferences");
   const { onDomainEventBroadcast } = await import("./domain-events");
   const { onAppEvent } = await import("./app-events");
-  const { commitAtomicHostPlan } = await import("./atomic-commit");
   const broadcasts: { key: string; value: unknown }[] = [];
   onDomainEventBroadcast((event) => {
     if (event.type === "preference.changed") broadcasts.push(event.payload as never);
@@ -109,30 +103,6 @@ if (process.env.ROAMING_PREFERENCE_WRITE_PROOF === "1") {
     await Bun.sleep(0);
     expect(since(start).map((call) => call.command)).toEqual(["set_kv", "set_kv", "set_kv"]);
   });
-
-  test("an atomic plan carries the preference events of its roaming settings", async () => {
-    const start = calls().length;
-    await commitAtomicHostPlan(
-      {
-        guards: [],
-        events: [],
-        documents: [],
-        journal: { id: "roaming", owner: "user", metadata: {} },
-        settings: [
-          { key: "read-aware-app-settings", expected: '{"theme":"remote"}', value: '{"theme":"atomic"}' },
-          { key: "read-aware-reader-settings", expected: '{"fontSize":18}', value: '{"fontSize":20}' },
-        ],
-      },
-      "user",
-      { assertAuthorized() {}, committed() {} },
-    );
-    const [commit] = since(start);
-    expect(commit!.command).toBe("atomic_commit");
-    expect(commit!.args.input.events.map((event: any) => event.payload)).toEqual([
-      { key: "read-aware-app-settings", value: { theme: "atomic" } },
-    ]);
-    expect(broadcasts.at(-1)).toEqual({ key: "read-aware-app-settings", value: { theme: "atomic" } });
-  });
 } else {
   test("isolated roaming preference write contract", async () => {
     const child = Bun.spawn([process.execPath, "test", import.meta.path], {
@@ -142,6 +112,6 @@ if (process.env.ROAMING_PREFERENCE_WRITE_PROOF === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("6 pass");
+    expect(output).toContain("5 pass");
   });
 }

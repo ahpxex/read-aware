@@ -2,7 +2,7 @@ import { classifyBookIfUnclassified } from "./book-classification";
 import type { DomainActor } from "../platform/domain-actor";
 import { createBookMemoryPort } from "../features/ai/agent/ports/book-memory-port";
 import { createBookTextPort } from "../features/ai/agent/ports/book-text-port";
-import { BookGraphTaskOwner, type BookMemoryPort } from "@read-aware/agent";
+import { BookGraphTaskOwner } from "@read-aware/agent";
 import { AppError, assertOperationConditions, type OperationCondition } from "@read-aware/core";
 import { getBookRecord } from "../features/library/lib/library-db";
 import { getPersistedBookTextIndex } from "../features/library/lib/book-text-store";
@@ -40,17 +40,7 @@ export async function graphObjectConditions(bookId: string, signal?: AbortSignal
   ];
 }
 
-export type DurableGraphExecution = {
-  targets?: number[];
-  preparedDigest?: import("@read-aware/agent").BookGraphTaskExecution["preparedDigest"];
-  onPlan(chapters: number[]): Promise<void>;
-  saveDigest: BookMemoryPort["saveDigest"];
-};
-export function createBookGraphTasks(
-  lifetime?: AbortSignal,
-  trackCleanup?: (work: Promise<void>) => void,
-  durable?: DurableGraphExecution,
-) {
+export function createBookGraphTasks(lifetime?: AbortSignal, trackCleanup?: (work: Promise<void>) => void) {
   const owner = new BookGraphTaskOwner<DomainActor>(
     async (input, actor) => {
       // Lazy runtime access avoids constructing a second Agent or a registry import cycle.
@@ -72,23 +62,9 @@ export function createBookGraphTasks(
       input.signal.throwIfAborted();
       const runtime = await resolveAgentRuntime();
       if (!runtime) throw new AppError("ai/not-configured", "Graph tasks require a configured model");
-      const memory = createBookMemoryPort(actor);
       return runtime.runBookGraphTask({
         ...input,
-        ...(durable
-          ? {
-              targets: durable.targets,
-              preparedDigest: durable.preparedDigest,
-              onPlan: async (chapters: number[]) => {
-                const boundary = await resolveBoundary(input.bookId);
-                if (durable.targets?.some((index) => boundary === undefined || index >= boundary))
-                  throw new AppError("memory/conflict", "Saved graph plan exceeds the current reading boundary");
-                await durable.onPlan(chapters);
-                await input.onPlan(chapters);
-              },
-            }
-          : {}),
-        bookMemory: durable ? { ...memory, saveDigest: durable.saveDigest } : memory,
+        bookMemory: createBookMemoryPort(actor),
         bookText: createBookTextPort(actor),
         classifyBookIfUnclassified: (bookId, flavor, signal, spoilerSensitive) =>
           classifyBookIfUnclassified(bookId, flavor, signal, spoilerSensitive, actor),

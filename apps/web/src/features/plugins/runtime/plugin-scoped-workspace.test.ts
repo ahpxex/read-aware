@@ -11,7 +11,7 @@ import type { actorHostCommands } from "@/services/host-command-runtime";
 import { createPluginBookAccessPolicy, type CurrentBookSnapshot } from "@/domain/plugin-object-access";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { scopePluginWorkspace } from "./plugin-scoped-workspace";
-import { deferred } from "@tests/helpers/entity-host";
+import { deferred } from "@tests/helpers/deferred";
 
 function fixture(grant: PluginBookAccess = { mode: "current" }, write = true) {
   let current: CurrentBookSnapshot = { bookId: "z-owned", sessionId: "a1" };

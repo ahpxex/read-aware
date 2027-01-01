@@ -52,7 +52,7 @@ function revise(owner: State): void {
   for (const listener of [...owner.watchers]) listener();
 }
 
-/** Host-owned runtime data commands only. Reads (including requestBackup) do
+/** Host-owned runtime data commands only. Reads (a backup included) do
  * not join this completion set. Reserve before invoking any persistence code;
  * keep the original result/error and release only after physical completion. */
 export async function withPluginRuntimeDataWrite<T>(operation: () => Promise<T>): Promise<T> {

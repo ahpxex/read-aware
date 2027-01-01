@@ -1,21 +1,14 @@
-import { agentJobs } from "./jobs-port";
-import { agentChanges } from "./changes-port";
-import { createAgentTransactions } from "./transactions-port";
 /** RuntimeDeps 装配：全部端口都接产品存储。 */
 import type { RuntimeDeps } from "@read-aware/agent";
 import { createLogger } from "@/platform/logger";
-import { hostEnvironment } from "@/platform/host-environment";
-import { hostWindow } from "@/services/window";
 import { checkOperationAvailability } from "@/services/operation-availability";
 import { hostIO } from "@/services/host-io";
 import { hostSync } from "@/services/sync";
 import { hostMaintenance } from "@/services/maintenance";
-import { hostDiagnostics } from "@/services/diagnostics";
 import { agentResources } from "@/services/resources";
 import { pluginSchedules } from "@/features/plugins/runtime/plugin-scheduler";
 import { createConversationsDomain } from "@/domain/conversations";
 import { workspace } from "@/services/workspace";
-import { trustedHostCommands } from "@/services/host-command-runtime";
 import {
   getPluginAgentContext,
   getPluginAgentTools,
@@ -29,13 +22,12 @@ import { createConversationPort } from "./conversation-port";
 import { createLibraryPort } from "./library-port";
 import { createMemoryPort } from "./memory-port";
 import { createProfilePort } from "./profile-port";
-import { createEntityRegistryPort } from "./entity-registry-port";
-import { createContextBundlePort } from "./context-bundle-port";
 import { createReaderPort } from "./reader-port";
 import { createSettingsPort } from "./settings-port";
 import { createUserInteractionPort } from "./user-interaction-port";
 import { downloadResource } from "./download-port";
 import { agentWeb } from "./web-port";
+import { exportAllData } from "@/platform/data-export";
 import { chatImagePort } from "@/features/ai/lib/chat-image";
 import { memoryPolicy } from "../memory-policy";
 import { inspectMemory, mutateMemory } from "@/domain/memory-management";
@@ -44,8 +36,8 @@ import {
   changeBookClassification,
   setBookSpoilerProtection,
 } from "@/domain/book-classification";
+import { queryEntities } from "@/domain/entity-registry";
 import { identityConsolidationPort } from "@/domain/identity-consolidation";
-import { readingAiActions } from "@/services/reading-ai-runtime";
 import { agentBookGraphTasks } from "@/domain/book-graph-tasks";
 import { agentTextPreparationConditions } from "@/domain/library";
 import { pluginServices } from "@/features/plugins/runtime/plugin-services";
@@ -56,28 +48,24 @@ export function buildRuntimeDeps(): RuntimeDeps {
   const conversations = createConversationsDomain("agent");
   const interactions = createUserInteractionPort();
   return {
-    transactions: createAgentTransactions(),
-    jobs: agentJobs,
-    changes: agentChanges,
-    readingAiActions: {
-      run: (action, bookId, signal) => readingAiActions.run(action, bookId, signal, "agent"),
-    },
     schedules: {
       list: async (query) => pluginSchedules.list(query),
       control: (input, signal) => pluginSchedules.control(input, signal, "agent"),
     },
     sync: hostSync,
     maintenance: hostMaintenance,
-    diagnostics: hostDiagnostics,
     resources: agentResources,
     downloadResource,
+    exportData: exportAllData,
     web: agentWeb,
     images: chatImagePort,
     conversationControl: {
       snapshot: conversations.queries.runtime,
       listThreads: conversations.queries.listThreads,
-      turnRequests: conversations.queries.turnRequests,
-      ...conversations.commands,
+      createThread: conversations.commands.createThread,
+      selectThread: conversations.commands.selectThread,
+      stop: conversations.commands.stop,
+      clear: conversations.commands.clear,
     },
     hostIO,
     pluginServices: {
@@ -94,18 +82,12 @@ export function buildRuntimeDeps(): RuntimeDeps {
       setSpoilerProtection: (bookId, enabled, signal) => setBookSpoilerProtection(bookId, enabled, "agent", signal),
     },
     memoryManagement: { inspect: inspectMemory, mutate: (input, signal) => mutateMemory(input, "agent", signal) },
-    hostCommands: trustedHostCommands("agent"),
-    environment: { snapshot: async () => hostEnvironment.snapshot() },
     operationAvailability: {
       check: (query, signal) =>
         checkOperationAvailability(query, signal, {
           textPreparation: { conditions: agentTextPreparationConditions },
           graphTasks: agentBookGraphTasks,
         }),
-    },
-    window: {
-      snapshot: (signal) => hostWindow.snapshot(signal),
-      control: (request, signal) => hostWindow.control(request, signal, "agent"),
     },
     workspace: {
       snapshot: async (query) => workspace.snapshot(query),
@@ -119,8 +101,7 @@ export function buildRuntimeDeps(): RuntimeDeps {
     interactions,
     conversations: createConversationPort(),
     profile: createProfilePort(),
-    entityRegistry: createEntityRegistryPort(),
-    contextBundles: createContextBundlePort(),
+    entityRegistry: { query: queryEntities },
     identityConsolidation: identityConsolidationPort,
     memory: createMemoryPort(),
     bookText: createBookTextPort(),

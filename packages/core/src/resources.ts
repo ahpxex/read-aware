@@ -1,7 +1,4 @@
 import type { OperationCondition } from "./operation-availability";
-import externalFormats from "./resource-external-formats.json";
-/** Document/media extensions accepted for a host-confirmed OS handoff. Not format validation. */
-export const RESOURCE_EXTERNAL_EXTENSIONS: readonly string[] = Object.freeze(externalFormats);
 /** Opaque, activation/thread-local reference. Never a path or native storage key. */
 export type ResourceRef = {
   id: string;
@@ -10,7 +7,7 @@ export type ResourceRef = {
   size: number;
   state: "writing" | "ready";
   expiresAt: number;
-  source: "picked" | "created" | "book" | "cover" | "image" | "context" | "asset";
+  source: "picked" | "created" | "book" | "cover" | "image" | "asset";
 };
 export type ResourcePickOptions = { multiple?: boolean; extensions?: string[] };
 /** User-selected live directory grant. Paths below it are relative, never ambient filesystem paths. */
@@ -33,9 +30,7 @@ export type ResourceChunk = { data: ArrayBuffer; nextOffset: number; eof: boolea
 export type ResourceImageReceipt = { copied: true; width: number; height: number };
 export type ResourceOperationQuery =
   /** Resources 1.7: whether this device can offer a directory grant now (platform, grant capacity). */
-  | { operation: "resources.pickDirectory" }
-  | { operation: "resources.save"; resourceId: string; filename?: string }
-  | { operation: "resources.openAssociated"; resourceId: string };
+  { operation: "resources.pickDirectory" } | { operation: "resources.save"; resourceId: string; filename?: string };
 export type ResourcePort = {
   /** Owner-local check; never reads bytes, opens a dialog or dispatches an export. */
   conditions(query: ResourceOperationQuery, signal?: AbortSignal): Promise<OperationCondition[]>;
@@ -58,11 +53,6 @@ export type ResourcePort = {
   append(id: string, offset: number, data: Uint8Array | ArrayBuffer, signal?: AbortSignal): Promise<ResourceRef>;
   commit(id: string, signal?: AbortSignal): Promise<ResourceRef>;
   save(id: string, filename?: string, signal?: AbortSignal): Promise<{ saved: boolean }>;
-  /** Host confirmation, then a temporary copy opened by the system association.
-   * opened means OS dispatch, not rendering. No edit-back; context bundles are excluded. */
-  openAssociated(id: string, signal?: AbortSignal): Promise<{ opened: boolean }>;
-  /** Decode a sealed image in the host and replace the image clipboard. No bytes enter the model. */
-  copyImage(id: string, signal?: AbortSignal): Promise<ResourceImageReceipt>;
   /** Aborts an unfinished writer or releases a sealed reference. Both are idempotent. */
   release(id: string): Promise<void>;
 };

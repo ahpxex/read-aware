@@ -4,8 +4,6 @@ import {
   normalizeUserProfileChange,
   userProfilePage,
   userProfileRevision,
-  normalizeProfileInspectionQuery,
-  profileInspectionPage,
   type OnboardingReceipt,
 } from "@read-aware/core";
 import type { MemoryRecord, ProfilePort } from "../ports";
@@ -41,16 +39,6 @@ export function createProfileFixture(
   };
   return {
     getProfileContext: async () => ({ curated: state.summary ?? null, consolidated: null, derivedStatus: "absent" }),
-    inspectProfileContext: async (input, signal) => {
-      const query = normalizeProfileInspectionQuery(input);
-      signal?.throwIfAborted();
-      const page = await profileInspectionPage(
-        { profile: await snapshot(), derived: null, sourceConditions: [] },
-        query,
-      );
-      signal?.throwIfAborted();
-      return page;
-    },
     updateProfile,
     completeOnboarding: async (raw, signal) => {
       const input = normalizeOnboardingChange(raw),

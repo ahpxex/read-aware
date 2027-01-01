@@ -15,7 +15,7 @@ export function buildExportBookFilesTool(scope: ThreadScope, deps: RuntimeDeps):
     name: "export_book_files",
     label: "Export book files",
     description:
-      'Export books\' original files (the imported EPUB, PDF, MOBI… byte for byte) when the user asks to export, save or copy their books out of ReadAware. One book opens the native save dialog named "Title - Author.ext"; several open a folder picker and are written into the chosen folder. The user chooses the destination, so never claim or mention a path. Existing files are never replaced: a taken name gets " (2)". Returns {cancelled, exported, unavailable, failed, results} with each book\'s title and status. cancelled=true means the user closed the dialog and nothing was written. status=unavailable means the file is not on this device (a synced-in shelf entry): say so, and use check_book_files to tell whether it can still be fetched. Fails with library/export-busy while another export\'s dialog is open. In a book thread only the current book can be exported, and bookIds defaults to it. This exports book files only; for notes or other text use export_text_file. Prefer it over acquire_resource(request.operation=book) + manage_resource(request.operation=save) for exporting books. Cancelling cannot close an open dialog.',
+      'Export books\' original files (the imported EPUB, PDF, MOBI… byte for byte) when the user asks to export, save or copy their books out of ReadAware. One book opens the native save dialog named "Title - Author.ext"; several open a folder picker and are written into the chosen folder. The user chooses the destination, so never claim or mention a path. Existing files are never replaced: a taken name gets " (2)". Returns {cancelled, exported, unavailable, failed, results} with each book\'s title and status. cancelled=true means the user closed the dialog and nothing was written. status=unavailable means the file is not on this device (a synced-in shelf entry): say so, and use check_book_files to tell whether it can still be fetched. Fails with library/export-busy while another export\'s dialog is open. In a book thread only the current book can be exported, and bookIds defaults to it. This exports book files only; for notes or other text use export_text_file. Everything in the app at once is export_data. Cancelling cannot close an open dialog.',
     parameters: obj({
       bookIds: opt(
         arr(str({ minLength: 1, maxLength: 256 }), {
@@ -32,7 +32,7 @@ export function buildExportBookFilesTool(scope: ThreadScope, deps: RuntimeDeps):
       if (raw === undefined && scope.kind !== "book")
         throw new AppError("library/invalid-export", "bookIds is required in the global thread");
       const ids = normalizeBookExportIds(raw ?? [scope.kind === "book" ? String(scope.bookId) : ""]);
-      // A book thread acts on its own book only, as open_book_resource does.
+      // A book thread acts on its own book only.
       if (scope.kind === "book" && ids.some((id) => id !== String(scope.bookId)))
         throw new AppError("memory/forbidden", "A book thread exports only its own book");
       const titles = new Map((await deps.library.getBooks(ids as Id[])).map((book) => [String(book.id), book.title]));

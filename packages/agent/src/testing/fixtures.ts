@@ -23,9 +23,8 @@ import {
   type MetadataSource,
 } from "@read-aware/core";
 import { createProfileFixture } from "./user-profile";
-import { createEntityRegistryFixture } from "./entity-registry";
+import { createEntityRegistryFixture, type EntityRegistryFixture } from "./entity-registry";
 import { createIdentityConsolidationFixture } from "./identity-consolidation";
-import { createContextBundleFixture } from "./context-bundles";
 import type { Bookmark, BookStats, CollectionSummary, Id, StatsOverview } from "@read-aware/core";
 import type {
   AnnotationItem,
@@ -54,11 +53,7 @@ import { searchChapters, searchTurnRecords } from "../text/search";
 import { createMemoryBookNavigation } from "./book-navigation";
 import { createMemoryTextPreparation } from "./book-text-preparation";
 import { plainTextLayout } from "./plain-text-layout";
-
-/** 判别联合的可检索文本（fixtures 的 query 过滤用）。 */
-function annotationText(a: AnnotationItem): string {
-  return a.kind === "note" ? `${a.quotedText ?? ""} ${a.body}` : a.text;
-}
+import { createMemoryReader, type ReaderRequest } from "./reader";
 
 export interface ChapterSeed {
   title?: string;
@@ -91,6 +86,10 @@ export interface InMemoryStores {
   chapterDigests: Map<string, ChapterDigest[]>;
   interactions: UserInteractionRequest[];
   readerRequests: ReaderRequest[];
+  /** Identities as consolidation would record them, for tests that need some to exist. */
+  entityRegistry: EntityRegistryFixture;
+  /** The reader selects this text in the open book, as with the mouse. */
+  selectInReader: (range: import("@read-aware/core").BookTextRange) => Promise<void>;
   settings: AgentSettingsSnapshot;
   bookSettings: Record<string, Record<string, AgentSettingValue>>;
 }
@@ -404,6 +403,8 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
     chapterDigests: new Map(Object.entries(structuredClone(seed.chapterDigests ?? {}))),
     interactions: [],
     readerRequests: [],
+    entityRegistry: createEntityRegistryFixture(),
+    selectInReader: async () => {},
     settings: structuredClone(seed.settings ?? defaultSettings()),
     bookSettings: {},
   };
@@ -414,60 +415,36 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
 
   const memoryManagement = createMemoryManagementFixture(stores.memories);
   const bookClassification = createBookClassificationFixture(books);
-  const entityRegistry = createEntityRegistryFixture();
+  const { entityRegistry } = stores;
   const identityConsolidation = createIdentityConsolidationFixture(() => deps, entityRegistry);
-  const contextBundles = createContextBundleFixture(() => deps);
   const bookNavigation = createMemoryBookNavigation(stores.chapters);
-  const deps: RuntimeDeps = {
-    contextBundles,
-    readingAiActions: {
-      run: async (action, bookId, signal) => {
-        signal?.throwIfAborted();
-        return bookId
-          ? { status: "context", context: { action, bookId, prompt: "Use the captured reading context." } }
-          : { status: "started", action, bookId: "book-1" };
-      },
+  // Through the port, so a host that reads the book for real gives the reader its version too.
+  const reader = createMemoryReader(
+    books[0]?.id,
+    stores.readerRequests,
+    async (bookId) => {
+      // The reader asks while these ports are still being assembled: answer once they exist.
+      await Promise.resolve();
+      return stores.chapters.has(bookId) ? (await deps.bookText.getNavigationToc(bookId)).contentVersion : "fixture";
     },
+    async (range) => (await deps.bookText.readRange({ range, limit: 12000, contextChars: 0 })).text,
+  );
+  stores.selectInReader = reader.selectRange;
+  const deps: RuntimeDeps = {
+    exportData: async () => ({ cancelled: true }),
+    resources: () => ({
+      pick: async () => ({ cancelled: true, resources: [] }),
+      stat: async () => {
+        throw new AppError("fs/not-found", "Attach a file fixture");
+      },
+      read: async () => {
+        throw new AppError("fs/not-found", "Attach a file fixture");
+      },
+      release: async () => {},
+    }),
     downloadResource: async () => {
       throw new AppError("ui/unavailable", "Attach a download fixture");
     },
-    resources: () => ({
-      pickDirectory: async () => ({ cancelled: true, directory: null }),
-      listDirectory: async () => ({ entries: [], nextCursor: null, omittedCount: 0 }),
-      openDirectoryFile: async () => {
-        throw new AppError("ui/unavailable", "No selected directory");
-      },
-      releaseDirectory: async () => {},
-      conditions: async () => [{ kind: "provider", state: "unknown", reason: "fixture-resource-entry" }],
-      openAssociated: async () => ({ opened: false }),
-      pick: async () => ({ cancelled: true, resources: [] }),
-      openBook: async () => null,
-      openCover: async () => null,
-      copyImage: async () => {
-        throw new AppError("ui/unavailable", "Attach an image clipboard fixture");
-      },
-      create: async () => {
-        throw new AppError("ui/unavailable", "Attach a resource fixture");
-      },
-      stat: async (id) => ({
-        id,
-        name: "fixture.txt",
-        mimeType: "text/plain",
-        size: 4,
-        state: "ready",
-        source: "picked",
-        expiresAt: Date.now() + 60000,
-      }),
-      read: async () => ({ data: new Uint8Array([116, 101, 115, 116]).buffer, nextOffset: 4, eof: true }),
-      append: async () => {
-        throw new AppError("ui/unavailable", "Attach a resource fixture");
-      },
-      commit: async () => {
-        throw new AppError("ui/unavailable", "Attach a resource fixture");
-      },
-      save: async () => ({ saved: false }),
-      release: async () => {},
-    }),
     schedules: {
       list: async () => ({ schedules: [], total: 0, nextOffset: null }),
       control: async () => {
@@ -475,8 +452,6 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
       },
     },
     maintenance: {
-      requestConnectionTest: async () => ({ action: "test", status: "cancelled" }),
-      requestBackup: async (action) => ({ action, status: "cancelled" }),
       snapshot: async () => ({
         supported: false,
         phase: "idle",
@@ -489,18 +464,6 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
       }),
       checkForUpdates: async () => {
         throw new AppError("ui/unavailable", "Attach an updater fixture");
-      },
-      openSettings: async (surface) => ({ status: "opened", surface }),
-    },
-    diagnostics: {
-      requestProjectionRepair: async () => {
-        throw new AppError("ui/unavailable", "Attach a projection repair fixture");
-      },
-      requestReport: async () => {
-        throw new AppError("ui/unavailable", "Attach a diagnostic report fixture");
-      },
-      verifyProjections: async () => {
-        throw new AppError("ui/unavailable", "Attach a diagnostics fixture");
       },
     },
     sync: {
@@ -523,24 +486,8 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
       requestSync: async () => {
         throw new AppError("ui/unavailable", "Connect a sync fixture");
       },
-      openSettings: async () => ({ status: "opened", surface: "dataSync" }),
-      connectionOptions: async () => [],
-      requestFlow: async () => {
-        throw new AppError("ui/unavailable", "Attach a sync account flow fixture");
-      },
     },
     conversationControl: {
-      turnRequests: async () => [],
-      requestTurn: async (request) => ({
-        id: "request-fixture",
-        target: request.target,
-        action: request.action,
-        status: "pending",
-        createdAt: 0,
-      }),
-      cancelTurnRequest: async () => {
-        throw new AppError("ui/invalid-target", "Attach a conversation request fixture");
-      },
       snapshot: async () => ({ revision: 0, selectedGlobalThreadId: "__global__", sessions: [] }),
       listThreads: async () => [],
       createThread: async () => ({
@@ -556,15 +503,11 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
       },
     },
     hostIO: {
-      listPluginContributions: async () => ({ contributions: [], total: 0, offset: 0, nextOffset: null }),
       listPlugins: async () => ({ plugins: [], total: 0, offset: 0, nextOffset: null }),
       writeClipboard: async () => {
         throw new AppError("ui/unavailable", "Attach a clipboard fixture");
       },
       exportFile: async () => false,
-      openExternal: async () => {
-        throw new AppError("ui/unavailable", "Attach an external browser fixture");
-      },
     },
     bookGraphTasks: new BookGraphTaskOwner(
       async () => {
@@ -575,42 +518,11 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
     bookClassification,
     memoryManagement,
     workspace: createWorkspaceFixture(),
-    hostCommands: {
-      list: async () => ({ version: 1, workspaceRevision: null, commands: [] }),
-      execute: async () => {
-        throw new Error("Host commands require an attached workspace fixture");
-      },
-    },
-    environment: {
-      snapshot: async () => ({
-        revision: 1,
-        runtime: "desktop",
-        platform: "macos",
-        locale: "en",
-        timeZone: "UTC",
-        utcOffsetMinutes: 0,
-        networkHint: "unknown",
-      }),
-    },
-    window: {
-      snapshot: async () => ({ supported: false, revision: 1 }),
-      control: async () => {
-        throw new Error("Window controls require a native test adapter");
-      },
-    },
     library: {
       listDuplicates: async () => ({ groups: [], total: 0, nextOffset: null }),
       previewMerge: async () => null,
-      resolveBookId: async () => null,
       mergeDuplicates: async () => {
         throw new AppError("ui/unavailable", "Attach a merge fixture");
-      },
-      getEnrichment: async () => {
-        throw new AppError("ui/unavailable", "Attach an enrichment fixture");
-      },
-      getContentState: async (bookId) => {
-        if (!books.some((book) => book.id === bookId)) throw new AppError("library/book-not-found", "Book not found");
-        return { bookId, source: "file", availability: "local", sourceRevision: "fixture", contentVersion: "fixture" };
       },
       // The fixture has no sync backend, so nobody can say whether a missing file still exists.
       checkBookFiles: async (bookIds) => {
@@ -649,23 +561,13 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
         });
         return { cancelled: false, results };
       },
-      retryEnrichment: async () => {
-        throw new AppError("ui/unavailable", "Attach an enrichment fixture");
-      },
       startImportResource: async () => {
         throw new AppError("ui/unavailable", "Attach an import resource fixture");
       },
       getImportTask: async () => {
         throw new AppError("ui/invalid-target", "Attach an import task fixture");
       },
-      listImportTasks: async () => [],
-      cancelImportTask: async () => {
-        throw new AppError("ui/invalid-target", "Attach an import task fixture");
-      },
       listBookFormats: async () => [],
-      inspectResource: async () => {
-        throw new AppError("ui/unavailable", "Attach an inspection fixture");
-      },
       getReadingTime: async (query = {}) => ({
         bookId: query.bookId ?? null,
         localDay: query.localDay ?? null,
@@ -704,7 +606,6 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
         },
       }),
       listBooks: async () => books,
-      listBookRemovalCleanup: async () => ({ items: [], nextCursor: null }),
       // A copy, as the host port returns one: later writes never reach a snapshot already read.
       getBook: async (id) => structuredClone(books.find((book) => book.id === id)),
       listCollections: async () => collections,
@@ -843,25 +744,11 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
         book.spoilerSensitive ??= spoilerSensitive;
         return book.narrativity;
       },
-      removeBook: async (bookId) => {
-        const index = books.findIndex((entry) => entry.id === bookId);
-        if (index < 0)
-          throw new Error(
-            `unknown book id: ${bookId} — ids come from list_books; in a book thread just omit bookId for the current book, never guess from a title`,
-          );
-        books.splice(index, 1);
-      },
       removeBooks: async (bookIds) => {
         const ids = new Set(bookIds);
         for (let i = books.length - 1; i >= 0; i--) if (ids.has(books[i].id)) books.splice(i, 1);
         return { bookIds: [...ids], committed: true, files: { status: "released" } };
       },
-      retryBookRemovalCleanup: async (bookIds) => ({
-        bookIds,
-        files: books.some((book) => bookIds.includes(book.id))
-          ? { status: "pending", errorCode: "library/book-reappeared" }
-          : { status: "released" },
-      }),
       createCollection: async (name) => {
         const collection: CollectionSummary = {
           id: `collection-${++collectionCounter}`,
@@ -923,13 +810,6 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
       },
       pageAnnotations: async (input) => annotationPageFixture(annotations, input),
       getAnnotation: async (id) => annotations.find((annotation) => annotation.id === id) ?? null,
-      listAnnotations: async (filter) =>
-        annotations.filter(
-          (a) =>
-            (!filter?.bookId || a.bookId === filter.bookId) &&
-            (!filter?.kind || a.kind === filter.kind) &&
-            (!filter?.query || annotationText(a).includes(filter.query)),
-        ),
       createHighlight: async ({ bookId, text, anchor, chapter, color, style, range }, signal) => {
         const source =
           range === undefined
@@ -986,17 +866,7 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
         return note;
       },
     },
-    // Through the port, so a host that reads the book for real gives the reader its version too.
-    reader: createMemoryReader(
-      books[0]?.id,
-      stores.readerRequests,
-      async (bookId) => {
-        // The reader asks while these ports are still being assembled: answer once they exist.
-        await Promise.resolve();
-        return stores.chapters.has(bookId) ? (await deps.bookText.getNavigationToc(bookId)).contentVersion : "fixture";
-      },
-      async (range) => (await deps.bookText.readRange({ range, limit: 12000, contextChars: 0 })).text,
-    ),
+    reader,
     interactions: {
       request: async (request) => {
         stores.interactions.push(request);
@@ -1127,9 +997,6 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
       readImageInput: async () => {
         throw new AppError("library/content-unavailable", "Fixture has no decoded image inputs");
       },
-      openImageResource: async () => {
-        throw new AppError("library/content-unavailable", "Fixture has no book images");
-      },
       readReference: async () => {
         throw new AppError("library/content-unavailable", "Fixture has no book reference documents");
       },
@@ -1199,28 +1066,6 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
     },
     bookMemory: createBookMemoryFixture(stores.chapterDigests, bookClassification),
     settings: {
-      getModelCatalog: async (query) => ({
-        provider: query.provider,
-        revision: 1,
-        refreshing: false,
-        checkedAt: null,
-        errorCode: null,
-        models: [],
-        total: 0,
-        offset: query.offset ?? 0,
-        nextOffset: null,
-      }),
-      refreshModelCatalog: async (provider) => ({
-        provider,
-        revision: 2,
-        refreshing: false,
-        checkedAt: Date.now(),
-        errorCode: null,
-        models: [],
-        total: 0,
-        offset: 0,
-        nextOffset: null,
-      }),
       resetReading: async () => {
         throw new AppError("ui/unavailable", "Attach a reading reset fixture");
       },
@@ -1243,7 +1088,5 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
     },
   };
   deps.profile.getProfileContext = identityConsolidation.context;
-  deps.profile.inspectProfileContext = identityConsolidation.inspect;
   return { deps, stores };
 }
-import { createMemoryReader, type ReaderRequest } from "./reader";

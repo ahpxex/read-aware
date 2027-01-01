@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import { IconButton, ScrollArea } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
@@ -11,8 +10,6 @@ type ReaderFootnotePopoverProps = {
   label: string;
   text: string;
   onClose: () => void;
-  /** Explicit API previews sit above the plugin surface that requested them. */
-  foreground?: boolean;
 };
 
 /**
@@ -21,13 +18,7 @@ type ReaderFootnotePopoverProps = {
  * is open; positioned against the anchor and dismissed on Esc or an outside
  * click.
  */
-export function ReaderFootnotePopover({
-  anchorRect,
-  label,
-  text,
-  onClose,
-  foreground = false,
-}: ReaderFootnotePopoverProps) {
+export function ReaderFootnotePopover({ anchorRect, label, text, onClose }: ReaderFootnotePopoverProps) {
   const { t } = useTranslation("reader");
   const { containerRef, menuRef, position } = useAnchoredMenuPosition(anchorRect);
 
@@ -59,12 +50,8 @@ export function ReaderFootnotePopover({
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [onClose]);
 
-  const content = (
-    <div
-      ref={containerRef}
-      data-ui-portal={foreground || undefined}
-      className={foreground ? "fixed inset-0 z-[90] overflow-hidden" : "absolute inset-0 z-30 overflow-hidden"}
-    >
+  return (
+    <div ref={containerRef} className="absolute inset-0 z-30 overflow-hidden">
       {/* oxlint-disable-next-line react/forbid-elements -- full-bleed dismiss scrim behind the footnote popover */}
       <button
         type="button"
@@ -94,5 +81,4 @@ export function ReaderFootnotePopover({
       </div>
     </div>
   );
-  return foreground ? createPortal(content, document.body) : content;
 }

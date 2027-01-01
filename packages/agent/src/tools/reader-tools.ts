@@ -6,9 +6,6 @@ import { resolveBookId } from "./current-book";
 import { textResult } from "./tool-result";
 import type { AgentTurnState } from "./turn-state";
 import { AppError, type ReadingLocation, type ReadingSessionSnapshot, type ReadingStep } from "@read-aware/core";
-import { buildSelectionTools } from "./selection-tools";
-import { buildEmphasisTools } from "./emphasis-tools";
-import { buildReaderFocusTool } from "./reader-focus-tool";
 import { readingFence } from "./spoiler-access";
 import { bool, int, num, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 
@@ -169,7 +166,7 @@ export function buildReaderTools(scope: ThreadScope, deps: RuntimeDeps, state?: 
     name: "get_reading_session",
     label: "Reading session",
     description:
-      "Read the actual active reader status, versioned location, visible text, selection, history availability and current pagination. change reports the origin and reason of the last host publication; command acknowledgements are stamped by the host, while unattributed renderer or lifecycle feedback uses system. It describes a coalescible snapshot update, not human presence, a complete causal audit or replayable events; sessionId is the generation identity. readerDemand reports recent render/relocation activity and its 1.5-second idleAt deadline; it is the same signal used to yield background text extraction, not proof of human presence or a durable event log. visibleTextState distinguishes available, rendered empty, and unavailable text; PDF text includes intersecting text runs, not OCR or exact glyph/overlay visibility. truncated means the preview is incomplete. pagination.section is zero-based source order including non-linear sections. pagination.screen counts viewport/spread steps only within the current reflowable section, not columns, printed page labels or whole-book pages; null for fixed layout, continuous scroll or transient geometry. It changes with window/font/layout and is not a persistent navigation target. selection.range can be passed unchanged to read_book_range. A book-scoped turn does not expose another book's viewport or selection.",
+      "Read the actual active reader status, versioned location, visible text, selection, history availability and current pagination. change reports the origin and reason of the last host publication; command acknowledgements are stamped by the host, while unattributed renderer or lifecycle feedback uses system. It describes a coalescible snapshot update, not human presence, a complete causal audit or replayable events; sessionId is the generation identity. readerDemand reports recent render/relocation activity and its 1.5-second idleAt deadline; it is the same signal used to yield background text extraction, not proof of human presence or a durable event log. visibleTextState distinguishes available, rendered empty, and unavailable text; PDF text includes intersecting text runs, not OCR or exact glyph/overlay visibility. truncated means the preview is incomplete. pagination.section is zero-based source order including non-linear sections. pagination.screen counts viewport/spread steps only within the current reflowable section, not columns, printed page labels or whole-book pages; null for fixed layout, continuous scroll or transient geometry. It changes with window/font/layout and is not a persistent navigation target. selection.range can be passed unchanged to create_annotation. A book-scoped turn does not expose another book's viewport or selection.",
     parameters: obj({}),
     execute: async (_id, _params, signal) => {
       signal?.throwIfAborted();
@@ -310,102 +307,5 @@ export function buildReaderTools(scope: ThreadScope, deps: RuntimeDeps, state?: 
     },
     { kind: "reader", needs: ["modes"] },
   );
-  const controls: AgentTool = requires(
-    {
-      name: "set_reader_controls",
-      label: "Reader controls",
-      description:
-        "Show or hide the current reader's header and docked panels. A header or docked panel the reader pinned stays on screen while controls are hidden. Query get_reading_session.controls first. This changes only chrome visibility: it does not open/close a book, change saved panel choices, start/stop audio, or move the reading position. Completes when the UI commits. Use only for an explicit user request.",
-      parameters: obj({ visible: bool() }),
-      executionMode: "sequential",
-      execute: async (_id, params, signal) => {
-        const current = await deps.reader.getSession();
-        if (!current.sessionId || (scope.kind === "book" && current.bookId !== scope.bookId))
-          throw new Error("This book is not the active reader");
-        return textResult(
-          await deps.reader.setControls((params as { visible: boolean }).visible, signal, {
-            sessionId: current.sessionId,
-            ...(scope.kind === "book" ? { bookId: scope.bookId } : {}),
-          }),
-        );
-      },
-    },
-    { kind: "reader", needs: ["controls"] },
-  );
-  const panelState: AgentTool = {
-    name: "get_reader_panels",
-    label: "Reader panels",
-    description:
-      "Read which TOC, annotations, appearance and chat panels are selected and visible, their shared preferred TOC/chat widths, and docked/exclusive layout in the active reader. Preferred CSS-pixel widths are ignored in exclusive (narrow-window) layout. Visible means on screen: a docked TOC, notes or chat panel floats over the page and shows only with the reader controls, unless the reader pinned its side beside the page and the window has room for it; such a pinned panel stays visible while the controls are hidden. pluginPanel names a plugin's own panel standing in the chat's place, which only the reader or that plugin opens; opening the chat closes it. Returns no book content. Null means no ready panel surface; a book-scoped turn cannot inspect another book's panels.",
-    parameters: obj({}),
-    execute: async () => {
-      const snapshot = await deps.reader.getPanels();
-      return textResult(scope.kind === "book" && snapshot?.bookId !== scope.bookId ? null : snapshot);
-    },
-  };
-  const panelControl: AgentTool = requires(
-    {
-      name: "set_reader_panel",
-      label: "Set reader panel",
-      description:
-        "Explicitly open or close toc, annotations, appearance or chat for a user request. Query reader_panels(request.operation=inspect) first. Opening also reveals reader controls; In docked layout TOC/chat choices persist per book; in exclusive (narrow-window) layout they are transient full-screen sheets, only one open at a time, and close when controls hide. Annotations/appearance are always transient. Completes after required persistence and a UI commit, not animation or data loading. Does not change reading position or start an AI turn.",
-      parameters: obj({
-        panel: oneOf(["toc", "annotations", "appearance", "chat"]),
-        open: bool(),
-      }),
-      executionMode: "sequential",
-      execute: async (_id, params, signal) => {
-        const current = await deps.reader.getPanels();
-        if (!current) throw new AppError("reader/unavailable", "Reader panels are not attached");
-        if (scope.kind === "book" && current.bookId !== scope.bookId)
-          throw new AppError("reader/superseded", "This book is not the active reader");
-        const { panel, open } = params as { panel: import("@read-aware/core").ReaderPanel; open: boolean };
-        return textResult(
-          await deps.reader.setPanel(panel, open, signal, { bookId: current.bookId, sessionId: current.sessionId }),
-        );
-      },
-    },
-    { kind: "reader", needs: ["panels"] },
-  );
-  const panelWidth: AgentTool = requires(
-    {
-      name: "set_reader_panel_width",
-      label: "Resize reader panel",
-      description:
-        "Set a preferred TOC/chat width for an explicit user request. Integer 240..640 CSS pixels, shared across books and persisted on this device. Query reader_panels(request.operation=inspect) first. Completes after persistence and a matching UI commit; does not open the panel, reveal controls, move reading position or focus. Exclusive narrow-window layout ignores the saved width until docked layout resumes. Cancellation cannot undo an already dispatched write.",
-      parameters: obj({
-        panel: oneOf(["toc", "chat"]),
-        width: int({ minimum: 240, maximum: 640 }),
-      }),
-      executionMode: "sequential",
-      execute: async (_id, params, signal) => {
-        const current = await deps.reader.getPanels();
-        if (!current) throw new AppError("reader/unavailable", "Reader panels are not attached");
-        if (scope.kind === "book" && current.bookId !== scope.bookId)
-          throw new AppError("reader/superseded", "This book is not the active reader");
-        const { panel, width } = params as { panel: import("@read-aware/core").ResizableReaderPanel; width: number };
-        return textResult(
-          await deps.reader.setPanelWidth(panel, width, signal, {
-            bookId: current.bookId,
-            sessionId: current.sessionId,
-          }),
-        );
-      },
-    },
-    { kind: "reader", needs: ["panels"] },
-  );
-  return [
-    openBook,
-    session,
-    control,
-    playback,
-    mode,
-    controls,
-    panelState,
-    panelControl,
-    panelWidth,
-    buildReaderFocusTool(scope, deps),
-    ...buildSelectionTools(scope, deps),
-    ...buildEmphasisTools(scope, deps),
-  ];
+  return [openBook, session, control, playback, mode];
 }

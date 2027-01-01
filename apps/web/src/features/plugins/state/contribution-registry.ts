@@ -41,7 +41,6 @@ type InspectableRegistry = {
 };
 
 const registries = new Map<ContributionPoint, InspectableRegistry>();
-const listeners = new Set<(source: object) => void>();
 const log = createLogger("contribution-registry");
 
 type ContributionSelection<T> = {
@@ -63,14 +62,6 @@ export function selectContribution<T extends ContributionIdentity>(
   const select = selectors.get(entries);
   if (!select) throw new Error("Unknown contribution registry");
   return select(key) as ContributionSelection<T>;
-}
-
-/** Registry changes only; observers never receive provider objects or callbacks. */
-export function subscribeContributions(listener: (source: object) => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
 }
 
 function validateIdentity(item: ContributionIdentity): void {
@@ -267,20 +258,7 @@ export function createContributionRegistry<T extends ContributionIdentity>(
       return updated;
     },
   };
-  if (catalog) {
-    registries.set(point, { point, list: () => registry.list() });
-    store.sub(entriesAtom, () => {
-      const source = store.get(entriesAtom);
-      for (const notify of [...listeners]) {
-        if (store.get(entriesAtom) !== source) break;
-        try {
-          notify(source);
-        } catch (error) {
-          log.warn("Contribution observer failed", error);
-        }
-      }
-    });
-  }
+  if (catalog) registries.set(point, { point, list: () => registry.list() });
   return registry;
 }
 

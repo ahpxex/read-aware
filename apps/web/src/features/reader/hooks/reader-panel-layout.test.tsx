@@ -22,6 +22,7 @@ import { pluginsReadyAtom } from "@/features/plugins/state/installed-plugins";
 import { registerHeaderActionContribution } from "@/features/plugins/state/contributions";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { getReaderPanelLayout, updateReaderPanelLayout } from "../lib/reader-panel-layout";
+import { updateReaderPanelWidth } from "../lib/reader-panel-sizes";
 import { useReaderControls } from "./useReaderControls";
 import { useReaderPanels, type ReservedDocks } from "./useReaderPanels";
 import { useReaderResponsiveLayout } from "./useReaderResponsiveLayout";
@@ -166,11 +167,10 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
     expect((await promise).snapshot.panels.toc).toEqual({ open: true, visible: true });
     expect(dom.window.document.querySelector('[aria-label="toc"]')!.hasAttribute("inert")).toBe(false);
   });
-  test("width API commits through the mounted hook and reports narrow-window preferences honestly", async () => {
+  test("a width set at a resize handle shows at once, and a narrow window keeps it as a preference", async () => {
     let settled = false;
-    const request = begin(() => readerPanels.setWidth("chat", 480)).then((result) => {
+    const request = begin(() => updateReaderPanelWidth("chat", 480)).then(() => {
       settled = true;
-      return result;
     });
     await flush();
     expect(pending).toHaveLength(1);
@@ -181,7 +181,8 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
       pending.shift()!.commit();
       await tick();
     });
-    expect((await request).snapshot).toMatchObject({ layout: "docked", sizes: { chat: 480 }, controlsVisible: false });
+    await request;
+    expect(readerPanels.snapshot()).toMatchObject({ layout: "docked", sizes: { chat: 480 }, controlsVisible: false });
     await act(async () => {
       render("book", true);
     });
@@ -221,21 +222,21 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
     expect(readerPanels.snapshot()?.layout).not.toBe("exclusive");
   });
   test("failed width writes roll back the atom and subsequent patches preserve settled sibling widths", async () => {
-    const first = begin(() => readerPanels.setWidth("toc", 400)).catch((error) => error);
+    const first = begin(() => updateReaderPanelWidth("toc", 400)).catch((error) => error);
     await flush();
-    const next = begin(() => readerPanels.setWidth("chat", 500));
+    const next = begin(() => updateReaderPanelWidth("chat", 500));
     await flush();
-    expect(await first).toMatchObject({ code: "reader/superseded" });
     await act(async () => {
       pending.shift()!.reject({ code: "db/locked", message: "private" });
       await tick();
     });
+    expect(await first).toMatchObject({ code: "db/locked" });
     expect(JSON.parse(pending[0].value)).toEqual({ toc: 288, chat: 500 });
     await act(async () => {
       pending.shift()!.commit();
       await tick();
     });
-    expect((await next).snapshot.sizes).toEqual({ toc: 288, chat: 500 });
+    await next;
     expect(readerPanels.snapshot()?.sizes).toEqual({ toc: 288, chat: 500 });
   });
   test("failed native write rolls back and yields one translated notice plus the exact error code", async () => {
@@ -885,7 +886,7 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
   });
   test("width failure and transient panel feedback retain their source; independent control hiding has its own root", async () => {
     const origin = causalActor("plugin:panels");
-    const width = begin(() => readerPanels.setWidth("toc", 450, undefined, undefined, origin)).catch((error) => error);
+    const width = begin(() => updateReaderPanelWidth("toc", 450, undefined, origin)).catch((error) => error);
     await flush();
     expect(eventCause(readerPanels.snapshot()!)!.root).toBe(actorCause(origin)!.root);
     await act(async () => {

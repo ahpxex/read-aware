@@ -98,6 +98,11 @@
       "control_book_reference": "Mostrando una referencia del libro",
       "reading_action": "Iniciando una tarea de lectura",
       "apply_annotation_changes": "Actualizando las anotaciones",
+      "import_book": "Añadiendo un libro",
+      "read_file": "Leyendo un archivo",
+      "export_data": "Exportando todos tus datos",
+      "sync_now": "Sincronizando",
+      "merge_duplicate_books": "Combinando libros duplicados",
       "draw_figure": "Dibujando una figura",
       "present_book_image": "Mostrando una imagen del libro"
     },

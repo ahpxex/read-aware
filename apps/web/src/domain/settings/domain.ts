@@ -1,4 +1,3 @@
-import { READER_PREFERENCES_KEY } from "@/features/settings/lib/reader-settings";
 import { copyEventCause, stampEventCause, actorOrigin, type DomainActor } from "@/platform/domain-actor";
 import type {
   SettingCatalogEntry,
@@ -21,7 +20,6 @@ import { listSystemFonts } from "@/features/settings/lib/system-fonts";
 import { listUserFonts } from "../fonts";
 import { desktopStartup } from "@/platform/desktop-startup";
 import { isFontSetting, systemFontOptions, userFontOptions } from "./font-options";
-import { queryModelCatalog, refreshModelCatalog, modelCatalogRefreshConditions } from "./model-catalog";
 import { DynamicOptionsCache } from "./dynamic-options";
 import { pluginOptionSource } from "./plugin-option-source";
 import { onAppEvent } from "@/platform/app-events";
@@ -57,8 +55,7 @@ import {
 } from "@/features/plugins/runtime";
 import { getAIConfig } from "@/features/ai/lib/ai-config";
 import { withPluginDataWrites } from "@/platform/plugin-data-access";
-import { commitSettingsDraft, settingsDraftEntries } from "./persistence";
-import { localKV } from "@/platform/local-store";
+import { commitSettingsDraft } from "./persistence";
 import { afterSettingsWrites, initializeSettingsObservation, settingsObservation } from "./observation-sources";
 import { getDefaultMarkColor } from "@/features/annotations/lib/annotation-prefs";
 import { getUpdateChannel } from "@/platform/update-channel";
@@ -265,7 +262,7 @@ async function commitResult(
   };
 }
 
-export function publishSettingsChanges(origin: DomainActor, changed: SettingChange[]): void {
+function publishSettingsChanges(origin: DomainActor, changed: SettingChange[]): void {
   if (changed.length > 0) {
     const event: SettingsChangedEvent = stampEventCause(
       {
@@ -315,10 +312,6 @@ function enqueueSettingsChanges(
 
 export type SettingsDomain = {
   queries: {
-    modelCatalogRefreshConditions(provider: string): import("@read-aware/core").OperationCondition[];
-    modelCatalog(
-      query: import("@read-aware/core").ModelCatalogQuery,
-    ): Promise<import("@read-aware/core").ModelCatalogPage>;
     snapshot(query?: SettingsQuery): Promise<SettingsSnapshot>;
     observe(query: SettingsQuery, handler: (observation: SettingsObservation) => unknown): () => void;
     discover(query?: SettingsQuery): Promise<SettingCatalogEntry[]>;
@@ -326,7 +319,6 @@ export type SettingsDomain = {
     read(path: string, target?: SettingsQueryTarget): Promise<SettingReadResult>;
   };
   commands: {
-    refreshModelCatalog(provider: string, signal?: AbortSignal): Promise<import("@read-aware/core").ModelCatalogPage>;
     update(changes: SettingChange[], signal?: AbortSignal): Promise<SettingsUpdateResult>;
     resetReading(request: ReadingSettingsReset, signal?: AbortSignal): Promise<SettingsUpdateResult>;
   };
@@ -342,13 +334,6 @@ export function createSettingsDomain(
 ): SettingsDomain {
   initializeSettingsObservation();
   const policy = actorPolicy(origin, access);
-  const authorizeCatalog = () => {
-    if (
-      !["ai.connection.primaryModel", "ai.connection.fastModel"].some((path) => canAccess(policy, "discover", path))
-    ) {
-      throw new AppError("settings/options-forbidden", "Model option discovery is not granted");
-    }
-  };
   const settledSnapshot = async (query?: SettingsQuery) => {
     const accepted = query === undefined ? undefined : structuredClone(query);
     await updateTail;
@@ -356,37 +341,6 @@ export function createSettingsDomain(
   };
   return {
     queries: {
-      modelCatalogRefreshConditions: (provider) => {
-        try {
-          authorizeCatalog();
-        } catch {
-          return [
-            {
-              kind: "permission",
-              state: "unavailable",
-              reason: "catalog-discovery-required",
-              errorCode: "settings/options-forbidden",
-            },
-          ];
-        }
-        if (!networkAllowed)
-          return [
-            {
-              kind: "permission",
-              state: "unavailable",
-              reason: "service:network-required",
-              errorCode: "settings/options-forbidden",
-            },
-          ];
-        return [
-          { kind: "permission", state: "satisfied", reason: "authorized" },
-          ...modelCatalogRefreshConditions(provider),
-        ];
-      },
-      modelCatalog: async (query) => {
-        authorizeCatalog();
-        return queryModelCatalog(query);
-      },
       snapshot: settledSnapshot,
       observe: (query, handler) => {
         const accepted = structuredClone(query);
@@ -449,12 +403,6 @@ export function createSettingsDomain(
       },
     },
     commands: {
-      refreshModelCatalog: (provider, signal) => {
-        authorizeCatalog();
-        if (!networkAllowed)
-          throw new AppError("settings/options-forbidden", "Model catalog refresh requires network authorization");
-        return refreshModelCatalog(provider, signal);
-      },
       resetReading: async (request, signal) => {
         const accepted = structuredClone(request);
         const result = updateTail.then(() =>
@@ -500,71 +448,4 @@ export function createSettingsDomain(
       },
     },
   };
-}
-
-/** Host-only planning. The returned KV bytes never enter the public capability. */
-export async function prepareAtomicSettings(
-  origin: DomainActor,
-  changes: SettingChange[],
-  access?: SettingsAccessPolicy,
-) {
-  initializeSettingsObservation();
-  const accepted = structuredClone(changes);
-  const policy = actorPolicy(origin, access);
-  for (const change of accepted) {
-    if (!canAccess(policy, "write", change.path)) throw new AppError("settings/forbidden", "Setting is not writable");
-    if (
-      ["general.launchAtStartup", "general.fileAssociations", "general.keepRunningInBackground"].includes(change.path)
-    ) {
-      throw new AppError("transaction/invalid-operation", "System side effects cannot join an atomic transaction");
-    }
-  }
-  await updateTail;
-  return afterSettingsWrites(() => {
-    const before = readDraft();
-    const result = applySettingChangesToDraft(before, accepted);
-    const entries = settingsDraftEntries(before, result.draft);
-    const beforeValues = result.changed.flatMap((change) => {
-      const targets =
-        change.target?.kind === "all-books"
-          ? [
-              { kind: "global" as const },
-              ...Object.keys(before.readerOverrides).map((bookId) => ({ kind: "book" as const, bookId })),
-            ]
-          : [change.target ?? { kind: "global" as const }];
-      return targets.map((target) => {
-        const descriptor = settingsSnapshotFromDraft(before, { target }).settings.find(
-          (item) => item.path === change.path,
-        );
-        if (!descriptor) throw new AppError("transaction/invalid-operation", "Setting cannot be restored");
-        return { path: change.path, target, value: descriptor.value } as SettingChange;
-      });
-    });
-    // A book override can later be removed by undo. Retain the inherited
-    // baseline as a read-only native condition, so its event/preview value stays true.
-    const readingBaseline = result.changed.some(
-      (change) =>
-        (change.target?.kind === "book" || change.target?.kind === "all-books") && change.path.startsWith("reading."),
-    )
-      ? [
-          {
-            key: READER_PREFERENCES_KEY,
-            expected: localKV.getItem(READER_PREFERENCES_KEY),
-            value: localKV.getItem(READER_PREFERENCES_KEY),
-          },
-        ]
-      : [];
-    return {
-      changed: result.changed,
-      beforeValues,
-      readingBaseline,
-      revision: settingsObservation.revision,
-      entries: [...entries].map(([key, value]) => ({ key, expected: localKV.getItem(key), value })),
-    };
-  });
-}
-
-export function assertAtomicSettingsRevision(revision: number): void {
-  if (settingsObservation.revision !== revision)
-    throw new AppError("transaction/conflict", "Settings or their providers changed before dispatch");
 }

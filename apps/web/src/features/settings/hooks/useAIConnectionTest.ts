@@ -1,9 +1,6 @@
-import { actorFromEvent } from "@/platform/domain-actor";
 import { useLayoutEffect, useRef, useState } from "react";
-import { AppError } from "@read-aware/core";
 import { describeError, useTranslation } from "@/i18n";
 import { createLogger } from "@/platform/logger";
-import { hostConnectionTestFlows, hostMaintenance } from "@/services/maintenance";
 import type { AIConfig } from "@/features/ai/lib/ai-config";
 import { nativeConnectionTest } from "../lib/test-ai-connection";
 
@@ -24,18 +21,10 @@ export function useAIConnectionTest(config: AIConfig, canTest: boolean, beforeTe
   };
   useLayoutEffect(() => {
     mounted.current = true;
-    const off = hostConnectionTestFlows.bind({
-      open: (request) => {
-        if (active.current) throw new AppError("ui/unavailable", "Connection test is already running");
-        hostMaintenance.revealControl("ai-connection", actorFromEvent(request));
-      },
-      close: () => {}, // No extra dialog or automatic action to dismiss.
-    });
     return () => {
       mounted.current = false;
       // oxlint-disable-next-line react-hooks/exhaustive-deps -- epoch is a generation counter, not a node: cleanup bumps the live value
       epoch.current++;
-      off();
     };
   }, []);
 
@@ -46,15 +35,10 @@ export function useAIConnectionTest(config: AIConfig, canTest: boolean, beforeTe
     setTestResult(null);
     const generation = epoch.current;
     try {
-      const response = await hostConnectionTestFlows.run("test", async (signal) => {
-        signal?.throwIfAborted();
-        const accepted = structuredClone(latest.current.config);
-        latest.current.beforeTest();
-        const result = await nativeConnectionTest.run(accepted);
-        // Changing the form/unmounting cannot certify a different configuration.
-        if (epoch.current !== generation) throw new AppError("ui/superseded", "Test configuration changed");
-        return result;
-      });
+      const accepted = structuredClone(latest.current.config);
+      latest.current.beforeTest();
+      const response = await nativeConnectionTest.run(accepted);
+      // An answer for a configuration the form no longer shows says nothing about the one it does.
       if (mounted.current && epoch.current === generation)
         setTestResult(
           response

@@ -5,8 +5,9 @@ import { pluginToolName } from "@/features/plugins/runtime/plugin-tools";
 import { pluginToolsAtom } from "@/features/plugins/runtime";
 
 /**
- * Tool name → localized label key. Unknown tools (a future backend may add
- * some) fall back to a generic "working" row instead of disappearing.
+ * Tool name → localized label key. A tool without one reads as a generic
+ * "working" row. The first group is of tools the assistant no longer has:
+ * conversations saved with them still say what was done.
  */
 const TOOL_LABEL_KEYS = {
   query_conversation: "chat.tools.query_conversation",
@@ -29,6 +30,13 @@ const TOOL_LABEL_KEYS = {
   reading_action: "chat.tools.reading_action",
   apply_annotation_changes: "chat.tools.apply_annotation_changes",
 
+  import_book: "chat.tools.import_book",
+  read_file: "chat.tools.read_file",
+  export_data: "chat.tools.export_data",
+  sync_now: "chat.tools.sync_now",
+  merge_duplicate_books: "chat.tools.merge_duplicate_books",
+  prepare_book_text: "chat.tools.manage_book_text_task",
+  get_book_text_status: "chat.tools.query_book_text_tasks",
   draw_figure: "chat.tools.draw_figure",
   present_book_image: "chat.tools.present_book_image",
   web_search: "chat.tools.web_search",

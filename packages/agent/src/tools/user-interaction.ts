@@ -5,18 +5,14 @@ export const INTERACTIVE_TOOL_NAMES = [
   "ask_user",
   "ask_user_form",
   "onboard_reader",
-  "delete_book",
   "delete_books",
   "merge_duplicate_books",
   "delete_collection",
-  "delete_annotation",
   "manage_bookmark",
   "manage_memory",
-  "manage_entity",
   "classify_book",
   "manage_book_graph",
   "call_plugin_service",
-  "commit_atomic_transaction",
 ] as const;
 
 export type UserInteractionToolDetails =

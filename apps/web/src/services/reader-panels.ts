@@ -14,13 +14,11 @@ import { readingRuntime } from "../domain/reading-runtime";
 import { watchReaderSession } from "../domain/reader-session-watch";
 import { createLogger } from "../platform/logger";
 import { PendingIntentSlot } from "../platform/pending-intent";
-import { assertReaderPanelWidth, type ResizableReaderPanel } from "@read-aware/core";
 
 type Adapter = {
   apply(panel: ReaderPanel, open: boolean, signal: AbortSignal, origin: DomainActor): Promise<void>;
   /** Show a plugin's panel in the chat's place, or put it away. */
   applyPlugin(id: string, open: boolean, signal: AbortSignal, origin: DomainActor): Promise<void>;
-  applyWidth(panel: ResizableReaderPanel, width: number, signal: AbortSignal, origin: DomainActor): Promise<void>;
   requestCommit(token: number, origin: DomainActor): void;
 };
 type Binding = {
@@ -30,10 +28,7 @@ type Binding = {
   view: ReaderPanelsView;
   release(origin?: DomainActor): void;
 };
-type Operation =
-  | { kind: "panel"; panel: ReaderPanel; open: boolean }
-  | { kind: "plugin"; id: string; open: boolean }
-  | { kind: "width"; panel: ResizableReaderPanel; width: number };
+type Operation = { kind: "panel"; panel: ReaderPanel; open: boolean } | { kind: "plugin"; id: string; open: boolean };
 type Receipt = ReaderPanelReceipt | ReaderPluginPanelReceipt;
 type Request = Operation & {
   binding: Binding;
@@ -45,7 +40,6 @@ const panels: readonly ReaderPanel[] = ["toc", "annotations", "appearance", "cha
 
 /** Whether the committed view is what the operation asked for. */
 function fulfilled(operation: Operation, view: ReaderPanelsView): boolean {
-  if (operation.kind === "width") return view.sizes[operation.panel] === operation.width;
   if (operation.kind === "plugin") {
     const shown = view.pluginPanel?.id === operation.id ? view.pluginPanel : null;
     return operation.open ? shown?.visible === true : shown === null;
@@ -242,21 +236,6 @@ export class ReaderPanelsService {
     return this.dispatch({ kind: "plugin", id, open }, signal, guard, origin) as Promise<ReaderPluginPanelReceipt>;
   }
 
-  setWidth(
-    panel: ResizableReaderPanel,
-    width: number,
-    signal?: AbortSignal,
-    guard?: ReadingSessionGuard,
-    origin: DomainActor = "user",
-  ): Promise<ReaderPanelReceipt> {
-    try {
-      assertReaderPanelWidth(panel, width);
-    } catch (error) {
-      return Promise.reject(error);
-    }
-    return this.dispatch({ kind: "width", panel, width }, signal, guard, origin) as Promise<ReaderPanelReceipt>;
-  }
-
   private dispatch(
     operation: Operation,
     signal?: AbortSignal,
@@ -277,12 +256,10 @@ export class ReaderPanelsService {
     const { intent, settled } = this.pending.begin(request, signal);
     void (async () => {
       const { signal: live } = intent;
-      if (operation.kind !== "width" && operation.open)
+      if (operation.open)
         await this.reading.setControls(true, live, { sessionId: binding.sessionId, bookId: binding.bookId }, origin);
       live.throwIfAborted();
-      if (operation.kind === "width") await binding.adapter.applyWidth(operation.panel, operation.width, live, origin);
-      else if (operation.kind === "plugin")
-        await binding.adapter.applyPlugin(operation.id, operation.open, live, origin);
+      if (operation.kind === "plugin") await binding.adapter.applyPlugin(operation.id, operation.open, live, origin);
       else await binding.adapter.apply(operation.panel, operation.open, live, origin);
       live.throwIfAborted();
       if (!this.pending.holds(intent) || this.binding !== binding) return;

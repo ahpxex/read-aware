@@ -5,14 +5,11 @@ import {
   type BookTextRange,
   type HighlightColor,
   type HighlightStyle,
-  type Id,
 } from "@read-aware/core";
-import type { AnnotationItem, RuntimeDeps } from "../ports";
+import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
-import { threadScopeKey } from "../thread-scope";
 import { resolveBookId } from "./current-book";
 import { textResult } from "./tool-result";
-import { requestUserInteraction } from "./user-interaction";
 import { bookRangeSchema } from "./book-range-schema";
 import type { AgentTurnState } from "./turn-state";
 import { readingFence } from "./spoiler-access";
@@ -20,11 +17,6 @@ import { buildAnnotationBatchTool } from "./annotation-batch-tool";
 import { obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 
 const highlightColorSchema = oneOf(["yellow", "green", "blue", "pink"], { description: "Highlight color" });
-
-function annotationSubject(annotation: AnnotationItem): string {
-  if (annotation.kind === "note") return annotation.body.slice(0, 80) || "Untitled note";
-  return annotation.text.slice(0, 80) || `${annotation.kind} ${annotation.id}`;
-}
 
 /**
  * The host has already captured this exact range from the current reader.
@@ -161,42 +153,5 @@ export function buildAnnotationTools(scope: ThreadScope, deps: RuntimeDeps, stat
     },
   };
 
-  const deleteAnnotation: AgentTool = {
-    name: "delete_annotation",
-    label: "Delete annotation",
-    description:
-      "Permanently delete a note, highlight, or recorded question. The host ALWAYS asks the user for permission before deletion.",
-    parameters: obj({ annotationId: str() }),
-    executionMode: "sequential",
-    execute: async (toolCallId, params, signal, onUpdate) => {
-      const { annotationId } = params as { annotationId: string };
-      const snapshot = await deps.annotations.inspectAnnotation(annotationId as Id);
-      if (!snapshot) throw new AppError("annotations/not-found", `annotation not found: ${annotationId}`);
-      const annotation = snapshot.annotation;
-      const { answer, details } = await requestUserInteraction({
-        deps,
-        toolCallId,
-        threadKey: threadScopeKey(scope),
-        request: {
-          kind: "permission",
-          action: "delete-annotation",
-          subject: annotationSubject(annotation),
-        },
-        signal,
-        onUpdate,
-      });
-      const approved = !answer.cancelled && answer.optionId === "approve";
-      if (!approved) return { ...textResult({ deleted: false, reason: "User declined." }), details };
-      await deps.annotations.applyChanges(
-        [{ op: "remove", annotationId, kind: annotation.kind, expectedRevision: snapshot.revision }],
-        signal,
-      );
-      return {
-        ...textResult({ deleted: true, annotationId, annotationKind: annotation.kind }),
-        details,
-      };
-    },
-  };
-
-  return [createAnnotation, deleteAnnotation, buildAnnotationBatchTool(scope, deps)];
+  return [createAnnotation, buildAnnotationBatchTool(scope, deps)];
 }

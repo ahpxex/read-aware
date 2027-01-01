@@ -1,175 +1,80 @@
-import { expect, spyOn, test } from "bun:test";
-import { JSDOM } from "jsdom";
+/** Trying the AI settings: one answer per press, and only for the settings on screen. */
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { act, StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { AppError, type ConnectionTestReceipt } from "@read-aware/core";
-import { initI18n } from "@/i18n";
-import { workspace } from "@/services/workspace";
+import { AppError } from "@read-aware/core";
+import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { nativeConnectionTest } from "../lib/test-ai-connection";
 import { useAIConnectionTest } from "./useAIConnectionTest";
-import { useMaintenanceSurface } from "./useMaintenanceSurface";
-import { hostMaintenance } from "@/services/maintenance";
-import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 
-if (process.env.AI_TEST_FLOW_CASE === "1") {
-  test("native click owns connection inference and actors receive only final statuses", async () => {
-    const dom = new JSDOM("<!doctype html><div id='root'></div>", { url: "http://localhost" });
-    const globals = {
-      window: dom.window,
-      document: dom.window.document,
-      navigator: dom.window.navigator,
-      localStorage: dom.window.localStorage,
-      IS_REACT_ACT_ENVIRONMENT: true,
-    };
-    const saved = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
-    for (const [key, value] of Object.entries(globals))
-      Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
-    dom.window.HTMLElement.prototype.scrollIntoView = () => {};
-    let shell: NativeShell | undefined;
-    let response = "PRIVATE RESPONSE",
-      flushes = 0,
-      canTest = true;
-    const calls: unknown[] = [];
-    const native = spyOn(nativeConnectionTest, "run").mockImplementation(async (config) => {
-      calls.push(config);
-      return response;
-    });
-    const navigate = spyOn(workspace, "navigate").mockResolvedValue({ status: "completed" } as never);
-    let flow!: ReturnType<typeof useAIConnectionTest>;
-    function Harness() {
-      const ref = useMaintenanceSurface("ai-connection");
-      flow = useAIConnectionTest({ provider: "openai", apiKey: "PRIVATE KEY", model: "model" }, canTest, () => {
-        flushes++;
-      });
-      return (
-        <button type="button" ref={ref} onClick={() => void flow.handleTest()}>
-          Test
-        </button>
-      );
-    }
-    const root = createRoot(dom.window.document.getElementById("root")!);
-    const tick = () => Bun.sleep(0);
-    const request = () => hostMaintenance.requestConnectionTest();
-    try {
-      await initI18n("en");
-      shell = installNativeShell();
-      await act(async () => {
-        root.render(
-          <StrictMode>
-            <Harness />
-          </StrictMode>,
-        );
-      });
-      let pending!: Promise<ConnectionTestReceipt>;
-      for (const text of ["PRIVATE RESPONSE", ""]) {
-        response = text;
-        const before = calls.length;
-        await act(async () => {
-          pending = request();
-          await tick();
-        });
-        expect(dom.window.document.activeElement?.tagName).toBe("BUTTON");
-        expect(calls).toHaveLength(before);
-        expect(flushes).toBe(before);
-        await act(async () => {
-          dom.window.document.querySelector("button")!.click();
-          await tick();
-        });
-        expect(await pending).toEqual({ action: "test", status: text ? "responded" : "empty" });
-        expect(calls).toHaveLength(before + 1);
-        expect(flow.isTesting).toBe(false);
-      }
-      const abort = new AbortController();
-      await act(async () => {
-        pending = hostMaintenance.requestConnectionTest(abort.signal);
-        await tick();
-      });
-      const cancelled = pending.catch((error) => error);
-      await act(async () => {
-        abort.abort();
-        await cancelled;
-        await tick();
-      });
-      expect(await cancelled).toBeInstanceOf(Error);
-      expect(calls).toHaveLength(2);
+const config = { provider: "openai", apiKey: "PRIVATE KEY", model: "model" } as const;
+let app: AppDom;
+let flow: ReturnType<typeof useAIConnectionTest>;
+let saves = 0;
+const run = spyOn(nativeConnectionTest, "run");
+beforeEach(async () => {
+  app = await installAppDom();
+  saves = 0;
+});
+afterEach(async () => {
+  run.mockReset();
+  await app.cleanup();
+});
 
-      canTest = false;
-      await act(async () => {
-        root.render(
-          <StrictMode>
-            <Harness />
-          </StrictMode>,
-        );
-        pending = request();
-        await tick();
-      });
-      await act(async () => {
-        await flow.handleTest();
-      });
-      expect(calls).toHaveLength(2);
-      canTest = true;
-      await act(async () => {
-        root.render(
-          <StrictMode>
-            <Harness />
-          </StrictMode>,
-        );
-      });
-      native.mockRejectedValue(new AppError("ai/network", "PRIVATE FAILURE"));
-      const failed = pending.catch((error) => error);
-      await act(async () => {
-        await flow.handleTest();
-      });
-      expect(await failed).toMatchObject({ code: "ai/network" });
-      expect(flow.testResult?.message).not.toContain("PRIVATE");
-
-      const gate = Promise.withResolvers<string>();
-      native.mockImplementation(() => gate.promise);
-      await act(async () => {
-        pending = request();
-        await tick();
-      });
-      const stale = pending.catch((error) => error);
-      let running!: Promise<void>;
-      await act(async () => {
-        running = flow.handleTest();
-        await tick();
-      });
-      await act(async () => {
-        flow.resetTest();
-        gate.resolve("old configuration reply");
-        await running;
-      });
-      expect(await stale).toMatchObject({ code: "ui/superseded" });
-      expect(flow.testResult).toBeNull();
-
-      await act(async () => {
-        pending = request();
-        await tick();
-      });
-      await act(async () => {
-        root.unmount();
-      });
-      expect(await pending).toEqual({ action: "test", status: "cancelled" });
-    } finally {
-      native.mockRestore();
-      navigate.mockRestore();
-      dom.window.close();
-      for (const [key, descriptor] of saved) {
-        if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-        else Reflect.deleteProperty(globalThis, key);
-      }
-      shell?.restore();
-    }
-  });
-} else {
-  test("isolated mounted AI connection test flow", async () => {
-    const child = Bun.spawn([process.execPath, "test", import.meta.path], {
-      env: { ...process.env, AI_TEST_FLOW_CASE: "1" },
-      stdout: "ignore",
-      stderr: "pipe",
-    });
-    const output = await new Response(child.stderr).text();
-    expect(await child.exited, output).toBe(0);
-  });
+function Form({ canTest = true }: { canTest?: boolean }) {
+  flow = useAIConnectionTest(config, canTest, () => saves++);
+  return (
+    <button type="button" onClick={() => void flow.handleTest()}>
+      Test
+    </button>
+  );
 }
+const mount = (canTest = true) =>
+  app.render(
+    <StrictMode>
+      <Form canTest={canTest} />
+    </StrictMode>,
+  );
+const press = () => app.user.click(app.screen.getByRole("button", { name: "Test" }));
+
+test("a press saves the form, asks the model once and shows what it answered", async () => {
+  await mount();
+  run.mockResolvedValue("Hello");
+  await press();
+  expect(run.mock.calls).toEqual([[config]]);
+  expect(saves).toBe(1);
+  expect(flow.testResult).toMatchObject({ success: true });
+  expect(flow.testResult!.message).toContain("Hello");
+  run.mockResolvedValue("");
+  await press();
+  expect(flow.testResult).toMatchObject({ success: false });
+  expect(flow.isTesting).toBe(false);
+});
+
+test("nothing is asked while the settings cannot be tried", async () => {
+  await mount(false);
+  await press();
+  expect(run).not.toHaveBeenCalled();
+  expect(saves).toBe(0);
+});
+
+test("a failure is explained in the reader's words, never in the error's own", async () => {
+  await mount();
+  run.mockRejectedValue(new AppError("ai/network", "PRIVATE FAILURE"));
+  await press();
+  expect(flow.testResult).toMatchObject({ success: false });
+  expect(flow.testResult!.message).not.toContain("PRIVATE");
+});
+
+test("a second press waits for the first, and an answer for changed settings is not shown", async () => {
+  await mount();
+  const answer = Promise.withResolvers<string>();
+  run.mockImplementation(() => answer.promise);
+  await press();
+  await press();
+  expect(run).toHaveBeenCalledTimes(1);
+  expect(flow.isTesting).toBe(true);
+  await act(async () => flow.resetTest());
+  await act(async () => answer.resolve("old configuration reply"));
+  expect(flow.testResult).toBeNull();
+  expect(flow.isTesting).toBe(false);
+});

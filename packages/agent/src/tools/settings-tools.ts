@@ -10,7 +10,6 @@ import type {
 } from "../settings";
 import type { ThreadScope } from "../thread-scope";
 import { textResult } from "./tool-result";
-import { buildModelCatalogTools } from "./model-catalog-tools";
 import { arr, bool, int, lit, nul, num, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema";
 
 const sectionSchema = union([
@@ -222,5 +221,5 @@ export function buildSettingsTools(scope: ThreadScope, deps: RuntimeDeps): Agent
       );
     },
   };
-  return [getSettings, getSettingOptions, updateSettings, resetReading, ...buildModelCatalogTools(deps)];
+  return [getSettings, getSettingOptions, updateSettings, resetReading];
 }

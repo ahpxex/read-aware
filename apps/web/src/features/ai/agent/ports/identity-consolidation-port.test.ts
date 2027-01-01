@@ -4,18 +4,25 @@ import { createInMemoryDeps } from "@read-aware/agent/testing";
 import * as domain from "@/domain/identity-consolidation";
 import * as entities from "@/domain/entity-registry";
 import { identityHost } from "@tests/helpers/identity-host";
-import { entityHost } from "@tests/helpers/entity-host";
 import { buildRuntimeDeps } from "./index";
 
 test("automatic runtime uses the production identity port through structured inference and host event minting", async () => {
-  const host = identityHost(),
-    registry = entityHost();
+  const host = identityHost();
   host.controls.receipt.emittedEventIds = ["event-1", "event-2"];
   host.controls.snapshot.sources[0]!.memory.updatedAt = new Date().toISOString();
   const spies = [
     spyOn(domain.identityConsolidationPort, "snapshot").mockImplementation(host.service.snapshot),
     spyOn(domain.identityConsolidationPort, "commit").mockImplementation(host.service.commit),
-    spyOn(entities, "queryEntities").mockImplementation(registry.service.query),
+    spyOn(entities, "queryEntities").mockResolvedValue({
+      kind: "identities",
+      canonicalId: null,
+      canonicalDefinition: null,
+      items: [],
+      offset: 0,
+      nextOffset: null,
+      total: 0,
+      revision: `entities1:${"a".repeat(64)}`,
+    }),
   ];
   const { deps } = createInMemoryDeps({ memories: [host.controls.snapshot.sources[0]!.memory] });
   const ports = buildRuntimeDeps();

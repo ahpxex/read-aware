@@ -4,21 +4,15 @@
  * asks recorded by earlier versions included.
  */
 import type { AnnotationsPort } from "@read-aware/agent";
-import { createDomainApi } from "@/domain";
+import { createAnnotationsDomain } from "@/domain/annotations";
 
 export function createAnnotationsPort(): AnnotationsPort {
-  const annotations = createDomainApi("agent").annotations;
+  const annotations = createAnnotationsDomain("agent");
   return {
     inspectAnnotation: (id) => annotations.queries.inspect(id),
     applyChanges: (changes, signal) => annotations.commands.applyChanges(changes, signal),
     pageAnnotations: (input) => annotations.queries.page(input),
     getAnnotation: (id) => annotations.queries.get(id),
-    listAnnotations: async (filter) =>
-      annotations.queries.list({
-        bookId: filter?.bookId ? String(filter.bookId) : undefined,
-        query: filter?.query,
-        kind: filter?.kind,
-      }),
     createHighlight: async ({ bookId, text, anchor, chapter, color, style, range }, signal) =>
       annotations.commands.createHighlight(
         {

@@ -1,8 +1,7 @@
-import { useRef, type ComponentProps, type ReactNode } from "react";
+import { type ComponentProps, type ReactNode } from "react";
 import { ScrollArea } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useContentsLabels } from "../hooks/useContentsLabels";
-import { useReaderFocusTarget } from "../hooks/useReaderFocusTarget";
 import type { TocEntry } from "../lib/reader-types";
 import { ReaderNotesList } from "./ReaderNotesList";
 import { ReaderTocList } from "./ReaderTocList";
@@ -38,8 +37,6 @@ export function ReaderContentsPanel({
   activeIndex: number;
   onChapterSelect: (href: string) => void;
 }) {
-  const listRef = useRef<HTMLDivElement | null>(null);
-  useReaderFocusTarget(book.id, "toc", listRef);
   const labels = useContentsLabels(book, entries, shown && view === "contents");
   if (view === "notes")
     return (
@@ -56,7 +53,7 @@ export function ReaderContentsPanel({
     <ScrollArea className="h-full min-h-0">
       {/* No horizontal padding here: the rows carry it themselves, so the
           current chapter's highlight reaches both edges. */}
-      <div ref={listRef} tabIndex={-1} className={`flex flex-col py-4 ${SCROLL_BODY}`}>
+      <div tabIndex={-1} className={`flex flex-col py-4 ${SCROLL_BODY}`}>
         <ReaderTocList
           bookId={book.id}
           entries={entries}

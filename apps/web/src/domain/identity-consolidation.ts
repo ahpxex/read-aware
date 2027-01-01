@@ -2,9 +2,6 @@ import { runDomainWrite } from "../platform/domain-write-gate";
 import {
   identityProfileContext,
   normalizeIdentityConsolidationPlan,
-  normalizeProfileInspectionQuery,
-  profileInspectionPage,
-  type ProfileInspectionQuery,
   type IdentityConsolidationPort,
   type IdentityConsolidationReceipt,
   type IdentityConsolidationSnapshot,
@@ -96,28 +93,17 @@ export function createIdentityConsolidationService(host: IdentityHost) {
       }),
     );
   };
-  const readContextSnapshot = async (signal?: AbortSignal) => {
-    signal?.throwIfAborted();
-    await host.initialize();
-    signal?.throwIfAborted();
-    const observed = await host.invoke<ProfileContextSnapshot>("profile_context");
-    signal?.throwIfAborted();
-    return observed;
-  };
-  const checkContext = (observed: ProfileContextSnapshot) => {
-    const result = identityProfileContext(observed);
-    if (result.derivedStatus === "invalid") host.warn("Invalid consolidated profile omitted from context");
-    return result;
-  };
   return {
     snapshot,
     commit,
-    context: async (signal?: AbortSignal) => checkContext(await readContextSnapshot(signal)),
-    inspect: async (input?: ProfileInspectionQuery, signal?: AbortSignal) => {
-      const query = normalizeProfileInspectionQuery(input);
-      const result = await profileInspectionPage(await readContextSnapshot(signal), query);
+    context: async (signal?: AbortSignal) => {
       signal?.throwIfAborted();
-      if (result.derivedStatus === "invalid") host.warn("Invalid consolidated profile omitted from inspection");
+      await host.initialize();
+      signal?.throwIfAborted();
+      const observed = await host.invoke<ProfileContextSnapshot>("profile_context");
+      signal?.throwIfAborted();
+      const result = identityProfileContext(observed);
+      if (result.derivedStatus === "invalid") host.warn("Invalid consolidated profile omitted from context");
       return result;
     },
   };
@@ -135,4 +121,3 @@ export const identityConsolidationPort: IdentityConsolidationPort = {
   commit: service.commit,
 };
 export const readProfileContext = service.context;
-export const inspectProfileContext = service.inspect;

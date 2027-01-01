@@ -2,6 +2,7 @@ import {
   AppError,
   normalizeEntityDecision,
   normalizeEntityQuery,
+  type EntityDecision,
   type EntityDefinition,
   type EntityPage,
 } from "@read-aware/core";
@@ -14,7 +15,9 @@ type State = {
   roots: Map<string, string>;
   version: number;
 };
+type EntityDecisionReceipt = { entityId: string; canonicalId: string; changed: boolean; revision: string };
 export type EntityRegistryFixture = RuntimeDeps["entityRegistry"] & {
+  decide(input: EntityDecision, signal?: AbortSignal): Promise<EntityDecisionReceipt>;
   fork(): EntityRegistryFixture;
   state(): State;
   adopt(other: EntityRegistryFixture, expectedRevision: string): void;

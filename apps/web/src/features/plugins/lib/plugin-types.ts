@@ -107,8 +107,6 @@ export type RegisteredTool = PluginToolDefinition &
 
 export type RegisteredAgentContextProvider = PluginAgentContextProvider &
   ContributionBrand & {
-    /** Host-owned realm guard; plugin-supplied values are never retained. */
-    readingIntentLifetime?: AbortSignal;
     bookAccess?: PluginBookAccess;
     assertBookAccess?: (bookId: string) => void;
   };

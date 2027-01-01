@@ -52,7 +52,7 @@ import { importBook } from "../features/library/lib/book-import";
 import { getBookEnrichment, retryBookEnrichment } from "./book-enrichment";
 import { getBookContentState } from "./book-content-state";
 import { listDuplicateBooks, previewBookMerge, mergeDuplicateBooks, resolveMergedBook } from "./book-merge";
-import { listBookFormats } from "./book-inspection";
+import { listBookFormats } from "./book-formats";
 import { searchBookText, searchShelfText, type BookTextSearchSource } from "../features/library/lib/book-text-search";
 import { getBookNavigationToc, searchBookLocations } from "../features/library/lib/book-content-navigation";
 import { listBookNavigationTargets } from "../features/library/lib/book-navigation-targets";

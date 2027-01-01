@@ -92,6 +92,11 @@
       "control_book_reference": "本の中の参照を表示しています",
       "reading_action": "読書タスクを開始しています",
       "apply_annotation_changes": "注釈を更新しています",
+      "import_book": "本を追加しています",
+      "read_file": "ファイルを読んでいます",
+      "export_data": "すべてのデータを書き出しています",
+      "sync_now": "同期しています",
+      "merge_duplicate_books": "重複した本をまとめています",
       "draw_figure": "図を描いています",
       "present_book_image": "本の挿絵を表示しています"
     },

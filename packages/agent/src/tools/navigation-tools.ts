@@ -1,17 +1,11 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import {
-  normalizeBookRangeQuery,
-  normalizeBookNavigationTargetsQuery,
-  type BookRangeQuery,
-  type BookNavigationTargetsQuery,
-} from "@read-aware/core";
+import { normalizeBookNavigationTargetsQuery, type BookNavigationTargetsQuery } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
 import { resolveBookId } from "./current-book";
 import { readingFence } from "./spoiler-access";
 import { textResult } from "./tool-result";
 import type { AgentTurnState } from "./turn-state";
-import { bookRangeSchema } from "./book-range-schema";
 import { bool, int, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 
 export function buildNavigationTools(scope: ThreadScope, deps: RuntimeDeps, state?: AgentTurnState): AgentTool[] {
@@ -79,27 +73,6 @@ export function buildNavigationTools(scope: ThreadScope, deps: RuntimeDeps, stat
           signal,
         );
         return textResult(result);
-      },
-    },
-    {
-      name: "read_book_range",
-      label: "Read a book range",
-      description:
-        "Read a versioned range returned by find_book_locations, without opening or moving the reader. Do not invent or rewrite its bookId, contentVersion or CFI. Returns bounded text, same-section context and nextOffset for continuation. A stale/missing range requires a fresh search. The current narrative book's original reading fence still applies, even to a known range.",
-      parameters: obj({
-        range: bookRangeSchema,
-        offset: opt(int({ minimum: 0 })),
-        limit: opt(int({ minimum: 2, maximum: 12000 })),
-        contextChars: opt(int({ minimum: 0, maximum: 2000 })),
-      }),
-      execute: async (_id, params, signal) => {
-        const query = normalizeBookRangeQuery(params as BookRangeQuery);
-        const fence = readingFence(scope, state, query.range.bookId);
-        const page = await deps.bookText.readRange(
-          { ...query, ...(fence ? { throughChapterIndex: fence.throughChapterIndex } : {}) },
-          signal,
-        );
-        return textResult(page);
       },
     },
   ];

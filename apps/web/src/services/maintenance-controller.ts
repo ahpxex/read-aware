@@ -24,15 +24,6 @@ export function maintenanceSection(surface: HostMaintenanceSurface): WorkspaceSe
 }
 
 type Adapter = {
-  requestConnectionTest?(
-    signal?: AbortSignal,
-    origin?: DomainActor,
-  ): ReturnType<HostMaintenancePort["requestConnectionTest"]>;
-  requestBackup?(
-    action: import("@read-aware/core").BackupAction,
-    signal?: AbortSignal,
-    origin?: DomainActor,
-  ): ReturnType<HostMaintenancePort["requestBackup"]>;
   snapshot(): HostMaintenanceSnapshot;
   check(signal?: AbortSignal, origin?: DomainActor): Promise<HostMaintenanceSnapshot>;
   navigate(section: WorkspaceSettingsSection, signal?: AbortSignal, origin?: DomainActor): Promise<unknown>;
@@ -46,17 +37,6 @@ export class HostMaintenanceService implements HostMaintenancePort {
 
   async snapshot() {
     return this.adapter.snapshot();
-  }
-  requestConnectionTest(signal?: AbortSignal, origin: DomainActor = "user") {
-    signal?.throwIfAborted();
-    if (!this.adapter.requestConnectionTest) throw new AppError("ui/unavailable", "AI test controls are unavailable");
-    return this.adapter.requestConnectionTest(signal, causalActor(origin));
-  }
-  requestBackup(action: import("@read-aware/core").BackupAction, signal?: AbortSignal, origin: DomainActor = "user") {
-    signal?.throwIfAborted();
-    if (action !== "import" && action !== "export") throw new AppError("ui/invalid-target", "Invalid backup action");
-    if (!this.adapter.requestBackup) throw new AppError("ui/unavailable", "Backup controls are unavailable");
-    return this.adapter.requestBackup(action, signal, causalActor(origin));
   }
   checkForUpdates(signal?: AbortSignal, origin: DomainActor = "user") {
     return this.adapter.check(signal, causalActor(origin));

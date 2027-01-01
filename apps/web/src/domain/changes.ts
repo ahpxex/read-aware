@@ -85,7 +85,8 @@ const eventAreas: Record<DomainEventType, readonly ChangeArea[]> = {
   "book.chapterDigested": MEMORY,
   "book.narrativityClassified": MEMORY,
   "book.spoilerProtectionSet": MEMORY,
-  "context.bundlePublished": MEMORY,
+  // Retired: the store ignores it.
+  "context.bundlePublished": NONE,
   "profile.onboarded": MEMORY,
   "profile.updated": MEMORY,
   "entity.resolved": MEMORY,

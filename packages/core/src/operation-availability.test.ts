@@ -3,7 +3,6 @@ import type { AppError } from "./errors";
 import {
   assertOperationAvailable,
   normalizeOperationAvailability,
-  normalizePluginOperationAvailability,
   operationAvailability,
 } from "./operation-availability";
 
@@ -14,9 +13,6 @@ test("availability rejects arbitrary operations and distinguishes missing prereq
     {},
     { operation: "sql" },
     { operation: "llm.infer", model: "secret" },
-    { operation: "maintenance.requestBackup", action: "send" },
-    { operation: "diagnostics.requestReport", action: "import" },
-    { operation: "maintenance.requestConnectionTest", action: "test" },
     { operation: "llm.infer", images: 1 },
     { operation: "llm.infer", endpoint: "private" },
   ])
@@ -109,24 +105,13 @@ test("every operation is asked about with its own fields, each read back, and no
     { query: { operation: "resources.pickDirectory" } },
     { query: { operation: "resources.save", resourceId: "r", filename: "notes.md" } },
     { query: { operation: "resources.save", resourceId: "r" } },
-    { query: { operation: "resources.openAssociated", resourceId: "r" } },
-    { query: { operation: "settings.refreshModelCatalog", provider: "openai" } },
-    { query: { operation: "maintenance.requestBackup", action: "import" } },
-    { query: { operation: "maintenance.requestBackup", action: "export" } },
-    { query: { operation: "diagnostics.requestReport", action: "export" } },
-    { query: { operation: "diagnostics.requestReport", action: "send" } },
-    { query: { operation: "maintenance.requestConnectionTest" } },
-    { query: { operation: "diagnostics.requestProjectionRepair" } },
     { query: { operation: "sync.now" } },
-    { query: { operation: "maintenance.checkForUpdates" } },
-    { query: { operation: "diagnostics.verifyProjections" } },
     { query: { operation: "memory.graph.generate", bookId: "b", mode: "catch-up" }, reads: { maxChapters: 20 } },
     { query: { operation: "memory.graph.generate", bookId: "b", mode: "rebuild", maxChapters: 3 } },
     { query: { operation: "ui.commands.execute", command: { id: "go-shelf" } } },
     { query: { operation: "clipboard.writeText", text: "copied" } },
     { query: { operation: "schedules.control", schedule: { pluginId: "p", id: "daily", action: "run" } } },
     { query: { operation: "sync.requestFlow", flow: { action: "connect" } } },
-    { query: { operation: "window.control", request: { action: "restore" } } },
     { query: { operation: "ui.openExternal", url: "https://example.com/" } },
     { query: { operation: "reading.playback", bookId: "b", action: "start" } },
     { query: { operation: "reading.mode.configure", bookId: "b", active: false, modeKey: "m", unitId: "u" } },
@@ -137,33 +122,16 @@ test("every operation is asked about with its own fields, each read back, and no
     expect(normalizeOperationAvailability(query)).toEqual({ ...query, ...reads } as never);
     refused({ ...query, note: "extra" });
   }
-  refused({ operation: "resources.openAssociated", resourceId: "r", filename: "notes.md" });
   refused({ operation: "resources.save", resourceId: "r", filename: "n".repeat(257) });
   refused({ operation: "memory.graph.generate", bookId: "b", mode: "all" });
   refused({ operation: "memory.graph.generate", bookId: "b", mode: "rebuild", maxChapters: 0 });
-  for (const wrapped of [
-    "schedules.control",
-    "sync.requestFlow",
-    "ui.commands.execute",
-    "plugins.callService",
-    "window.control",
-  ])
+  for (const wrapped of ["schedules.control", "sync.requestFlow", "ui.commands.execute", "plugins.callService"])
     refused({ operation: wrapped });
-});
-
-test("a plugin asks about the operations it has, and is told when it names another", () => {
-  expect(normalizePluginOperationAvailability({ operation: "sync.now" })).toEqual({ operation: "sync.now" });
-  for (const operation of ["maintenance.checkForUpdates", "diagnostics.verifyProjections"])
-    expect(() => normalizePluginOperationAvailability({ operation })).toThrow(
-      expect.objectContaining({ code: "plugin/invalid-argument" }),
-    );
 });
 
 test("a named target is text within its limit", () => {
   const targets: { make: (value: unknown) => unknown; max: number }[] = [
     { make: (resourceId) => ({ operation: "resources.save", resourceId }), max: 256 },
-    { make: (resourceId) => ({ operation: "resources.openAssociated", resourceId }), max: 256 },
-    { make: (provider) => ({ operation: "settings.refreshModelCatalog", provider }), max: 128 },
     { make: (bookId) => ({ operation: "memory.graph.generate", mode: "rebuild", bookId }), max: 256 },
     { make: (bookId) => ({ operation: "library.text.prepare", bookId }), max: 256 },
     { make: (bookId) => ({ operation: "reading.playback", action: "start", bookId }), max: 512 },

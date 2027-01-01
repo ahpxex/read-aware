@@ -1,5 +1,5 @@
 /**
- * 标注套件：create_annotation / edit_annotation 的产品行为。
+ * 标注套件：create_annotation / apply_annotation_changes 的产品行为。
  * 重点盯两类失败：高亮没有用原文精确文本（改写/意译），
  * 以及编辑前没有先检索定位到正确的标注。
  */

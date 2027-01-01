@@ -95,6 +95,11 @@
       "control_book_reference": "Zeigt einen Verweis im Buch",
       "reading_action": "Startet eine Leseaufgabe",
       "apply_annotation_changes": "Aktualisiert Anmerkungen",
+      "import_book": "Fügt ein Buch hinzu",
+      "read_file": "Liest eine Datei",
+      "export_data": "Exportiert alle deine Daten",
+      "sync_now": "Synchronisiert",
+      "merge_duplicate_books": "Führt doppelte Bücher zusammen",
       "draw_figure": "Zeichnet eine Abbildung",
       "present_book_image": "Zeigt ein Bild aus dem Buch"
     },

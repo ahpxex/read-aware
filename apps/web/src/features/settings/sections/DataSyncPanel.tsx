@@ -34,7 +34,7 @@ export function DataSyncPanel() {
   const wipe = useSyncExternalStore(subscribeDataWipe, getDataWipeState);
   const deleting = wipe?.phase === "working";
   const reloadRequired = wipe?.phase === "reload-required";
-  const { busy, requested, run, exportDialog, importDialog } = useBackupActions(deleteOpen || wipe !== null);
+  const { busy, run, exportDialog, importDialog } = useBackupActions(deleteOpen || wipe !== null);
 
   const deleteArmed = deleteConfirmText.trim() === DELETE_CONFIRM_PHRASE;
 
@@ -74,7 +74,7 @@ export function DataSyncPanel() {
               ref={exportControlRef}
               variant="outline"
               size="xs"
-              disabled={busy || deleteOpen || deleting || requested === "import"}
+              disabled={busy || deleteOpen || deleting}
               onClick={() => void run("export")}
             >
               {busy ? t("dataSync.working") : t("dataSync.export")}
@@ -89,7 +89,7 @@ export function DataSyncPanel() {
               ref={importControlRef}
               variant="outline"
               size="xs"
-              disabled={busy || deleteOpen || deleting || requested === "export"}
+              disabled={busy || deleteOpen || deleting}
               onClick={() => void run("import")}
             >
               {t("dataSync.import")}
@@ -110,7 +110,7 @@ export function DataSyncPanel() {
               ref={deleteControlRef}
               variant="danger-outline"
               size="xs"
-              disabled={busy || requested !== null || wipe !== null}
+              disabled={busy || wipe !== null}
               onClick={() => setDeleteOpen(true)}
             >
               {t("dataSync.deleteAll.button")}

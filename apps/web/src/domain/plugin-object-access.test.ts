@@ -114,7 +114,6 @@ test("resource leases follow a current grant after A to B and reject the old boo
     read: async () => new Uint8Array([7]).buffer,
     append: async (_id, offset, bytes) => offset + bytes.length,
     commit: async () => {},
-    commitContext: async () => {},
     save: async () => false,
     copyImage: async () => ({ copied: true, width: 1, height: 1 }),
     imagePreview: async () => new Uint8Array([1]).buffer,

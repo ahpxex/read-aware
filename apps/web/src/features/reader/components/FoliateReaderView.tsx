@@ -610,10 +610,7 @@ export function FoliateReaderView({
 
   // Footnote popover: the engine loads + extracts the note into an off-screen
   // staging view; we read its text and show it in the popover.
-  const { footnote, setFootnote, closeFootnote, beginNativeFootnote } = useReferencePreview(
-    selectedBook?.id,
-    t("footnote.note"),
-  );
+  const { footnote, setFootnote, closeFootnote, beginFootnote } = useReferencePreview(selectedBook?.id);
   const footnoteHandlerRef = useRef<FoliateFootnoteHandler | null>(null);
   const footnoteAnchorRectRef = useRef<SelectionOverlayRect | null>(null);
   const footnoteStageRef = useRef<HTMLDivElement | null>(null);
@@ -2636,7 +2633,7 @@ export function FoliateReaderView({
           const handler = footnoteHandlerRef.current;
           if (handler && book)
             void handler
-              .handle(book, event as CustomEvent<FoliateLinkDetail>, beginNativeFootnote())
+              .handle(book, event as CustomEvent<FoliateLinkDetail>, beginFootnote())
               ?.catch((error) => log.warn("Could not render footnote", error));
           void nativeLinksRef.current?.handle(event as CustomEvent<FoliateLinkDetail>);
         };
@@ -3130,8 +3127,6 @@ export function FoliateReaderView({
       />
       {footnote && (
         <ReaderFootnotePopover
-          key={footnote.previewId ?? "native"}
-          foreground={!!footnote.previewId}
           anchorRect={footnote.anchorRect}
           label={footnote.label}
           text={footnote.text}

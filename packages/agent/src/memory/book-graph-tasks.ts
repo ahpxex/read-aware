@@ -15,9 +15,6 @@ export interface BookGraphTaskExecution {
   rebuild: boolean;
   maxChapters: number;
   targets?: readonly number[];
-  preparedDigest?(
-    chapter: number,
-  ): Promise<{ digest: import("@read-aware/core").ChapterDigest; revision: string } | undefined>;
   signal: AbortSignal;
   onStarted(): void;
   onPlan(chapters: number[]): void | Promise<void>;

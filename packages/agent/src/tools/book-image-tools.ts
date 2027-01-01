@@ -81,52 +81,6 @@ export function buildBookImageTools(scope: ThreadScope, deps: RuntimeDeps, state
         return textResult(result);
       },
     },
-    {
-      name: "open_book_image_resource",
-      label: "Prepare book illustration",
-      executionMode: "sequential",
-      description:
-        "Copy one embedded image from list_book_images into this conversation's temporary sealed resource. Copy the descriptor unchanged. Rechecks source section/version and narrative reading fence before loading; no network requests or original-book export bypass. Returns ready/missing/external/unsupported; ready means bytes copied, NOT decoded pixels or visual understanding. No image bytes, source URL or paths enter the model, and no viewer opens. Max 16 MiB; references last one hour and share existing resource quotas. Use manage_resource(request.operation=save) or manage_resource(request.operation=copyImage) only on user intent; clipboard decoding may reject unsupported formats. Release the reference when finished.",
-      parameters: imageParameters,
-      execute: async (_id, params, signal) => {
-        signal?.throwIfAborted();
-        const query = normalizeBookImageQuery(params as BookImageQuery),
-          fence = access(query.image.bookId);
-        const result = await withSourceRecovery(query.image.bookId, () =>
-          deps.bookText.openImageResource(threadScopeKey(scope), { ...query, ...fence }, signal),
-        );
-        signal?.throwIfAborted();
-        return textResult(result);
-      },
-    },
-    requires(
-      {
-        name: "show_book_image",
-        label: "Show book illustration",
-        executionMode: "sequential",
-        description:
-          "To show an illustration in your reply use present_book_image; this one opens it over the book. On explicit user intent, open an embedded image from list_book_images in the currently open book's native lightbox. Copy its versioned descriptor unchanged; open that book first. Preserves the narrative reading fence and does not fetch remote images or navigate. Opened means the matching viewer committed, not successful pixel decoding or model vision. Returns not-opened for missing/external/unsupported images. Use the returned snapshot.id with control_reader_image to zoom, pan, rotate, reset or close. No temporary resource handle is created; viewer bytes are released on replacement/close. A later user click, request or book change supersedes a pending opening.",
-        parameters: imageParameters,
-        execute: async (_id, params, signal) => {
-          signal?.throwIfAborted();
-          const query = normalizeBookImageQuery(params as BookImageQuery),
-            fence = access(query.image.bookId);
-          const session = await deps.reader.getSession();
-          signal?.throwIfAborted();
-          if (session.status !== "ready" || !session.sessionId)
-            throw new AppError("reader/unavailable", "Open the image book first");
-          const result = await withSourceRecovery(query.image.bookId, () =>
-            deps.reader.openImage({ ...query, ...fence }, signal, {
-              sessionId: session.sessionId!,
-              bookId: query.image.bookId,
-            }),
-          );
-          signal?.throwIfAborted();
-          return textResult(result);
-        },
-      },
-      { kind: "reader" },
-    ),
     requires(
       {
         name: "read_book_image",

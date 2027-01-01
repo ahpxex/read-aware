@@ -73,8 +73,8 @@ function followStoredSizes(set: (sizes: ReaderPanelSizes) => void): () => void {
 export const readerPanelSizesAtom = atom<ReaderPanelSizes>(readReaderPanelSizes());
 readerPanelSizesAtom.onMount = followStoredSizes;
 
-/** The stored widths alone: what a resize handle commits on release, or an
- * agent or plugin sets — never a drag in progress. The page's reserved room
+/** The stored widths alone: what a resize handle commits on release, or a
+ * plugin sets — never a drag in progress. The page's reserved room
  * follows these, so dragging a dock reflows the book once, when it ends. */
 export const committedReaderPanelSizesAtom = atom<ReaderPanelSizes>(readReaderPanelSizes());
 committedReaderPanelSizesAtom.onMount = followStoredSizes;

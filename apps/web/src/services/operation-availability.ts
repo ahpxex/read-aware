@@ -11,7 +11,6 @@ import {
 } from "@read-aware/core";
 import { readingRuntime } from "../domain/reading-runtime";
 import { hostIOConditions } from "./host-io";
-import { hostWindow } from "./window";
 import { hostSync } from "./sync";
 import { getAIConfig, type AIConfig } from "../features/ai/lib/ai-config";
 import { accountFromConfig } from "../features/ai/agent/account";
@@ -106,25 +105,13 @@ export async function checkOperationAvailability(
 ): Promise<OperationAvailability> {
   const query = normalizeOperationAvailability(input);
   signal?.throwIfAborted();
-  if (
-    query.operation === "resources.pickDirectory" ||
-    query.operation === "resources.save" ||
-    query.operation === "resources.openAssociated"
-  ) {
+  if (query.operation === "resources.pickDirectory" || query.operation === "resources.save") {
     return operationAvailability(query, [condition("object", "unknown", "resource-owner-required")]);
   }
   if (query.operation === "schedules.control") {
     const { pluginSchedules } = await import("../features/plugins/runtime/plugin-scheduler");
     signal?.throwIfAborted();
     return operationAvailability(query, pluginSchedules.conditions(query.schedule));
-  }
-  if (query.operation === "settings.refreshModelCatalog") {
-    const { createSettingsDomain } = await import("../domain/settings/domain");
-    signal?.throwIfAborted();
-    return operationAvailability(
-      query,
-      createSettingsDomain("agent").queries.modelCatalogRefreshConditions(query.provider),
-    );
   }
   if (query.operation === "ui.commands.execute") {
     const { trustedHostCommands } = await import("./host-command-runtime");
@@ -144,52 +131,6 @@ export async function checkOperationAvailability(
     return operationAvailability(query, [
       { kind: "permission", state: "satisfied", reason: "authorized" },
       ...hostIOConditions(query),
-    ]);
-  }
-  if (query.operation === "window.control") {
-    return operationAvailability(query, [
-      { kind: "permission", state: "satisfied", reason: "authorized" },
-      ...(await hostWindow.conditions(query.request, signal)),
-    ]);
-  }
-  if (
-    query.operation === "maintenance.requestBackup" ||
-    query.operation === "maintenance.requestConnectionTest" ||
-    query.operation === "diagnostics.requestReport" ||
-    query.operation === "diagnostics.requestProjectionRepair"
-  ) {
-    if (!isTauri())
-      return operationAvailability(query, [
-        condition("provider", "unavailable", "host-flow-desktop-required", "ui/unavailable"),
-      ]);
-    const flow =
-      query.operation === "maintenance.requestBackup"
-        ? (await import("./maintenance")).hostBackupFlows
-        : query.operation === "maintenance.requestConnectionTest"
-          ? (await import("./maintenance")).hostConnectionTestFlows
-          : query.operation === "diagnostics.requestReport"
-            ? (await import("./diagnostics")).hostDiagnosticsFlows
-            : (await import("./diagnostics")).hostProjectionRepairFlow;
-    signal?.throwIfAborted();
-    return operationAvailability(query, [
-      condition("permission", "satisfied", "authorized"),
-      ...flow.requestConditions(),
-    ]);
-  }
-  if (query.operation === "diagnostics.verifyProjections") {
-    const { hostDiagnostics } = await import("./diagnostics");
-    signal?.throwIfAborted();
-    return operationAvailability(query, [
-      condition("permission", "satisfied", "authorized"),
-      ...hostDiagnostics.verificationConditions(),
-    ]);
-  }
-  if (query.operation === "maintenance.checkForUpdates") {
-    const { softwareUpdater } = await import("../features/update/lib/software-update-runtime");
-    signal?.throwIfAborted();
-    return operationAvailability(query, [
-      condition("permission", "satisfied", "authorized"),
-      ...softwareUpdater.checkConditions(),
     ]);
   }
   if (query.operation === "sync.requestFlow") {

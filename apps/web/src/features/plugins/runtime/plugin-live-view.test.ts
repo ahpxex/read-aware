@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import type { PluginReactionEvent, PluginViewContent, PluginViewUpdate } from "@read-aware/plugin-types";
-import { deferred } from "@tests/helpers/entity-host";
+import { deferred } from "@tests/helpers/deferred";
 import { createLiveView } from "./plugin-live-view";
 
 const text = (markdown: string): PluginViewContent => ({ kind: "markdown", markdown });

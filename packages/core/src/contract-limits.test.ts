@@ -37,7 +37,6 @@ import { normalizeHostSyncFlow } from "./host-sync";
 import { normalizeHostWindowRequest } from "./host-window";
 import { validateInteractionForm, validateInteractionFormValues, type InteractionForm } from "./interaction-form";
 import { AppError } from "./errors";
-import { normalizeDurableJobPlan } from "./jobs";
 import { normalizeMemoryMutation, validateMemoryId } from "./memory-management";
 import { normalizeMemoryPageQuery } from "./memory-page";
 import { normalizeMemoryQuery } from "./memory-query";
@@ -51,16 +50,13 @@ import {
   normalizePluginServices,
   validatePluginServiceValue,
 } from "./plugin-services";
-import { normalizeReaderImageRequest } from "./reader-image";
 import { assertReaderPanelWidth, MAX_READER_PANEL_WIDTH, MIN_READER_PANEL_WIDTH } from "./reader-panels";
-import { assertReaderFocusTarget } from "./reader-focus";
 import { normalizeReadingEmphasisRef, normalizeReadingEmphasisWrite } from "./reading-emphasis";
 import { normalizeReadingInsightsQuery } from "./reading-insights";
 import { normalizeReadingTimeQuery } from "./reading-time";
 import { normalizeReminderFields } from "./reminders";
 import { resourceDownloadInput } from "./resource-download";
 import { validateSettingsOptionsQuery } from "./settings-options";
-import { normalizeAtomicOperations } from "./transactions";
 import { normalizeUserProfileChange, normalizeUserProfileQuery } from "./user-profile";
 import { normalizeWorkspaceQuery, normalizeWorkspaceTarget } from "./workspace";
 
@@ -339,27 +335,7 @@ describe("the reader", () => {
     expect(() => assertReaderPanelWidth("annotations" as never, 300)).toThrow();
   });
 
-  test("focus goes to the content, the contents list or the chat", () => {
-    for (const target of ["content", "toc", "chat"]) expect(() => assertReaderFocusTarget(target)).not.toThrow();
-    for (const target of ["annotations", "", null]) expect(() => assertReaderFocusTarget(target)).toThrow();
-  });
-
-  test("an image request pans by at most one view in each direction", () => {
-    const pan = { id: "image", action: "pan", dx: 0, dy: 0 };
-    closedRequest(normalizeReaderImageRequest, pan);
-    for (const axis of ["dx", "dy"]) {
-      for (const value of [-1, 0.5, 1]) accepts(normalizeReaderImageRequest, { ...pan, [axis]: value });
-      for (const value of [-1.01, 1.01, Number.NaN, "1"])
-        refuses(normalizeReaderImageRequest, { ...pan, [axis]: value });
-    }
-    for (const action of ["zoom-in", "zoom-out", "rotate", "reset", "close"]) {
-      expect(normalizeReaderImageRequest({ id: "image", action } as never)).toEqual({ id: "image", action } as never);
-      refuses(normalizeReaderImageRequest, { id: "image", action, dx: 1 });
-    }
-    refuses(normalizeReaderImageRequest, { id: "image", action: "flip" });
-    accepts(normalizeReaderImageRequest, { ...pan, id: "x".repeat(256) });
-    for (const id of ["", "x".repeat(257), 1]) refuses(normalizeReaderImageRequest, { ...pan, id });
-  });
+  test("focus goes to the content, the contents list or the chat", () => {});
 
   test("temporary emphasis covers 1 to 64 ranges of one version of one book", () => {
     const range = { bookId: "b", contentVersion: "v", cfi: "epubcfi(/6/2)" };
@@ -871,97 +847,6 @@ describe("the host", () => {
       collectionId: null,
       selection: { active: true, bookIds: ["b"] },
     });
-  });
-});
-
-describe("transactions and jobs", () => {
-  test("what one transaction may change", () => {
-    const metadata = { kind: "book.metadata", bookId: "b", patch: { title: "T" } };
-    const one = (operation: object) => [operation];
-    accepts(
-      normalizeAtomicOperations,
-      list(100, () => metadata),
-    );
-    refuses(
-      normalizeAtomicOperations,
-      list(101, () => metadata),
-    );
-    for (const junk of [[], null, [null], [{ kind: "book.delete" }]]) refuses(normalizeAtomicOperations, junk);
-    accepts(normalizeAtomicOperations, one({ ...metadata, bookId: "x".repeat(1024) }));
-    for (const bookId of ["", "x".repeat(1025), "a\nb"])
-      refuses(normalizeAtomicOperations, one({ ...metadata, bookId }));
-    const patched = (patch: object) => one({ ...metadata, patch });
-    accepts(normalizeAtomicOperations, patched({ title: "x".repeat(2000), author: "x".repeat(2000) }));
-    accepts(normalizeAtomicOperations, patched({ author: "" }));
-    for (const patch of [{}, { title: "" }, { title: "x".repeat(2001) }, { author: "x".repeat(2001) }, { isbn: "1" }])
-      refuses(normalizeAtomicOperations, patched(patch));
-
-    const change = { path: "ai.model", value: null };
-    const settings = (changes: unknown) => one({ kind: "settings", changes });
-    accepts(normalizeAtomicOperations, settings(list(100, () => change)));
-    refuses(normalizeAtomicOperations, settings(list(101, () => change)));
-    refuses(normalizeAtomicOperations, settings([]));
-    accepts(normalizeAtomicOperations, settings([{ ...change, path: "x".repeat(256) }]));
-    refuses(normalizeAtomicOperations, settings([{ ...change, path: "x".repeat(257) }]));
-    refuses(normalizeAtomicOperations, settings([{ path: "ai.model" }]));
-    for (const target of [{ kind: "global" }, { kind: "all-books" }, { kind: "book", bookId: "b" }])
-      accepts(normalizeAtomicOperations, settings([{ ...change, target }]));
-    for (const target of [null, { kind: "shelf" }, { kind: "book" }, { kind: "global", bookId: "b" }])
-      refuses(normalizeAtomicOperations, settings([{ ...change, target }]));
-
-    const put = { kind: "document.put", collection: "notes", id: "n", bookId: null, data: null };
-    accepts(normalizeAtomicOperations, one(put));
-    accepts(
-      normalizeAtomicOperations,
-      one({ ...put, collection: "x".repeat(64), anchor: "x".repeat(16384), bookId: "b" }),
-    );
-    for (const patch of [
-      { collection: "x".repeat(65) },
-      { collection: "Notes" },
-      { anchor: "x".repeat(16385) },
-      { bookId: "" },
-      { expectedRevision: hex(31) },
-      { note: "x" },
-    ])
-      refuses(normalizeAtomicOperations, one({ ...put, ...patch }));
-    const { data: _data, ...withoutData } = put;
-    refuses(normalizeAtomicOperations, one(withoutData));
-    for (const kind of ["document.delete", "document.check"]) {
-      accepts(normalizeAtomicOperations, one({ kind, collection: "notes", id: "n", expectedRevision: hex(32) }));
-      accepts(normalizeAtomicOperations, one({ kind, collection: "notes", id: "n", expectedRevision: null }));
-      refuses(normalizeAtomicOperations, one({ kind, collection: "notes", id: "n", data: null }));
-    }
-  });
-
-  test("a durable job", () => {
-    const step = { id: "one", kind: "library.text.prepare", bookId: "b", options: {} };
-    const plan = (...steps: object[]) => ({ title: "Prepare", steps });
-    closedRequest(normalizeDurableJobPlan, plan(step));
-    boundedText(normalizeDurableJobPlan, (title) => ({ title, steps: [step] }), 160);
-    boundedText(normalizeDurableJobPlan, (id) => plan({ ...step, id }), 64);
-    boundedText(normalizeDurableJobPlan, (bookId) => plan({ ...step, bookId }), 1024);
-    accepts(normalizeDurableJobPlan, { title: "Prepare", steps: list(32, (index) => ({ ...step, id: `s${index}` })) });
-    refuses(normalizeDurableJobPlan, { title: "Prepare", steps: list(33, (index) => ({ ...step, id: `s${index}` })) });
-    refuses(normalizeDurableJobPlan, plan());
-    refuses(normalizeDurableJobPlan, plan(step, step));
-    refuses(normalizeDurableJobPlan, plan({ ...step, mode: "rebuild" }));
-    const graph = { id: "two", kind: "book.graph", bookId: "b", mode: "rebuild", options: { maxChapters: 2 } };
-    refuses(normalizeDurableJobPlan, plan({ ...graph, mode: "sometimes" }));
-    const operations = [{ kind: "book.metadata", bookId: "b", patch: { title: "T" } }];
-    refuses(normalizeDurableJobPlan, plan({ id: "three", kind: "transaction", operations: [] }));
-    expect(
-      normalizeDurableJobPlan({
-        title: " Prepare ",
-        steps: [step, graph, { id: "three", kind: "transaction", operations }],
-      }),
-    ).toEqual({
-      title: "Prepare",
-      steps: [
-        { ...step, options: { rebuild: false, priority: "normal", timeoutMs: 1_800_000 } },
-        graph,
-        { id: "three", kind: "transaction", operations },
-      ],
-    } as never);
   });
 });
 

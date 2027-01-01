@@ -5,14 +5,11 @@
  */
 import type { BookOverview, LibraryPort } from "@read-aware/agent";
 import type { BookStats, BookSummary, Id } from "@read-aware/core";
-import { createDomainApi } from "@/domain";
-import { getBookSummaries, getLibraryCounts } from "@/domain/library";
-import { getBookStatsFor } from "@/domain/reading";
+import { createLibraryDomain, getBookSummaries, getLibraryCounts } from "@/domain/library";
+import { createReadingDomain, getBookStatsFor } from "@/domain/reading";
 import { classifyBookIfUnclassified } from "@/domain/book-classification";
 import { checkBookFiles, exportBookOriginals } from "@/features/library";
 import { agentBookImportTasks } from "@/domain/library-import-tasks";
-import { inspectResourceBook } from "@/domain/book-inspection";
-import { agentResources } from "@/services/resources";
 import { metadataProviders } from "@/domain/metadata-providers";
 
 function toOverview(book: BookSummary, state: BookStats | undefined): BookOverview {
@@ -44,7 +41,8 @@ function toOverview(book: BookSummary, state: BookStats | undefined): BookOvervi
 }
 
 export function createLibraryPort(): LibraryPort {
-  const { library, reading } = createDomainApi("agent");
+  const library = createLibraryDomain("agent");
+  const reading = createReadingDomain("agent");
 
   const listOverviews = async (): Promise<BookOverview[]> => {
     const [summaries, states] = await Promise.all([library.queries.books.list(), reading.queries.stats.list()]);
@@ -55,22 +53,14 @@ export function createLibraryPort(): LibraryPort {
   return {
     listBooks: listOverviews,
     listBookFormats: library.queries.books.listFormats,
-    inspectResource: (threadKey, id, signal) => inspectResourceBook(agentResources(threadKey), id, signal),
     listDuplicates: library.queries.books.listDuplicates,
     previewMerge: library.queries.books.previewMerge,
     mergeDuplicates: library.commands.books.mergeDuplicates,
-    resolveBookId: library.queries.books.resolveId,
-    getEnrichment: library.queries.books.getEnrichment,
-    getContentState: library.queries.books.getContentState,
     // Host composition, like import tasks: not part of the library domain surface plugins receive.
     checkBookFiles: (bookIds, signal) => checkBookFiles(bookIds, signal),
     exportBookFiles: (bookIds, signal) => exportBookOriginals(bookIds, signal),
-    retryEnrichment: library.commands.books.retryEnrichment,
     startImportResource: (threadKey, id, signal) => agentBookImportTasks(threadKey).start(id, signal),
     getImportTask: (threadKey, id, waitMs, signal) => agentBookImportTasks(threadKey).wait(id, waitMs, signal),
-    listImportTasks: async (threadKey) => agentBookImportTasks(threadKey).list(),
-    cancelImportTask: async (threadKey, id) => agentBookImportTasks(threadKey).cancel(id),
-    listBookRemovalCleanup: (query) => library.queries.books.listRemovalCleanup(query),
     getBook: async (bookId) => {
       const book = await library.queries.books.get(String(bookId));
       return book ? toOverview(book, (await reading.queries.stats.forBook(book.id)) ?? undefined) : undefined;
@@ -102,9 +92,7 @@ export function createLibraryPort(): LibraryPort {
     setBookStarred: (bookId, starred) => library.commands.books.setStarred(String(bookId), starred),
     setBookFinished: (bookId, finished) => reading.commands.setFinished(String(bookId), finished),
     classifyBookIfUnclassified,
-    removeBook: (bookId) => library.commands.books.remove(String(bookId)),
     removeBooks: (bookIds) => library.commands.books.removeMany(bookIds),
-    retryBookRemovalCleanup: (bookIds) => library.commands.books.retryRemovalCleanup(bookIds),
     createCollection: (name) => library.commands.collections.create(name),
     renameCollection: (collectionId, name) => library.commands.collections.rename(collectionId, name),
     removeCollection: (collectionId) => library.commands.collections.remove(collectionId),

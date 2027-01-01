@@ -60,11 +60,7 @@ export async function settingsChangeKeys(
 }
 
 /** Only validated catalog edits reach this host-owned transaction. Secrets are never written here. */
-export function settingsDraftEntries(
-  before: SettingsDraft,
-  next: SettingsDraft,
-  applyStartup = false,
-): Map<string, string> {
+function settingsDraftEntries(before: SettingsDraft, next: SettingsDraft, applyStartup = false): Map<string, string> {
   const entries = new Map<string, string>();
   const record = (key: string, previous: unknown, value: unknown) => {
     const encoded = JSON.stringify(value);

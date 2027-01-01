@@ -1,44 +1,17 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import {
-  assertOperationAvailable,
-  describeHostExport,
-  CONTRIBUTION_CATALOG,
-  normalizePluginContributionQuery,
   normalizeClipboardText,
-  normalizeExternalUrl,
   normalizeHostExport,
   normalizePluginDirectoryQuery,
   type HostExportFile,
   type PluginDirectoryQuery,
-  type PluginContributionQuery,
 } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import { textResult } from "./tool-result";
-import { int, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
+import { int, obj, opt, str } from "@earendil-works/pi-schema";
 
 export function buildHostIOTools(deps: RuntimeDeps): AgentTool[] {
   return [
-    {
-      name: "list_plugin_contributions",
-      label: "Registered plugin contributions",
-      description:
-        "Discover currently registered extension identities by contribution point or plugin ID: selection/header/context actions, commands, settings options, voices, content, reader modes, Agent tools/context/retrieval/memory candidates, themes/fonts and sync transports. Returns point/pluginId/key only, never callbacks, data, credentials or settings. Registered is not proof of readiness, visibility, permission or availability in this conversation. A key is not a universally callable handle or settings value; use the appropriate existing host tool and its authorization. Reads no provider data and invokes no plugin. Offset pages can change after registrations change; follow nextOffset, not requested limit.",
-      parameters: obj({
-        point: opt(oneOf(Object.keys(CONTRIBUTION_CATALOG))),
-        pluginId: opt(str({ minLength: 1, maxLength: 256 })),
-        search: opt(str({ maxLength: 200 })),
-        offset: opt(int({ minimum: 0 })),
-        limit: opt(int({ minimum: 1, maximum: 100 })),
-      }),
-      execute: async (_id, params, signal) => {
-        signal?.throwIfAborted();
-        const result = await deps.hostIO.listPluginContributions(
-          normalizePluginContributionQuery(params as PluginContributionQuery),
-        );
-        signal?.throwIfAborted();
-        return textResult(result);
-      },
-    },
     {
       name: "list_installed_plugins",
       label: "Installed plugins",
@@ -66,11 +39,6 @@ export function buildHostIOTools(deps: RuntimeDeps): AgentTool[] {
       execute: async (_id, params, signal) => {
         const text = normalizeClipboardText((params as { text: unknown })?.text);
         signal?.throwIfAborted();
-        if (deps.operationAvailability)
-          assertOperationAvailable(
-            await deps.operationAvailability.check({ operation: "clipboard.writeText", text }, signal),
-          );
-        signal?.throwIfAborted();
         await deps.hostIO.writeClipboard(text, signal);
         return textResult({ copied: true });
       },
@@ -89,31 +57,7 @@ export function buildHostIOTools(deps: RuntimeDeps): AgentTool[] {
       execute: async (_id, params, signal) => {
         const file = normalizeHostExport(params as HostExportFile);
         signal?.throwIfAborted();
-        if (deps.operationAvailability)
-          assertOperationAvailable(
-            await deps.operationAvailability.check({ operation: "ui.exportFile", ...describeHostExport(file) }, signal),
-          );
-        signal?.throwIfAborted();
         return textResult({ saved: await deps.hostIO.exportFile(file, signal) });
-      },
-    },
-    {
-      name: "open_external_url",
-      label: "Open external link",
-      description:
-        "Open an HTTP(S) URL in the user's system browser only in response to an explicit request to open that destination. Never use this to transmit book text, credentials, memories or other private data through a URL. No file, data, javascript, custom application schemes or URL credentials. Completion means handed to the OS, not that the remote page loaded.",
-      parameters: obj({ url: str({ minLength: 1, maxLength: 8192 }) }),
-      executionMode: "sequential",
-      execute: async (_id, params, signal) => {
-        const url = normalizeExternalUrl((params as { url: unknown })?.url);
-        signal?.throwIfAborted();
-        if (deps.operationAvailability)
-          assertOperationAvailable(
-            await deps.operationAvailability.check({ operation: "ui.openExternal", url }, signal),
-          );
-        signal?.throwIfAborted();
-        await deps.hostIO.openExternal(url, signal);
-        return textResult({ dispatched: true });
       },
     },
   ];

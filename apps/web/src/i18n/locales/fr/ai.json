@@ -98,6 +98,11 @@
       "control_book_reference": "Affichage d’une référence du livre",
       "reading_action": "Lancement d’une tâche de lecture",
       "apply_annotation_changes": "Mise à jour des annotations",
+      "import_book": "Ajout d’un livre",
+      "read_file": "Lecture d’un fichier",
+      "export_data": "Exportation de toutes vos données",
+      "sync_now": "Synchronisation",
+      "merge_duplicate_books": "Fusion des livres en double",
       "draw_figure": "Dessin d’une figure",
       "present_book_image": "Affichage d’une image du livre"
     },

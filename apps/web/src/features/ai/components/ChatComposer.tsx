@@ -17,7 +17,6 @@ import { useComposerField } from "../hooks/useComposerField";
 import { useComposerItems } from "../hooks/useComposerItems";
 import { ChatImageAttachment } from "./ChatImageAttachment";
 import { ComposerAttachment } from "./ComposerAttachment";
-import { useReaderFocusTarget } from "@/features/reader/hooks/useReaderFocusTarget";
 import type { DomainActor } from "@/platform/domain-actor";
 import { focusWithReadingSource } from "@/features/reader/lib/reading-document-input";
 
@@ -33,7 +32,6 @@ type ChatComposerProps = {
   target: ComposerTarget;
   /** What an empty field says while the draft carries nothing. */
   placeholder?: string;
-  readerBookId?: string;
   isStreaming: boolean;
   disabled?: boolean;
   /** Send the draft: its text, then the passage, quote and images it carries. False keeps the draft. */
@@ -61,7 +59,7 @@ const BUTTON = "pointer-coarse:h-9 pointer-coarse:w-9";
  * draft and leaves this one's in place for the reader's return.
  */
 export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function ChatComposer(
-  { target, placeholder, isStreaming, disabled = false, onSend, onStop, readerBookId },
+  { target, placeholder, isStreaming, disabled = false, onSend, onStop },
   ref,
 ) {
   const { t } = useTranslation("ai");
@@ -70,7 +68,6 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
   const fileRef = useRef<HTMLInputElement>(null);
   const value = draft.text;
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  useReaderFocusTarget(readerBookId, "chat", textareaRef);
   const composingRef = useRef(false);
 
   // preventScroll: focusing while the panel is still sliding in (translated

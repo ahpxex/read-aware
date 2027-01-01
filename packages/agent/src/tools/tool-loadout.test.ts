@@ -98,15 +98,24 @@ for (const scope of [
         unloadedTools?: string[];
       };
     };
-    const first = await discover("get_book_content_state");
-    expect(first.loadedTools).toEqual(["get_book_content_state"]);
+    const first = await discover("check_book_files");
+    expect(first.loadedTools).toEqual(["check_book_files"]);
     expect(first.unloadedTools).toBeUndefined();
-    noteToolUse(state.loadout, "get_book_content_state");
+    noteToolUse(state.loadout, "check_book_files");
     const unloaded: string[] = [];
-    for (const query of ["resource", "sync", "window", "plugin"])
+    for (const query of [
+      "bookmark",
+      "sync",
+      "image",
+      "plugin",
+      "tag metadata",
+      "settings reset",
+      "classify book",
+      "export file",
+    ])
       unloaded.push(...((await discover(query)).unloadedTools ?? []));
     expect(unloaded.length).toBeGreaterThan(0);
-    expect(unloaded).not.toContain("get_book_content_state");
-    expect(buildModelTools(scope, deps, state).map((t) => t.name)).toContain("get_book_content_state");
+    expect(unloaded).not.toContain("check_book_files");
+    expect(buildModelTools(scope, deps, state).map((t) => t.name)).toContain("check_book_files");
   });
 }

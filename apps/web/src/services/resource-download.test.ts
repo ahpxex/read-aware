@@ -25,9 +25,6 @@ function files() {
       return value.length;
     },
     commit: async () => {},
-    commitContext: async () => {
-      throw Error("Unexpected context seal");
-    },
     save: async () => true,
     read: async (id, offset, length) => data.get(id)!.slice(offset, offset + length).buffer,
     release: async (id) => {

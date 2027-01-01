@@ -120,7 +120,8 @@ const AGGREGATE_ROUTES: Record<DomainEventType, { type: string; idKey: string } 
   "aiMessage.unmarked": { type: "conversation", idKey: "conversationId" },
   "profile.updated": null,
   "profile.onboarded": null,
-  "context.bundlePublished": { type: "contextBundle", idKey: "version" },
+  // Retired: never written, only still present in older logs.
+  "context.bundlePublished": null,
   "entity.resolved": { type: "entity", idKey: "entityId" },
   "entity.merged": { type: "entity", idKey: "keepId" },
   "memory.promoted": { type: "memory", idKey: "memoryId" },

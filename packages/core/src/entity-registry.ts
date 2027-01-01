@@ -20,7 +20,6 @@ export type EntityDecision = { expectedRevision: string } & (
   | { op: "resolve"; entityId: string; kind: string; canonicalName: string; aliases?: string[] }
   | { op: "merge"; keepId: string; mergedId: string }
 );
-export type EntityDecisionReceipt = { entityId: string; canonicalId: string; changed: boolean; revision: string };
 
 const validRevision = (value: unknown): value is string =>
   typeof value === "string" && /^entities1:[a-f0-9]{64}$/.test(value);

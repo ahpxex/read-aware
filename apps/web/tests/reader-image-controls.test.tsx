@@ -2,7 +2,6 @@ import { expect, test } from "bun:test";
 import { act, StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
-import type { ReaderImageAction, ReaderImageReceipt } from "@read-aware/core";
 import { ReaderImageLightbox } from "@/features/reader/components/ReaderImageLightbox";
 import { readingRuntime } from "@/domain/reading-runtime";
 import { readerImage } from "@/services/reader-image";
@@ -13,7 +12,7 @@ import type { BookImageData } from "@/features/library/lib/book-images";
 import { actorCause, actorFromEvent, actorOrigin, causalActor, eventCause } from "@/platform/domain-actor";
 
 if (process.env.READER_IMAGE_CONTROLS_CASE === "1") {
-  test("native lightbox and public controls share zoom, pan, rotation, reset and committed close under StrictMode", async () => {
+  test("the lightbox reports zoom, pan, rotation, reset and its closing under StrictMode", async () => {
     const dom = new JSDOM("<div id='root'></div>", { url: "http://localhost" });
     const observers: ResizeProbe[] = [];
     class ResizeProbe {
@@ -66,22 +65,33 @@ if (process.env.READER_IMAGE_CONTROLS_CASE === "1") {
           </StrictMode>,
         ),
       );
-      const id = readerImage.snapshot()!.id;
       const img = dom.window.document.querySelector("img")!,
         stage = img.parentElement!;
       let width = 600;
       Object.defineProperties(stage, { clientWidth: { get: () => width }, clientHeight: { value: 400 } });
       Object.defineProperties(img, { naturalWidth: { value: 300 }, naturalHeight: { value: 200 } });
-      async function control(action: ReaderImageAction) {
-        let pending!: Promise<ReaderImageReceipt>;
-        await act(async () => {
-          pending = readerImage.control({ id, ...action });
+      const press = (name: string) =>
+        act(async () =>
+          (dom.window.document.querySelector(`[aria-label="${name}"]`) as unknown as HTMLButtonElement).click(),
+        );
+      const key = (key: string) =>
+        act(async () => {
+          stage.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
         });
-        return pending;
-      }
-      expect(await control({ action: "zoom-in" })).toMatchObject({ status: "updated", snapshot: { scale: 1.5 } });
+      const pointer = (type: string, clientX: number, clientY: number) =>
+        act(async () => {
+          const event = new dom.window.MouseEvent(type, { bubbles: true, clientX, clientY });
+          Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true } });
+          stage.dispatchEvent(event);
+        });
+      Object.defineProperty(stage, "setPointerCapture", { value: () => {} });
+      await press("Zoom in");
+      expect(readerImage.snapshot()).toMatchObject({ scale: 1.5 });
       expect(img.style.transform).toContain("scale(1.5)");
-      await control({ action: "pan", dx: 0.25, dy: -0.5 });
+      // A drag moves the enlarged picture; what is reported is a share of the stage.
+      await pointer("pointerdown", 100, 300);
+      await pointer("pointermove", 250, 100);
+      await pointer("pointerup", 250, 100);
       expect(readerImage.snapshot()).toMatchObject({ panX: 0.25, panY: -0.5 });
       expect(img.style.transform).toContain("translate(150px, -200px)");
       const resize = () => {
@@ -100,13 +110,13 @@ if (process.env.READER_IMAGE_CONTROLS_CASE === "1") {
         resize();
       });
       expect(readerImage.snapshot()!.revision).toBe(revision);
-      await control({ action: "rotate" });
+      await press("Rotate");
       expect(readerImage.snapshot()).toMatchObject({ scale: 1, rotation: 90, panX: 0, panY: 0 });
-      await act(async () => (dom.window.document.querySelector('[aria-label="Zoom in"]') as HTMLButtonElement).click());
+      await press("Zoom in");
       expect(readerImage.snapshot()?.scale).toBe(1.5);
-      await control({ action: "reset" });
+      await key("0");
       expect(readerImage.snapshot()).toMatchObject({ scale: 1, rotation: 0 });
-      expect(await control({ action: "close" })).toEqual({ status: "closed", id });
+      await key("Escape");
       expect(readerImage.snapshot()).toBeNull();
       expect(dom.window.document.querySelector('[role="dialog"]')).toBeNull();
     } finally {
@@ -195,30 +205,18 @@ if (process.env.READER_IMAGE_CONTROLS_CASE === "1") {
       if (result.status !== "opened") throw Error("Expected committed image viewer");
       expect(readerImage.snapshot()?.id).toBe(result.snapshot.id);
       expect(eventCause(readerImage.snapshot()!)!.root).toBe(actorCause(opening)!.root);
-      const img = dom.window.document.querySelector("img")!,
-        stage = img.parentElement!;
-      Object.defineProperties(stage, { clientWidth: { value: 600 }, clientHeight: { value: 400 } });
-      let zoomed!: Promise<ReaderImageReceipt>;
-      const zooming = causalActor("agent");
-      await act(async () => {
-        zoomed = readerImage.control({ id: result.snapshot.id, action: "zoom-in" }, undefined, zooming);
-      });
-      expect((await zoomed).status).toBe("updated");
-      expect(eventCause(readerImage.snapshot()!)).toEqual(actorCause(zooming));
       expect(dom.window.document.querySelector("img")?.alt).toBe("API illustration");
       expect(dom.window.document.querySelector("img")?.src).toStartWith("blob:");
-      let close!: Promise<ReaderImageReceipt>;
-      const closing = causalActor("plugin:closer"),
-        retired: object[] = [];
+      const retired: object[] = [];
       const stop = readerImage.observe((value, source) => {
         if (value === null) retired.push(source);
       });
       await act(async () => {
-        close = readerImage.control({ id: result.snapshot.id, action: "close" }, undefined, closing);
+        dom.window.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
       });
-      expect(eventCause(retired.at(-1)!)!.root).toBe(actorCause(closing)!.root);
+      // Closing is the reader's own new action, not a part of what opened the picture.
+      expect(eventCause(retired.at(-1)!)!.root).not.toBe(actorCause(opening)!.root);
       stop();
-      expect(await close).toEqual({ status: "closed", id: result.snapshot.id });
       expect(dom.window.document.querySelector("img")).toBeNull();
       expect(urls.size).toBe(0);
       const held = Promise.withResolvers<BookImageData>();

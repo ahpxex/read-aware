@@ -1,10 +1,10 @@
 import { pluginServices } from "../plugin-services";
 import {
   canUseHostService,
-  normalizePluginOperationAvailability,
+  normalizeOperationAvailability,
   operationAvailability,
   type HostServiceId,
-  type PluginOperation,
+  type OperationAvailabilityQuery,
   type PluginPermission,
 } from "@read-aware/core";
 import { hostEnvironment } from "@/platform/host-environment";
@@ -13,16 +13,16 @@ import { pluginSchedules } from "../plugin-scheduler";
 import type { PluginContext } from "@/features/plugins/lib/plugin-types";
 import type { PluginActorKit } from "./kit";
 
-type PluginQuery = ReturnType<typeof normalizePluginOperationAvailability>;
+type PluginQuery = ReturnType<typeof normalizeOperationAvailability>;
 
-const SERVICE_OF: Partial<Record<PluginOperation, HostServiceId>> = {
+const SERVICE_OF: Partial<Record<OperationAvailabilityQuery["operation"], HostServiceId>> = {
   "clipboard.writeText": "clipboard",
   "ui.openExternal": "network",
   "sync.now": "sync",
   "sync.requestFlow": "sync",
   "llm.infer": "llm",
 };
-const PERMISSION_OF: Partial<Record<PluginOperation, PluginPermission>> = {
+const PERMISSION_OF: Partial<Record<OperationAvailabilityQuery["operation"], PluginPermission>> = {
   "ui.commands.execute": "library:write",
   "library.text.prepare": "library:write",
   "memory.graph.generate": "memory:write",
@@ -68,7 +68,7 @@ export function sessionServiceFacet(kit: PluginActorKit): PluginContext["service
       lifecycle.assertActive(method);
       const signal = callSignal(options);
       signal.throwIfAborted();
-      const query = normalizePluginOperationAvailability(input);
+      const query = normalizeOperationAvailability(input);
       const missing = missingPermission(query);
       if (missing) return refused(query, missing);
       switch (query.operation) {

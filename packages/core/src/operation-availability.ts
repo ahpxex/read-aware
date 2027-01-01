@@ -4,7 +4,6 @@ import { normalizeHostSyncFlow, type HostSyncFlowRequest } from "./host-sync";
 import { normalizeHostCommandRequest, type HostCommandRequest } from "./host-commands";
 import { normalizePluginServiceCall, type PluginServiceCall } from "./plugin-services";
 import { normalizeBookGraphTaskOptions, type BookGraphTaskOptions } from "./book-graph-task";
-import { normalizeHostWindowRequest, type HostWindowRequest } from "./host-window";
 import {
   normalizeClipboardText,
   normalizeExternalUrl,
@@ -29,7 +28,6 @@ export type GraphAvailabilityQuery = {
   mode: "catch-up" | "rebuild";
   maxChapters?: number;
 };
-export type WindowAvailabilityQuery = { operation: "window.control"; request: HostWindowRequest };
 export type ExportAvailabilityQuery = { operation: "ui.exportFile" } & HostExportDescription;
 export type HostIOAvailabilityQuery =
   | ExportAvailabilityQuery
@@ -38,22 +36,12 @@ export type HostIOAvailabilityQuery =
 export type SyncAvailabilityQuery =
   { operation: "sync.now" } | { operation: "sync.requestFlow"; flow: HostSyncFlowRequest };
 export type ScheduleAvailabilityQuery = { operation: "schedules.control"; schedule: PluginScheduleControl };
-export type ModelCatalogAvailabilityQuery = { operation: "settings.refreshModelCatalog"; provider: string };
-export type UpdateAvailabilityQuery =
-  { operation: "maintenance.checkForUpdates" } | { operation: "diagnostics.verifyProjections" };
-export type HostFlowAvailabilityQuery =
-  | { operation: "maintenance.requestBackup"; action: "import" | "export" }
-  | { operation: "diagnostics.requestReport"; action: "export" | "send" }
-  | { operation: "maintenance.requestConnectionTest" }
-  | { operation: "diagnostics.requestProjectionRepair" };
 export type PluginServiceAvailabilityQuery = { operation: "plugins.callService"; serviceCall: PluginServiceCall };
 export type HostCommandAvailabilityQuery = { operation: "ui.commands.execute"; command: HostCommandRequest };
+/** What a plugin may ask about: the operations its own surface offers. */
 export type OperationAvailabilityQuery =
   | ResourceOperationQuery
   | ScheduleAvailabilityQuery
-  | ModelCatalogAvailabilityQuery
-  | HostFlowAvailabilityQuery
-  | UpdateAvailabilityQuery
   | HostCommandAvailabilityQuery
   | PluginServiceAvailabilityQuery
   | InferenceAvailabilityQuery
@@ -61,45 +49,10 @@ export type OperationAvailabilityQuery =
   | BookTextAvailabilityQuery
   | GraphAvailabilityQuery
   | SyncAvailabilityQuery
-  | WindowAvailabilityQuery
   | HostIOAvailabilityQuery;
-/** What a plugin may ask about: the operations its own surface offers. */
-export const PLUGIN_OPERATIONS = [
-  "clipboard.writeText",
-  "library.text.prepare",
-  "llm.infer",
-  "memory.graph.generate",
-  "plugins.callService",
-  "reading.mode.configure",
-  "reading.playback",
-  "resources.pickDirectory",
-  "resources.save",
-  "schedules.control",
-  "sync.now",
-  "sync.requestFlow",
-  "ui.commands.execute",
-  "ui.exportFile",
-  "ui.openExternal",
-] as const satisfies readonly OperationAvailabilityQuery["operation"][];
-export type PluginOperation = (typeof PLUGIN_OPERATIONS)[number];
-export type PluginOperationAvailabilityQuery = Extract<OperationAvailabilityQuery, { operation: PluginOperation }>;
-type NormalizedPluginOperationQuery = Extract<NormalizedOperationAvailabilityQuery, { operation: PluginOperation }>;
-const isPluginOperation = (query: NormalizedOperationAvailabilityQuery): query is NormalizedPluginOperationQuery =>
-  (PLUGIN_OPERATIONS as readonly string[]).includes(query.operation);
-
-/** A plugin's query, refused when it names an operation plugins do not have. */
-export function normalizePluginOperationAvailability(input: unknown): NormalizedPluginOperationQuery {
-  const query = normalizeOperationAvailability(input);
-  if (!isPluginOperation(query))
-    throw new AppError("plugin/invalid-argument", `Plugins have no operation ${query.operation}`);
-  return query;
-}
 export type NormalizedOperationAvailabilityQuery =
   | ResourceOperationQuery
   | ScheduleAvailabilityQuery
-  | ModelCatalogAvailabilityQuery
-  | HostFlowAvailabilityQuery
-  | UpdateAvailabilityQuery
   | HostCommandAvailabilityQuery
   | PluginServiceAvailabilityQuery
   | Required<InferenceAvailabilityQuery>
@@ -107,7 +60,6 @@ export type NormalizedOperationAvailabilityQuery =
   | Required<BookTextAvailabilityQuery>
   | (GraphAvailabilityQuery & BookGraphTaskOptions)
   | SyncAvailabilityQuery
-  | WindowAvailabilityQuery
   | HostIOAvailabilityQuery;
 export type OperationConditionState = "satisfied" | "unconfigured" | "unavailable" | "unknown";
 export type OperationCondition = {
@@ -136,18 +88,14 @@ export function normalizeOperationAvailability(input: unknown): NormalizedOperat
     if (Object.keys(raw).some((key) => key !== "operation")) throw invalid();
     return { operation: raw.operation };
   }
-  if (raw.operation === "resources.save" || raw.operation === "resources.openAssociated") {
+  if (raw.operation === "resources.save") {
     if (
-      Object.keys(raw).some(
-        (key) =>
-          !["operation", "resourceId", ...(raw.operation === "resources.save" ? ["filename"] : [])].includes(key),
-      ) ||
+      Object.keys(raw).some((key) => !["operation", "resourceId", "filename"].includes(key)) ||
       typeof raw.resourceId !== "string" ||
       !raw.resourceId ||
       raw.resourceId.length > 256
     )
       throw invalid();
-    if (raw.operation === "resources.openAssociated") return { operation: raw.operation, resourceId: raw.resourceId };
     if (raw.filename !== undefined) normalizeHostExportDescription({ filename: raw.filename as string, byteLength: 0 });
     return {
       operation: raw.operation,
@@ -158,31 +106,6 @@ export function normalizeOperationAvailability(input: unknown): NormalizedOperat
   if (raw.operation === "schedules.control") {
     if (Object.keys(raw).some((key) => key !== "operation" && key !== "schedule")) throw invalid();
     return { operation: raw.operation, schedule: normalizeScheduleControl(raw.schedule as PluginScheduleControl) };
-  }
-  if (raw.operation === "settings.refreshModelCatalog") {
-    if (
-      Object.keys(raw).some((key) => key !== "operation" && key !== "provider") ||
-      typeof raw.provider !== "string" ||
-      !raw.provider.trim() ||
-      raw.provider.length > 128
-    )
-      throw invalid();
-    return { operation: raw.operation, provider: raw.provider };
-  }
-  if (raw.operation === "maintenance.requestBackup" || raw.operation === "diagnostics.requestReport") {
-    if (Object.keys(raw).some((key) => key !== "operation" && key !== "action")) throw invalid();
-    if (raw.operation === "maintenance.requestBackup" && (raw.action === "import" || raw.action === "export"))
-      return { operation: raw.operation, action: raw.action };
-    if (raw.operation === "diagnostics.requestReport" && (raw.action === "export" || raw.action === "send"))
-      return { operation: raw.operation, action: raw.action };
-    throw invalid();
-  }
-  if (
-    raw.operation === "maintenance.requestConnectionTest" ||
-    raw.operation === "diagnostics.requestProjectionRepair"
-  ) {
-    if (Object.keys(raw).some((key) => key !== "operation")) throw invalid();
-    return { operation: raw.operation };
   }
   if (raw.operation === "sync.requestFlow") {
     if (Object.keys(raw).some((key) => key !== "operation" && key !== "flow")) throw invalid();
@@ -223,15 +146,7 @@ export function normalizeOperationAvailability(input: unknown): NormalizedOperat
       ? { operation: raw.operation, text: normalizeClipboardText(raw.text) }
       : { operation: raw.operation, url: normalizeExternalUrl(raw.url) };
   }
-  if (raw.operation === "window.control") {
-    if (Object.keys(raw).some((key) => !["operation", "request"].includes(key))) throw invalid();
-    return { operation: raw.operation, request: normalizeHostWindowRequest(raw.request as HostWindowRequest) };
-  }
-  if (
-    raw.operation === "sync.now" ||
-    raw.operation === "maintenance.checkForUpdates" ||
-    raw.operation === "diagnostics.verifyProjections"
-  ) {
+  if (raw.operation === "sync.now") {
     if (Object.keys(raw).some((key) => key !== "operation")) throw invalid();
     return { operation: raw.operation };
   }

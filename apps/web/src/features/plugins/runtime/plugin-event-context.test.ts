@@ -7,7 +7,7 @@ import * as resources from "@/services/resources";
 import { installNativeShell } from "@tests/helpers/native-shell";
 import { createSettingsDomain } from "@/domain/settings/domain";
 import { emitAppEvent } from "@/platform/app-events";
-import { deferred } from "@tests/helpers/entity-host";
+import { deferred } from "@tests/helpers/deferred";
 
 test("event contexts retain the activation's permissions and resource owner, and stamp real reading commands across await", async () => {
   const makeOwner = resources.createResourceOwner;

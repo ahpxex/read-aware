@@ -32,9 +32,6 @@ export interface DigestBookTickInput {
   onProgress?: (digested: number) => void;
   rebuild?: boolean;
   targets?: readonly number[];
-  preparedDigest?(
-    chapter: number,
-  ): Promise<{ digest: import("@read-aware/core").ChapterDigest; revision: string } | undefined>;
   onStarted?: () => void;
   onPlan?: (chapters: number[]) => void | Promise<void>;
   onChapterAttempted?: (chapter: number) => void;
@@ -161,7 +158,6 @@ async function digestBookTickExclusive(input: DigestBookTickInput): Promise<Dige
     onProgress: input.onProgress,
     rebuild: input.rebuild,
     targets: input.targets,
-    preparedDigest: input.preparedDigest,
     onPlan: input.onPlan,
     onChapterAttempted: input.onChapterAttempted,
     onChapterCommitted: input.onChapterCommitted,

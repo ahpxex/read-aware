@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { createInMemoryDeps } from "../testing/fixtures";
-import { buildDeleteBooksTool, buildListBookRemovalCleanupTool } from "./delete-books";
+import { buildDeleteBooksTool } from "./delete-books";
 
 const scope = { kind: "global" as const, threadId: "batch-test" };
 const seed = () =>
@@ -10,30 +10,6 @@ const seed = () =>
       { id: "b", title: "Beta" },
     ],
   });
-
-test("cleanup discovery forwards bounded cursors, does not write, and cancels late reads", async () => {
-  const { deps, stores } = seed();
-  const abort = new AbortController();
-  const page = { items: [{ bookId: "removed", title: "Removed", removedAt: "2026-09-09" }], nextCursor: "removed" };
-  deps.library.listBookRemovalCleanup = async (query) => {
-    expect(query).toEqual({ after: "before", limit: 1 });
-    return page;
-  };
-  const tool = buildListBookRemovalCleanupTool(deps);
-  expect((await tool.execute("list", { after: "before", limit: 1 })).content[0]).toMatchObject({
-    text: JSON.stringify(page),
-  });
-  expect(stores.interactions).toHaveLength(0);
-  expect(stores.books).toHaveLength(2);
-  await expect(tool.execute("invalid", { limit: 101 })).rejects.toMatchObject({
-    code: "library/invalid-cleanup-query",
-  });
-  deps.library.listBookRemovalCleanup = async () => {
-    abort.abort();
-    return page;
-  };
-  await expect(tool.execute("cancel", {}, abort.signal)).rejects.toMatchObject({ name: "AbortError" });
-});
 
 test("batch uses one approval listing all titles, snapshots IDs, and calls one batch command", async () => {
   const { deps, stores } = seed(),
@@ -57,7 +33,13 @@ test("batch uses one approval listing all titles, snapshots IDs, and calls one b
   expect(stores.interactions[0]).toMatchObject({ action: "delete-books", subject: "1. Alpha\n2. Beta" });
   expect(result.content[0]).toMatchObject({
     type: "text",
-    text: JSON.stringify({ bookIds: ["a", "b"], committed: true, files: { status: "released" } }),
+    text: JSON.stringify({
+      deleted: true,
+      titles: ["Alpha", "Beta"],
+      bookIds: ["a", "b"],
+      committed: true,
+      files: { status: "released" },
+    }),
   });
 });
 
@@ -82,7 +64,7 @@ test("decline, cancellation and unknown IDs never mutate a batch", async () => {
   expect(stores.books).toHaveLength(2);
 });
 
-test("pending cleanup remains explicit and retry never invokes record deletion", async () => {
+test("a file the system would not give up is reported, not hidden", async () => {
   const { deps } = seed();
   deps.library.removeBooks = async (bookIds) => ({
     bookIds,
@@ -90,19 +72,18 @@ test("pending cleanup remains explicit and retry never invokes record deletion",
     files: { status: "pending", errorCode: "fs/permission" },
   });
   const result = await buildDeleteBooksTool(scope, deps).execute("batch", { bookIds: ["a", "b"] });
-  expect(result.content[0]).toMatchObject({
-    text: JSON.stringify({
-      bookIds: ["a", "b"],
-      committed: true,
-      files: { status: "pending", errorCode: "fs/permission" },
-    }),
+  expect(JSON.parse((result.content[0] as { text: string }).text)).toMatchObject({
+    deleted: true,
+    files: { status: "pending", errorCode: "fs/permission" },
   });
-  deps.library.removeBooks = async () => {
-    throw Error("Must not delete records on cleanup");
-  };
-  deps.library.getBooks = async () => [];
-  const retry = await buildDeleteBooksTool(scope, deps).execute("cleanup", { bookIds: ["a", "b"], cleanupOnly: true });
-  expect(retry.content[0]).toMatchObject({
-    text: JSON.stringify({ bookIds: ["a", "b"], files: { status: "pending", errorCode: "library/book-reappeared" } }),
-  });
+});
+
+test("a book conversation removes its own book, under its bare title, and no other", async () => {
+  const { deps, stores } = seed();
+  const tool = buildDeleteBooksTool({ kind: "book", bookId: "a" }, deps);
+  await expect(tool.execute("other", { bookIds: ["b"] })).rejects.toMatchObject({ code: "memory/forbidden" });
+  expect(stores.interactions).toHaveLength(0);
+  await tool.execute("own", {});
+  expect(stores.interactions[0]).toMatchObject({ action: "delete-book", subject: "Alpha" });
+  expect(stores.books.map((book) => book.id)).toEqual(["b"]);
 });

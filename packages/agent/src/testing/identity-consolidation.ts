@@ -2,8 +2,6 @@ import {
   AppError,
   identityProfileContext,
   normalizeIdentityConsolidationPlan,
-  normalizeProfileInspectionQuery,
-  profileInspectionPage,
   type IdentityConsolidationPort,
   type IdentityConsolidationSnapshot,
   type ProfileContext,
@@ -17,7 +15,6 @@ export function createIdentityConsolidationFixture(
   registry: EntityRegistryFixture,
 ): IdentityConsolidationPort & {
   context(): Promise<ProfileContext>;
-  inspect: RuntimeDeps["profile"]["inspectProfileContext"];
 } {
   let derived: unknown = null,
     settled: string | null = null,
@@ -70,13 +67,6 @@ export function createIdentityConsolidationFixture(
   return {
     snapshot,
     context: async () => identityProfileContext(await contextSnapshot()),
-    inspect: async (input, signal) => {
-      const query = normalizeProfileInspectionQuery(input);
-      signal?.throwIfAborted();
-      const page = await profileInspectionPage(await contextSnapshot(), query);
-      signal?.throwIfAborted();
-      return page;
-    },
     commit: async (raw, signal) => {
       const input = normalizeIdentityConsolidationPlan(raw),
         before = await snapshot(signal);

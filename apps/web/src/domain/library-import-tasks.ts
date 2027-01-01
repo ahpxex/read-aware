@@ -23,8 +23,7 @@ export function createBookImportTasks(
       callerSignal?.throwIfAborted();
       signal.throwIfAborted();
       const ref = await resources.stat(resourceId, callerSignal);
-      if (ref.state !== "ready" || ref.source === "context")
-        throw new AppError("ui/invalid-target", "Import requires a sealed book resource");
+      if (ref.state !== "ready") throw new AppError("ui/invalid-target", "Import requires a sealed book resource");
       callerSignal?.throwIfAborted();
       signal.throwIfAborted();
       return owner.start(

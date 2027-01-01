@@ -1,7 +1,5 @@
-import { actorCause, causalActor, eventCause } from "../platform/domain-actor";
 import { expect, test } from "bun:test";
 import { AppError, type ProjectionVerification } from "@read-aware/core";
-import { HostActionFlow } from "./host-action-flow";
 import { ProjectionRepairController } from "./projection-repair-controller";
 
 const report: ProjectionVerification = {
@@ -13,108 +11,72 @@ const report: ProjectionVerification = {
   onlyLiveRows: 1,
   onlyReplayedRows: 2,
 };
-const tick = () => Bun.sleep(0);
 function setup(verify = async () => report) {
-  let calls = 0;
+  let repairs = 0;
   const native = Promise.withResolvers<void>();
-  const flow = new HostActionFlow<{ action: "repair" }, "rebuilt-reload-required">({
-    navigate: async () => {},
-    normalize: (request) => request,
-    completion: () => "rebuilt-reload-required",
-  });
+  const errors: unknown[] = [];
   const controller = new ProjectionRepairController(
-    flow,
     verify,
     async () => {
-      calls++;
+      repairs++;
       await native.promise;
     },
-    () => {},
+    (error) => errors.push(error),
   );
-  const off = flow.bind(controller);
-  return { flow, controller, off, native, calls: () => calls };
+  return { controller, native, errors, repairs: () => repairs };
 }
 
-test("request previews differences; only native confirmation starts repair; durable result survives unmount", async () => {
+test("the differences are shown first; only confirming repairs, and leaving cannot hide the result", async () => {
   const f = setup();
-  const origin = causalActor("plugin:diagnostics");
-  const request = f.flow.request({ action: "repair" }, undefined, origin);
-  await tick();
+  await f.controller.open();
   expect(f.controller.snapshot()).toEqual({ step: "preview", report });
-  expect(f.calls()).toBe(0);
-  expect(eventCause(f.controller.snapshot()!)).toEqual(actorCause(origin));
+  expect(f.repairs()).toBe(0);
   const run = f.controller.confirm();
-  expect(f.calls()).toBe(1);
   expect(f.controller.snapshot()?.step).toBe("working");
-  f.off();
-  f.controller.close(); // Settings navigation must not abandon confirmed work.
+  f.controller.close();
   expect(f.controller.snapshot()?.step).toBe("working");
   f.native.resolve();
   await run;
-  expect(await request).toEqual({ action: "repair", status: "rebuilt-reload-required" });
-  expect(eventCause(f.controller.snapshot()!)).toEqual(eventCause(await request));
-  expect(eventCause(f.controller.snapshot()!)).not.toEqual(actorCause(origin));
-  expect(f.controller.snapshot()?.step).toBe("done");
+  expect(f.repairs()).toBe(1);
   f.controller.close();
   expect(f.controller.snapshot()?.step).toBe("done");
-  expect(() => f.controller.open({ action: "repair" })).toThrow();
+  await expect(f.controller.open()).rejects.toMatchObject({ code: "ui/unavailable" });
 });
 
-test("cancelled preparation cannot produce late preview or repair", async () => {
+test("a check left before it ended shows nothing later and repairs nothing", async () => {
   const pending = Promise.withResolvers<ProjectionVerification>();
-  const f = setup(() => pending.promise),
-    caller = new AbortController();
-  const request = f.flow.request({ action: "repair" }, caller.signal).catch((error) => error);
-  await tick();
-  caller.abort(Error("cancel"));
-  await request;
+  const f = setup(() => pending.promise);
+  const check = f.controller.open();
+  f.controller.close();
   pending.resolve(report);
-  await tick();
+  await check;
   await f.controller.confirm();
   expect(f.controller.snapshot()).toBeNull();
-  expect(f.calls()).toBe(0);
-  f.off();
+  expect(f.repairs()).toBe(0);
 });
 
-test("cancel after confirmation stops the wait but preserves the host reload result", async () => {
-  const f = setup(),
-    caller = new AbortController();
-  const request = f.flow.request({ action: "repair" }, caller.signal).catch((error) => error);
-  await tick();
-  const run = f.controller.confirm();
-  caller.abort(Error("stopped waiting"));
-  f.native.resolve();
-  await run;
-  expect((await request).message).toBe("stopped waiting");
-  expect(f.controller.snapshot()?.step).toBe("done");
-  f.off();
-});
-
-test("incomplete log refuses preparation; native rollback failure never yields a committed receipt", async () => {
+test("an incomplete history refuses the check, and a failed repair never reads as done", async () => {
   const error = new AppError("sync/log-incomplete", "raw detail");
   const incomplete = setup(async () => {
     throw error;
   });
-  const rejected = incomplete.flow.request({ action: "repair" }).catch((value) => value);
-  await tick();
-  expect(await rejected).toBe(error);
-  expect(incomplete.calls()).toBe(0);
-  expect(incomplete.controller.snapshot()?.step).toBe("failed");
-  incomplete.off();
+  await incomplete.controller.open();
+  expect(incomplete.controller.snapshot()).toEqual({ step: "failed", error });
+  await incomplete.controller.confirm();
+  expect(incomplete.repairs()).toBe(0);
+
   const f = setup();
-  const request = f.flow.request({ action: "repair" }).catch((value) => value);
-  await tick();
+  await f.controller.open();
   const run = f.controller.confirm();
   f.native.reject(error);
   await run;
-  expect(await request).toBe(error);
-  expect(f.controller.snapshot()?.step).toBe("failed");
+  expect(f.controller.snapshot()).toEqual({ step: "failed", error });
+  expect(f.errors).toEqual([error]);
   f.controller.close();
   expect(f.controller.snapshot()).toBeNull();
-  f.off();
 });
 
-test("healthy projections cannot trigger an unnecessary rebuild", async () => {
+test("a healthy library is never rebuilt", async () => {
   const f = setup(async () => ({
     ...report,
     consistent: true,
@@ -122,11 +84,7 @@ test("healthy projections cannot trigger an unnecessary rebuild", async () => {
     onlyLiveRows: 0,
     onlyReplayedRows: 0,
   }));
-  const request = f.flow.request({ action: "repair" });
-  await tick();
+  await f.controller.open();
   await f.controller.confirm();
-  expect(f.calls()).toBe(0);
-  f.controller.close();
-  expect((await request).status).toBe("cancelled");
-  f.off();
+  expect(f.repairs()).toBe(0);
 });

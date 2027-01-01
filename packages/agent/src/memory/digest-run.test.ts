@@ -477,20 +477,11 @@ test("digest input and model output budgets fail explicitly before persistence",
   ).rejects.toMatchObject({ code: "memory/output-budget-exceeded" });
 });
 
-test("saved graph plan precedes execution and prepared output avoids a second model call", async () => {
+test("no chapter is read by the model before the plan is taken", async () => {
   const { deps } = fixture(),
     entered = deferred(),
-    persisted = deferred();
-  const snapshot = await deps.bookMemory.inspectDigest("b", 0);
-  const digest = await extractChapterDigest({
-    model,
-    chapterIndex: 0,
-    chapterText: "Text",
-    knownCharacters: [],
-    complete: async () => reply(),
-  });
-  if (!snapshot || !digest) throw Error("Missing fixture");
-  let restored = false;
+    taken = deferred();
+  let calls = 0;
   const work = digestMissingChapters({
     ...deps,
     bookId: "b",
@@ -500,22 +491,19 @@ test("saved graph plan precedes execution and prepared output avoids a second mo
     onPlan: async (chapters) => {
       expect(chapters).toEqual([0]);
       entered.resolve();
-      await persisted.promise;
-    },
-    preparedDigest: async () => {
-      restored = true;
-      return { digest, revision: snapshot.revision };
+      await taken.promise;
     },
     complete: async () => {
-      throw Error("Prepared output must not be regenerated");
+      calls++;
+      return reply();
     },
   });
   await entered.promise;
-  expect(restored).toBe(false);
+  expect(calls).toBe(0);
   expect(await deps.bookMemory.listDigests("b")).toHaveLength(0);
-  persisted.resolve();
+  taken.resolve();
   expect(await work).toMatchObject({ status: "complete", digested: 1 });
-  expect(restored).toBe(true);
+  expect(calls).toBe(1);
 });
 
 test("an automatic pass over a backlog past its budget attempts nothing and says why", async () => {

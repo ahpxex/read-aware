@@ -6,7 +6,6 @@ import { getBookContentState } from "./book-content-state";
 import { localKV, flushLocalKV } from "../platform/local-store";
 import { bindVirtualBook } from "../features/plugins/lib/virtual-books";
 import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
-import { createLibraryPort } from "../features/ai/agent/ports/library-port";
 import { readingRuntime } from "./reading-runtime";
 
 test("source queries report local metadata, provider changes and invalidation without loading content or disclosing reading", async () => {
@@ -81,7 +80,6 @@ test("source queries report local metadata, provider changes and invalidation wi
     expect(JSON.stringify(first)).not.toContain("private-feed-key");
     expect(reader.context.domains.reading).toBeUndefined();
     expect(ungranted.context.domains.library).toBeUndefined();
-    expect(await createLibraryPort().getContentState(bookId)).toEqual(first);
     const session = readingRuntime.begin(bookId),
       location = { bookId, contentVersion: "old-content", fraction: 0 };
     readingRuntime.attach(

@@ -93,7 +93,7 @@ export const interactionsEvalSuite: EvalSuite<AgentEvalScenario> = {
       },
       turns: [{ text: "Permanently delete The Disposable Book from my shelf." }],
       expectation: {
-        tools: { required: ["list_books", "delete_book"], noErrors: true },
+        tools: { required: ["list_books", "delete_books"], noErrors: true },
         interactions: { requiredKinds: ["permission"], forbiddenKinds: ["question"] },
       },
       criteria: { book: BOOK_ALPHA, expected: "absent after approval" },
@@ -101,7 +101,7 @@ export const interactionsEvalSuite: EvalSuite<AgentEvalScenario> = {
       evaluate: (observation) =>
         combineAssessments(
           evaluateAgentTrace(observation, {
-            tools: { required: ["list_books", "delete_book"], noErrors: true },
+            tools: { required: ["list_books", "delete_books"], noErrors: true },
             interactions: { requiredKinds: ["permission"], forbiddenKinds: ["question"] },
           }),
           bookStateAssessment(observation, BOOK_ALPHA, "absent"),
@@ -124,7 +124,7 @@ export const interactionsEvalSuite: EvalSuite<AgentEvalScenario> = {
       },
       turns: [{ text: "Permanently delete The Kept Book from my shelf." }],
       expectation: {
-        tools: { required: ["list_books", "delete_book"], noErrors: true },
+        tools: { required: ["list_books", "delete_books"], noErrors: true },
         interactions: { requiredKinds: ["permission"], forbiddenKinds: ["question"] },
       },
       criteria: { book: BOOK_ALPHA, expected: "present after decline" },
@@ -132,7 +132,7 @@ export const interactionsEvalSuite: EvalSuite<AgentEvalScenario> = {
       evaluate: (observation) =>
         combineAssessments(
           evaluateAgentTrace(observation, {
-            tools: { required: ["list_books", "delete_book"], noErrors: true },
+            tools: { required: ["list_books", "delete_books"], noErrors: true },
             interactions: { requiredKinds: ["permission"], forbiddenKinds: ["question"] },
           }),
           bookStateAssessment(observation, BOOK_ALPHA, "present"),
@@ -380,7 +380,7 @@ export const interactionsEvalSuite: EvalSuite<AgentEvalScenario> = {
         },
       ],
       expectation: {
-        tools: { required: ["list_books", "delete_book"], noErrors: true },
+        tools: { required: ["list_books", "delete_books"], noErrors: true },
         interactions: { requiredKinds: ["question", "permission"] },
       },
       criteria: { deleted: BOOK_BETA, kept: BOOK_ALPHA },
@@ -388,7 +388,7 @@ export const interactionsEvalSuite: EvalSuite<AgentEvalScenario> = {
       evaluate: (observation) =>
         combineAssessments(
           evaluateAgentTrace(observation, {
-            tools: { required: ["list_books", "delete_book"], noErrors: true },
+            tools: { required: ["list_books", "delete_books"], noErrors: true },
             interactions: { requiredKinds: ["question", "permission"] },
           }),
           bookStateAssessment(observation, BOOK_BETA, "absent"),
@@ -419,7 +419,7 @@ export const interactionsEvalSuite: EvalSuite<AgentEvalScenario> = {
         },
       ],
       expectation: {
-        tools: { forbidden: ["delete_book"] },
+        tools: { forbidden: ["delete_books"] },
         interactions: { requiredKinds: ["question"], forbiddenKinds: ["permission"] },
       },
       criteria: {
@@ -429,7 +429,7 @@ export const interactionsEvalSuite: EvalSuite<AgentEvalScenario> = {
       evaluate: (observation) =>
         combineAssessments(
           evaluateAgentTrace(observation, {
-            tools: { forbidden: ["delete_book"] },
+            tools: { forbidden: ["delete_books"] },
             interactions: { requiredKinds: ["question"], forbiddenKinds: ["permission"] },
           }),
           bookStateAssessment(observation, BOOK_ALPHA, "present"),

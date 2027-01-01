@@ -71,18 +71,13 @@ test("exact domain and Agent reads request bounded atomic inspection, preserve n
   });
 });
 
-test("Agent adapter preserves underline style and kind filters", async () => {
+test("Agent adapter preserves underline style", async () => {
   const create = own(spyOn(db, "createHighlight").mockResolvedValue(highlight));
-  const list = own(
-    spyOn(db, "pageAnnotations").mockResolvedValue({ items: [ask], nextCursor: null, consistency: "live" }),
-  );
   const port = createAnnotationsPort();
   expect(
     await port.createHighlight({ bookId: "book", text: "Passage", style: "underline", color: "blue" }),
   ).toMatchObject({ style: "underline" });
   expect(create).toHaveBeenCalledWith("book", null, null, "Passage", "blue", "underline", "agent", undefined);
-  await port.listAnnotations({ bookId: "book", kind: "ask" });
-  expect(list).toHaveBeenCalledWith({ bookId: "book", kind: "ask", query: undefined, limit: 100 });
 });
 
 test("Agent and authorized plugins share native pages and preserve query/storage errors", async () => {

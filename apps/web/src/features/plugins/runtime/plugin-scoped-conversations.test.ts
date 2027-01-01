@@ -7,7 +7,7 @@ import { createPluginBookAccessPolicy, type CurrentBookSnapshot } from "@/domain
 import { broadcastDomainEventDrafts, type DomainEventDraft } from "@/platform/domain-events";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { scopePluginConversations } from "./plugin-scoped-conversations";
-import { deferred } from "@tests/helpers/entity-host";
+import { deferred } from "@tests/helpers/deferred";
 
 function fixture(grant: PluginBookAccess = { mode: "current" }) {
   let current: CurrentBookSnapshot = { bookId: "a", sessionId: "a1" };

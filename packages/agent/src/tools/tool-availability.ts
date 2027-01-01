@@ -13,17 +13,16 @@ export const setToolAvailability = (tool: AgentTool, availability: ToolAvailabil
   metadata.set(tool, availability);
 };
 /** A reader capability a tool needs beyond an active, loaded session. */
-export type ReaderNeed = "selection" | "controls" | "panels" | "modes" | "playback";
+export type ReaderNeed = "modes" | "playback";
 
 /**
  * What a tool needs from the host before it can run, declared where the tool
  * is defined (`requires`). A tool without a declaration is always available;
  * input-specific checks stay in the tool itself.
  */
-export type ToolReadiness =
+type ToolReadiness =
   | { kind: "web"; operation: "search" | "fetch" }
   | { kind: "image-input" }
-  | { kind: "image-viewer" }
   | {
       kind: "reader";
       needs?: readonly ReaderNeed[];
@@ -73,20 +72,11 @@ function check(
         : available;
   if (context === undefined) return { state: "unknown", reason: "host-readiness-unavailable" };
   if (context === null) return unavailable("host-readiness-failed");
-  if (need.kind === "image-viewer")
-    return !context.imageBookId
-      ? unavailable("no-image-viewer")
-      : scope.kind === "book" && context.imageBookId !== scope.bookId
-        ? unavailable("scope-not-active")
-        : available;
   if (!context.session || !context.bookId) return unavailable("no-reader-session");
   if (scope.kind === "book" && context.bookId !== scope.bookId) return unavailable("scope-not-active");
   if (need.whileLoading) return available;
   if (!context.ready) return unavailable("reader-not-ready");
   const missing: Record<ReaderNeed, string> = {
-    selection: "no-selection",
-    controls: "no-reader-controls",
-    panels: "no-reader-panels",
     modes: "no-reading-mode",
     playback: "read-aloud-unavailable",
   };

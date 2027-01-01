@@ -101,6 +101,11 @@
       "control_book_reference": "Показываю ссылку из книги",
       "reading_action": "Запускаю задачу чтения",
       "apply_annotation_changes": "Обновляю аннотации",
+      "import_book": "Добавление книги",
+      "read_file": "Чтение файла",
+      "export_data": "Экспорт всех данных",
+      "sync_now": "Синхронизация",
+      "merge_duplicate_books": "Объединение одинаковых книг",
       "draw_figure": "Рисует схему",
       "present_book_image": "Показывает иллюстрацию из книги"
     },

@@ -1,14 +1,12 @@
-import { requires } from "./tool-availability";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import {
-  AppError,
   normalizeBookReferenceQuery,
   normalizeBookReferencesQuery,
   type BookReferenceQuery,
   type BookReferencesQuery,
 } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
-import { threadScopeKey, type ThreadScope } from "../thread-scope";
+import type { ThreadScope } from "../thread-scope";
 import type { AgentTurnState } from "./turn-state";
 import { resolveBookId } from "./current-book";
 import { readingFence } from "./spoiler-access";
@@ -64,41 +62,6 @@ export function buildReferenceTools(scope: ThreadScope, deps: RuntimeDeps, state
         const result = await deps.bookText.readReference({ ...query, ...fence }, signal);
         return textResult(result);
       },
-    },
-    requires(
-      {
-        name: "show_book_reference",
-        label: "Show book reference",
-        description:
-          "Show one bounded reference preview in the open book's native note popup, without navigating. Use only when the user wants to see it. Open that book first. Source and target reading fences still apply. Returns opened only after the host surface commits, or not-opened for external/blocked/missing/unsupported references. Retain the returned ID to close only this thread's preview. Offset/nextOffset can select another preview page.",
-        parameters: referenceParameters,
-        executionMode: "sequential",
-        execute: async (_id, params, signal) => {
-          const query = normalizeBookReferenceQuery(params as BookReferenceQuery);
-          const fence = access(query.reference.bookId);
-          const session = await deps.reader.getSession();
-          if (session.status !== "ready" || !session.sessionId)
-            throw new AppError("reader/unavailable", "Open the reference book first");
-          const result = await deps.reader.previewReference(threadScopeKey(scope), { ...query, ...fence }, signal, {
-            sessionId: session.sessionId,
-            bookId: query.reference.bookId,
-          });
-          return textResult(result);
-        },
-      },
-      { kind: "reader" },
-    ),
-    {
-      name: "close_book_reference",
-      label: "Close book reference",
-      description:
-        "Close only this thread's current native reference preview using the ID returned by control_book_reference(request.operation=show). A replaced, dismissed, retired or other actor's preview returns not-current; it cannot close an unrelated native note.",
-      parameters: obj({ id: str({ minLength: 1, maxLength: 256 }) }),
-      executionMode: "sequential",
-      execute: async (_id, params, signal) =>
-        textResult(
-          await deps.reader.closeReferencePreview(threadScopeKey(scope), (params as { id: string }).id, signal),
-        ),
     },
   ];
 }

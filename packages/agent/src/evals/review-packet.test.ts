@@ -40,7 +40,7 @@ test("review packet preserves complete receipts and turn boundaries without hidd
         {
           turn: 2,
           id: "delete",
-          name: "delete_book",
+          name: "delete_books",
           args: { bookId: "b" },
           output: JSON.stringify({ deleted: false, detail: "receipt".repeat(3000) }),
         },

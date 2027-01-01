@@ -71,9 +71,6 @@ export type BookTextIndex = {
   generation: string;
   chapters: readonly ChapterMeta[];
 };
-/** What became of a generation a caller captured. */
-export type CapturedGeneration =
-  { status: "replaced" } | { status: "incomplete" } | { status: "complete"; index: BookTextIndex };
 type PreparedText = { index: BookTextIndex | null; state: BookTextSnapshot };
 export type TextPreparationOptions = {
   /** Host-only request identity; never serialized into extracted text. */
@@ -242,22 +239,6 @@ export class BookTextRepository {
     await this.checkSource(bookId, source.contentVersion, undefined, source.revision);
     if (this.jobs.has(bookId) || !run || !textComplete(run)) return null;
     return this.index(bookId, run);
-  }
-
-  /**
-   * The chapters of a generation a caller captured: "replaced" once another
-   * run took its place, "incomplete" when it was published with sections missing.
-   */
-  async generation(bookId: string, generation: string): Promise<CapturedGeneration> {
-    const run = await this.storage.state(bookId);
-    if (!run || run.generation !== generation) return { status: "replaced" };
-    if (!textComplete(run)) return { status: "incomplete" };
-    try {
-      return { status: "complete", index: await this.index(bookId, run) };
-    } catch (error) {
-      if (isStale(error)) return { status: "replaced" };
-      throw error;
-    }
   }
 
   /**

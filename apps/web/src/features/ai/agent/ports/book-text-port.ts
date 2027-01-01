@@ -20,14 +20,7 @@ export function createBookTextPort(origin: DomainActor = "agent"): BookTextPort 
   const library = domain.queries.books;
   return {
     preparation: {
-      history: library.listTextTaskHistory,
-      setPriority: domain.commands.books.setTextTaskPriority,
       start: domain.commands.books.prepareText,
-      get: library.getTextTask,
-      list: library.listTextTasks,
-      pause: domain.commands.books.pauseTextTask,
-      resume: domain.commands.books.resumeTextTask,
-      cancel: domain.commands.books.cancelTextTask,
     },
     getTextState: library.getTextState,
     getSourceVersion: (id, signal) => getDigestContentVersion(id, signal, true),
@@ -37,15 +30,6 @@ export function createBookTextPort(origin: DomainActor = "agent"): BookTextPort 
     listImages: async ({ throughChapterIndex, ...input }, signal) => {
       const hrefs = await chapterHrefsThrough(input.bookId, throughChapterIndex, origin);
       return library.listImages(input, signal, hrefs);
-    },
-    openImageResource: async (ownerKey, { throughChapterIndex, ...input }, signal) => {
-      const hrefs = await chapterHrefsThrough(input.image.bookId, throughChapterIndex, origin);
-      return openBookImageResource(
-        agentResources(ownerKey, ownerKey.startsWith("book:") ? ownerKey.slice(5) : undefined),
-        input,
-        signal,
-        hrefs,
-      );
     },
     readImageInput: async (ownerKey, { throughChapterIndex, ...input }, signal) => {
       const hrefs = await chapterHrefsThrough(input.image.bookId, throughChapterIndex, origin);

@@ -15,7 +15,7 @@ import {
   readerPanelRenderActor,
   type ReaderPanelLayout,
 } from "../lib/reader-panel-layout";
-import { readerPanelSizesAtom, updateReaderPanelWidth } from "../lib/reader-panel-sizes";
+import { readerPanelSizesAtom } from "../lib/reader-panel-sizes";
 import { useReaderPluginPanel } from "./useReaderPluginPanel";
 import { askAiRequestAtom } from "@/features/ai/state/chat-intent";
 import { readerPanelAcknowledgementsAtom, readerPanelIntentAtom, type ReaderPanelIntent } from "../state/panel-intent";
@@ -203,7 +203,6 @@ export function useReaderPanels(
         id,
         bookId,
         {
-          applyWidth: updateReaderPanelWidth,
           apply: async (panel, open, signal, origin) => {
             signal.throwIfAborted();
             const dockKey = DOCK_LAYOUT_KEYS[panel];

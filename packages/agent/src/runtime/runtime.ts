@@ -311,7 +311,6 @@ export class AgentRuntime {
           bookId: input.bookId,
           rebuild: input.rebuild,
           targets: input.targets,
-          preparedDigest: input.preparedDigest,
           maxChapters: input.maxChapters,
           concurrency: 2,
           signal: operation.signal,

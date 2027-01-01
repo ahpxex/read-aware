@@ -49,7 +49,7 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
   serve("secret_keys", () => []);
   serve("secret_set");
   serve("set_kv_batch");
-  serve("entity_commit");
+  serve("memory_commit");
   serve("reading_sessions_pending", () => []);
   serve("backup_close_reading_sessions", () => []);
   serve("backup_export_choose_destination", () => "/synthetic/backup.age");
@@ -84,7 +84,6 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
   const kv = await import("./local-store");
   const secrets = await import("./secret-store");
   await import("./roaming-preferences");
-  const { decideEntity } = await import("../domain/entity-registry");
   const { mutateMemory } = await import("../domain/memory-management");
   const { changeBookClassification } = await import("../domain/book-classification");
   const { saveBookDigest } = await import("../domain/book-digest");
@@ -157,26 +156,20 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
 
   test("an accepted conditional transaction keeps its cancelled owner's real receipt and observer tail", async () => {
     const controller = new AbortController();
-    holds.add("entity_commit");
+    holds.add("memory_commit");
     holds.add("commit_events");
     let tail: Promise<unknown> | undefined;
     const stop = events.onDomainEventBroadcast((event) => {
-      if (event.type === "entity.resolved")
+      if (event.type === "memory.forgotten")
         tail = events.commitDomainEvents({ type: "book.starred", payload: { bookId: "b", starred: true } });
     });
-    const write = decideEntity(
-      {
-        op: "resolve",
-        entityId: "e",
-        kind: "person",
-        canonicalName: "Name",
-        expectedRevision: `entities1:${"a".repeat(64)}`,
-      },
+    const write = mutateMemory(
+      { op: "forget", memoryId: "m", expectedRevision: `mem1:${"a".repeat(64)}` },
       "plugin:writer",
       controller.signal,
     );
     await tick();
-    const nativeWrite = take("entity_commit");
+    const nativeWrite = take("memory_commit");
     let captured = false;
     const backup = withDomainBackup(async () => {
       captured = true;
@@ -184,8 +177,8 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
     controller.abort();
     await tick();
     expect(captured).toBe(false);
-    nativeWrite.resolve({ entityId: "e", canonicalId: "e", changed: true, revision: "next" });
-    expect(await write).toMatchObject({ changed: true });
+    nativeWrite.resolve({ memoryId: "m", revision: "next" });
+    expect(await write).toMatchObject({ memoryId: "m" });
     await tick();
     expect(captured).toBe(false);
     take("commit_events").resolve({ appended: 1, applied: 1 });
@@ -219,17 +212,6 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
         events.appendDomainEvents([{ type: "book.starred", payload: { bookId: "b", starred: true } }]),
       ).rejects.toMatchObject({ code: "backup/busy" });
       const candidates = [
-        () =>
-          decideEntity(
-            {
-              op: "resolve",
-              entityId: "e",
-              kind: "person",
-              canonicalName: "Name",
-              expectedRevision: `entities1:${"a".repeat(64)}`,
-            },
-            "plugin:writer",
-          ),
         () => mutateMemory({ op: "forget", memoryId: "m", expectedRevision: `mem1:${"a".repeat(64)}` }, "agent"),
         () =>
           changeBookClassification(

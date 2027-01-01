@@ -6,7 +6,6 @@ import { emitAppEvent } from "@/platform/app-events";
 import { localKV } from "@/platform/local-store";
 import * as libraryDb from "@/features/library/lib/library-db";
 import * as bookImport from "@/features/library/lib/book-import";
-import { subscribeContributions } from "../state/contribution-registry";
 import { describeContext, startPluginWorker } from "./plugin-worker-host";
 import { PluginCallbackRegistry, pluginCallbackOwner, retainPluginCallbacks } from "./plugin-callback-wire";
 import { openPluginViewChannel } from "../lib/plugin-view-channels";
@@ -22,7 +21,7 @@ import * as contentNavigation from "@/features/library/lib/book-content-navigati
 import { readingRuntime } from "@/domain/reading-runtime";
 import { AppError } from "@read-aware/core";
 import { installNativeShell } from "@tests/helpers/native-shell";
-import { deferred } from "@tests/helpers/entity-host";
+import { deferred } from "@tests/helpers/deferred";
 import { PLUGIN_WIRE_LIMITS } from "./plugin-wire-budget";
 import { pluginHostBudget, pluginTrafficBudget, PLUGIN_HOST_LIMITS, PluginTrafficBudget } from "./plugin-host-budget";
 
@@ -459,8 +458,6 @@ test("host contribution RPC rejects repeated, expired and foreign leases before 
       { id: "causal-handle", title: "Causal handle", run: () => {} },
     ]);
     const handle = registered.disposable;
-    let changed: object = {};
-    const unsubscribe = subscribeContributions((source) => (changed = source));
     /** The plugin's storage changes: by the reader, or by what `event` led to. */
     const store = (event?: object) =>
       emitAppEvent("plugin-storage-changed", { pluginId: "callback-host-test" }, event && actorFromEvent(event));
@@ -489,7 +486,8 @@ test("host contribution RPC rejects repeated, expired and foreign leases before 
       ),
     ).toMatchObject({ ok: true });
     expect(current()?.state?.enabled).toBe(false);
-    store(changed);
+    // The registry as the plugin left it, with what led to its last change.
+    store(getDefaultStore().get(pluginCommandsAtom));
     await complete(initial.id!);
     const repeated = delivery(),
       repeatedToken = token();
@@ -519,7 +517,6 @@ test("host contribution RPC rejects repeated, expired and foreign leases before 
     expect(await call(1808, "$registration.dispose", [handle], independentToken)).toMatchObject({ ok: true });
     expect(current()).toBeUndefined();
     await complete(independent.id!);
-    unsubscribe();
     expect(worker.callbacks.size).toBe(1); // Only the still-live observer callback.
     await worker.deliver({ t: "dispose", handle: observer.disposable });
     expect(worker.callbacks.size).toBe(0);

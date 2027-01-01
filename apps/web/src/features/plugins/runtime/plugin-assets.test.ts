@@ -29,7 +29,6 @@ function fixture(id: string) {
     read: async () => new Uint8Array([0, 255, 2]).buffer,
     append: async (_id, offset, bytes) => offset + bytes.length,
     commit: async () => {},
-    commitContext: async () => {},
     release: async (id) => {
       released.push(id);
     },

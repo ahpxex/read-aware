@@ -74,14 +74,6 @@ export type { MemoryPage, MemoryPageQuery } from "@read-aware/core";
 export type { MemorySnapshot, MemoryMutation, MemoryMutationReceipt } from "@read-aware/core";
 export type { MemoryObservationQuery, MemoryObservationResult, MemoryObservation } from "@read-aware/core";
 export type {
-  ContextBundle,
-  ContextBundleContent,
-  ContextBundleItem,
-  ContextBundleOmission,
-  ContextBundleKind,
-  ContextBundleScope,
-} from "@read-aware/core";
-export type {
   HostCommandId,
   HostCommandRequest,
   HostCommandDescriptor,
@@ -2864,16 +2856,6 @@ export type PluginAgentContextBlock = {
 export type PluginAgentContextProvider = {
   id: string;
   contexts?: Array<PluginAgentScope["kind"]>;
-  /** 1.1: explicit durable intention source for context bundles, not prompt text.
-   * Preparation settles migrations/writes; read must use committed storage and
-   * must not generate text or return an optimistic cache. */
-  readingIntent?: {
-    scopes: Array<"user" | "book">;
-    prepare(scope: import("@read-aware/core").ReadingIntentScope): Promise<void>;
-    read(
-      scope: import("@read-aware/core").ReadingIntentScope,
-    ): Promise<import("@read-aware/core").ReadingIntentSnapshot>;
-  };
   provide(input: {
     scope: PluginAgentScope;
     userText: string;
@@ -3623,7 +3605,7 @@ export type PluginHostServices = {
      * it or asking anything over the network. A missing permission answers with that condition alone.
      * An unknown remote state is neither a refusal nor a promise. */
     operationAvailability(
-      query: import("@read-aware/core").PluginOperationAvailabilityQuery,
+      query: import("@read-aware/core").OperationAvailabilityQuery,
       options?: PluginCallOptions,
     ): Promise<import("@read-aware/core").OperationAvailability>;
     /** Fresh non-sensitive metadata; contains no reading or account state. */

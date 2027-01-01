@@ -560,7 +560,11 @@ export type DomainEvent =
    */
   | DomainEventEnvelope<"aiConversation.titled", { conversationId: Id; title: string; messageId: Id }>
   // --- Profile + memory ------------------------------------------------
-  | DomainEventEnvelope<"context.bundlePublished", import("./context-bundle").ContextBundle>
+  /**
+   * Retired: nothing records it any more and the store ignores it. Logs and
+   * devices from before 2027 still carry it, so its name stays taken.
+   */
+  | DomainEventEnvelope<"context.bundlePublished", Record<string, unknown>>
   | DomainEventEnvelope<"profile.onboarded", import("./onboarding").OnboardingChange>
   | DomainEventEnvelope<
       "profile.updated",

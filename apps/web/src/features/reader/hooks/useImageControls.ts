@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { errorCode } from "@read-aware/core";
 import { readerImage, type ReaderImageService } from "@/services/reader-image";
 import type { useZoomPan } from "./useZoomPan";
@@ -18,7 +18,6 @@ export function useImageControls(
   const source = lifetime ?? owned.current;
   const current = useRef({ zoom, onClose });
   current.current = { zoom, onClose };
-  const [token, setToken] = useState(0);
   const binding = useRef<ReturnType<ReaderImageService["bind"]> | null>(null);
   // The binding follows the session's identity, not a new object for the same session.
   const bookId = session?.bookId,
@@ -33,15 +32,6 @@ export function useImageControls(
           close: (origin) => {
             source.closedBy ??= origin;
             current.current.onClose(origin);
-          },
-          apply: (request, nextToken, origin) => {
-            const view = current.current.zoom;
-            if (request.action === "zoom-in") view.zoomIn(origin);
-            else if (request.action === "zoom-out") view.zoomOut(origin);
-            else if (request.action === "rotate") view.rotateRight(origin);
-            else if (request.action === "reset") view.reset(origin);
-            else if (request.action === "pan") view.pan(request.dx, request.dy, origin);
-            setToken(nextToken);
           },
         },
         current.current.zoom.snapshot(),
@@ -65,7 +55,7 @@ export function useImageControls(
             if (stage.clientWidth === width && stage.clientHeight === height) return;
             width = stage.clientWidth;
             height = stage.clientHeight;
-            bound.publish(current.current.zoom.snapshot(), 0, causalActor("system"));
+            bound.publish(current.current.zoom.snapshot(), causalActor("system"));
           });
     if (stage) resize?.observe(stage);
     return () => {
@@ -78,6 +68,6 @@ export function useImageControls(
   // published by its resize sample, not under the previous pan/zoom's source.
   const { snapshot: zoomSnapshot, origin: zoomOrigin } = zoom;
   useLayoutEffect(() => {
-    binding.current?.publish(zoomSnapshot(), token, zoomOrigin);
-  }, [zoomSnapshot, token, zoomOrigin]);
+    binding.current?.publish(zoomSnapshot(), zoomOrigin);
+  }, [zoomSnapshot, zoomOrigin]);
 }

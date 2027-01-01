@@ -129,13 +129,6 @@ export function useZoomPan(initialOrigin: DomainActor = "user") {
     },
     [beginIntent],
   );
-  const pan = useCallback(
-    (dx: number, dy: number, origin: DomainActor = "user") => {
-      const stage = stageRef.current;
-      if (stage) panByPixels(dx * stage.clientWidth, dy * stage.clientHeight, origin);
-    },
-    [panByPixels],
-  );
 
   const onPointerMove = useCallback(
     (event: ReactPointerEvent) => {
@@ -246,7 +239,6 @@ export function useZoomPan(initialOrigin: DomainActor = "user") {
     origin,
     intentRevision,
     snapshot,
-    pan,
     stageRef,
     imgRef,
     style,

@@ -14,7 +14,7 @@ const compact = (text: string) => text.replace(/\s+/g, "");
  * location comes from the environment: what its reader would issue for the passage.
  */
 export async function selectEvalRange(input: {
-  context: Pick<EvalEnvironment, "deps" | "rangeOf">;
+  context: Pick<EvalEnvironment, "deps" | "stores" | "rangeOf">;
   bookId: Id;
   chapterIndex: number;
   text: string;
@@ -25,7 +25,7 @@ export async function selectEvalRange(input: {
   if (compact(page.text) !== compact(input.text) || page.nextOffset !== null) {
     throw new Error("selection source mismatch");
   }
-  await input.context.deps.reader.selectRange(page.range);
+  await input.context.stores.selectInReader(page.range);
   return page.range;
 }
 

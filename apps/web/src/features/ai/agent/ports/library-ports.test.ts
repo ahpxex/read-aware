@@ -1,5 +1,5 @@
 /**
- * The agent's books, bookmarks and context exports over the domains they stand
+ * The agent's books and bookmarks over the domains they stand
  * on: which book each call names, and that a change is recorded as the agent's.
  * Only the native store answers.
  */
@@ -7,9 +7,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { BookmarkTarget } from "@read-aware/core";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { libraryBookRow } from "@tests/fixtures/native-rows";
-import { agentResources } from "@/services/resources";
 import { createBookmarksPort } from "./bookmarks-port";
-import { createContextBundlePort } from "./context-bundle-port";
 import { createBookTextPort } from "./book-text-port";
 import { createLibraryPort } from "./library-port";
 
@@ -76,32 +74,4 @@ test("a bookmark the agent makes, renames and removes keeps its book", async () 
     { type: "bookmark.renamed", payload: { bookmarkId: made.id, bookId: "walden", name: "Ice" } },
     { type: "bookmark.removed", payload: { bookmarkId: made.id, bookId: "walden" } },
   ]);
-});
-
-test("exporting one book's context gives its conversation no way to another book's files", async () => {
-  const port = createContextBundlePort();
-  app.native.fail("profile_initialize", "db/error", "disk I/O error");
-  await expect(
-    port.export("book-thread", {
-      kind: "book_memory_context",
-      scope: { kind: "book", id: "walden" },
-      version: `cb1:${"a".repeat(64)}`,
-    }),
-  ).rejects.toThrow();
-  await expect((async () => agentResources("book-thread").openBook("emma"))()).rejects.toMatchObject({
-    code: "memory/forbidden",
-  });
-  expect(app.native.callsTo("resource_open_book")).toEqual([]);
-
-  await expect(
-    port.export("global-thread", {
-      kind: "user_profile_context",
-      scope: { kind: "user" },
-      version: `cb1:${"a".repeat(64)}`,
-    }),
-  ).rejects.toThrow();
-  app.native.answer("library_get_book", libraryBookRow("emma")).fail("resource_open_book", "fs/not-found", "gone");
-  await expect((async () => agentResources("global-thread").openBook("emma"))()).rejects.toMatchObject({
-    code: "fs/not-found",
-  });
 });

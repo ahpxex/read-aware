@@ -15,7 +15,7 @@ for (const scope of [
     expect(
       JSON.stringify(initial.map(({ name, description, parameters }) => ({ name, description, parameters }))).length,
     ).toBeLessThan(36_000);
-    expect(initial.some((t) => t.name === "request_backup")).toBe(false);
+    expect(initial.some((t) => t.name === "check_book_files")).toBe(false);
     const discover = initial.find((t) => t.name === "get_host_capabilities")!;
     const catalog = buildAgentTools(scope, deps, state)
       .map((t) => t.name)
@@ -32,9 +32,9 @@ for (const scope of [
       revision = page.revision;
     } while (offset !== null);
     expect(found.sort()).toEqual(catalog);
-    await discover.execute("load", { catalog: "tools", query: "request_backup" });
-    expect(buildModelTools(scope, deps, state).some((t) => t.name === "request_backup")).toBe(true);
-    expect(buildModelTools(scope, deps, createAgentTurnState()).some((t) => t.name === "request_backup")).toBe(false);
+    await discover.execute("load", { catalog: "tools", query: "check_book_files" });
+    expect(buildModelTools(scope, deps, state).some((t) => t.name === "check_book_files")).toBe(true);
+    expect(buildModelTools(scope, deps, createAgentTurnState()).some((t) => t.name === "check_book_files")).toBe(false);
   });
 }
 

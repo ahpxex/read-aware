@@ -24,7 +24,7 @@ async function fixture() {
     ],
   });
   result.deps.log = { warn() {}, error() {} };
-  const registry = result.deps.entityRegistry;
+  const registry = result.stores.entityRegistry;
   const define = async (entityId: string, canonicalName: string, aliases: string[] = []) =>
     registry.decide({
       op: "resolve",
@@ -156,7 +156,7 @@ test("unretained required registry work forces partial publication even if the f
 
 test("injected ownership, a changed registry, and failed partition reads cannot publish a truncated registry", async () => {
   for (const failure of ["ownership", "revision", "read"] as const) {
-    const { deps } = await fixture(),
+    const { deps, stores } = await fixture(),
       query = deps.entityRegistry.query;
     let injected = false;
     if (failure === "read")
@@ -176,7 +176,7 @@ test("injected ownership, a changed registry, and failed partition reads cannot 
             hasMore: false,
           });
         if (failure === "revision")
-          await deps.entityRegistry.decide({
+          await stores.entityRegistry.decide({
             op: "resolve",
             entityId: "late",
             kind: "person",
@@ -193,7 +193,7 @@ test("injected ownership, a changed registry, and failed partition reads cannot 
 });
 
 test("a generated new ID cannot overwrite an existing identity omitted by the selected registry", async () => {
-  const { deps } = await fixture();
+  const { deps, stores } = await fixture();
   const data: IdentityInput = {
     memories: [],
     digests: [{ summary: "Alex evidence", memoryIds: ["source"] }],
@@ -209,7 +209,7 @@ test("a generated new ID cannot overwrite an existing identity omitted by the se
   const first = await identityPlan(proposal, await deps.identityConsolidation.snapshot(), data);
   const decision = first.decisions[0]!.input;
   if (decision.op !== "resolve") throw new Error("Expected generated resolve");
-  await deps.entityRegistry.decide({ ...decision, canonicalName: "Existing different identity" });
+  await stores.entityRegistry.decide({ ...decision, canonicalName: "Existing different identity" });
   const plan = await identityPlan(proposal, await deps.identityConsolidation.snapshot(), data);
   await expect(checkNewIdentityIds(plan, data, deps.entityRegistry)).rejects.toMatchObject({
     code: "memory/invalid-input",

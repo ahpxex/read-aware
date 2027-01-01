@@ -1,5 +1,4 @@
 /** Native adapter for the shared, versioned derived-text repository. */
-import { provideCapturedText } from "@/domain/book-context-sources";
 import {
   AppError,
   type BookTextLocation,
@@ -22,7 +21,7 @@ import { provideStoredNavigation, withBookContent } from "./book-content-source"
 import { getBookRecord, getStoredBookFile } from "./library-db";
 import { locateBookRange } from "./book-range";
 import { sectionTextRange } from "./book-text-layout";
-import { BookTextRepository, type BookTextIndex, type CapturedGeneration } from "./book-text-repository";
+import { BookTextRepository, type BookTextIndex } from "./book-text-repository";
 import { createNativeBookTextStorage, type BookTextSearchInput, type ShelfTextSearchInput } from "./book-text-storage";
 import { forgetVirtualTextSource, getVirtualTextSource, knownVirtualVersions } from "./virtual-text-source";
 import { BookTextTaskOwner } from "./book-text-tasks";
@@ -30,7 +29,7 @@ import { getRemoteBlobFetchConditions } from "@/platform/sync/sync-scheduler";
 import { yieldTask } from "@foliate/cooperative";
 import type { ChapterMeta } from "./book-text-record";
 export type { ChapterMeta, ExtractedChapter, NavigationItem } from "./book-text-record";
-export type { BookTextIndex, CapturedGeneration, StoredSearchIndexes } from "./book-text-repository";
+export type { BookTextIndex, StoredSearchIndexes } from "./book-text-repository";
 
 const log = createLogger("book-text");
 
@@ -130,9 +129,6 @@ export async function getBookTextChapters(bookId: string, origin?: DomainActor):
 /** The published chapters, without starting an extraction; null when there are none. */
 export const getPersistedBookTextIndex = (bookId: string): Promise<BookTextIndex | null> =>
   repository.persisted(bookId);
-/** The chapters of a generation a caller captured, or what became of it. */
-export const getBookTextGeneration = (bookId: string, generation: string): Promise<CapturedGeneration> =>
-  repository.generation(bookId, generation);
 /** One chapter's text and layout, as asked; undefined when the book has no such chapter. */
 export const readBookTextChapter = (
   bookId: string,
@@ -217,8 +213,6 @@ export const getPersistedBookNavigation = (bookId: string) => {
 };
 // Every preparation of a book restores the navigation stored with its text.
 provideStoredNavigation(getPersistedBookNavigation);
-// A context snapshot's chapter fence reads the generation it captured.
-provideCapturedText(getBookTextGeneration);
 // Borrow the active parser with its registered version, never attach a new hash to an old parser.
 export const ensureBookTextExtracted = async (
   bookId: string,

@@ -112,7 +112,8 @@ export interface ChatInteractionOption {
 }
 
 /** Chat presentation keeps the runtime's permission vocabulary. */
-export type ChatPermissionAction = import("@read-aware/agent").UserPermissionAction;
+export type ChatPermissionAction =
+  import("@read-aware/agent").UserPermissionAction | import("@read-aware/agent").RetiredPermissionAction;
 
 export type ChatInteractionRequest = {
   id: string;

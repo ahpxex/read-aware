@@ -11,7 +11,8 @@ import { readingRuntime } from "@/domain/reading-runtime";
 import { bindVirtualBook, findVirtualBookId, unbindVirtualBook } from "@/features/plugins/lib/virtual-books";
 import { flushLocalKV } from "@/platform/local-store";
 import type { EventRowWire } from "@/platform/domain-events";
-import { answerAtomicStore, type AtomicStore } from "@tests/helpers/atomic-ipc";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
+import type { LibraryBookRow } from "@/features/library/lib/library-types";
 import { BOOK_TEXT_COMMANDS, createBookTextIpc } from "@tests/helpers/book-text-ipc";
 import { withDom } from "@tests/helpers/foliate-dom";
 import { seedLocalKV } from "@tests/helpers/local-kv";
@@ -24,7 +25,8 @@ const THEIRS = "theirs";
 const outside = { code: "plugin/object-access-denied" };
 
 let native: NativeShell;
-let store: AtomicStore;
+/** The books the shell holds. */
+let shelved: Map<string, LibraryBookRow>;
 let events: EventRowWire[];
 let removeEngine: () => void;
 let stops: Array<() => Promise<unknown>>;
@@ -32,14 +34,18 @@ let silent: Array<{ mockRestore(): void }>;
 /** While set, the books' provider has not answered yet. */
 let loading: Promise<void> | undefined;
 
+const addBook = (id: string, patch: Partial<LibraryBookRow> = {}) => void shelved.set(id, libraryBookRow(id, patch));
+
 beforeEach(async () => {
   silent = [spyOn(console, "warn").mockImplementation(() => {}), spyOn(console, "error").mockImplementation(() => {})];
   events = [];
+  shelved = new Map();
   loading = undefined;
   native = installNativeShell()
     .answer("local_device_get", { deviceId: "device-test", lastHlcWallMs: null, lastHlcCounter: null })
     .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
-    .answer("library_load", () => [...store.books.values()])
+    .answer("library_get_book", ({ id }: { id: string }) => shelved.get(id) ?? null)
+    .answer("library_load", () => [...shelved.values()])
     .answer("set_kv", null)
     .answer("delete_kv", null)
     .answer("commit_events", (sent: { events: EventRowWire[] }) => {
@@ -51,7 +57,7 @@ beforeEach(async () => {
     .answer("virtual_book_create", (sent: { bookId: string; events: EventRowWire[] }) => {
       events.push(...sent.events);
       const { title, author } = sent.events[0]!.payload as { title: string; author: string };
-      store.addBook(sent.bookId, { title, author, format: "virtual", fileLocal: false });
+      addBook(sent.bookId, { title, author, format: "virtual", fileLocal: false });
       return { appended: sent.events.length, applied: sent.events.length };
     })
     .answer("library_get_book_metadata", ({ bookId }: { bookId: string }) => ({
@@ -64,8 +70,10 @@ beforeEach(async () => {
     .answer("library_list_book_metadata", ({ bookIds }: { bookIds: string[] }) =>
       bookIds.map((bookId) => ({ bookId, fields: { publisher: "Harbour" } })),
     )
-    .answer("library_release_book_files", null);
-  store = answerAtomicStore(native);
+    .answer("library_release_book_files", null)
+    // What a plugin's text requests came to is kept with its data.
+    .answer("plugin_docs_get", null)
+    .answer("plugin_docs_put", { wallMs: 0, counter: 0, deviceId: "device-test" });
   removeEngine = await installReadingEngine();
   const text = createBookTextIpc();
   for (const command of BOOK_TEXT_COMMANDS)
@@ -124,7 +132,7 @@ function shelf() {
     },
   });
   for (const id of [MINE, THEIRS]) {
-    store.addBook(id, { title: id, format: "virtual", fileLocal: false });
+    addBook(id, { title: id, format: "virtual", fileLocal: false });
     bindVirtualBook(id, { pluginId: "feeds", providerId: "feed", key: id });
     stops.push(async () => {
       unbindVirtualBook(id);
@@ -278,8 +286,8 @@ test("a store that answers with another book than the one asked for shows the pl
 });
 
 test("a plugin limited to the open book keeps nothing it asked for once the reader has moved on", async () => {
-  store.addBook(MINE);
-  store.addBook(THEIRS);
+  addBook(MINE);
+  addBook(THEIRS);
   const open = plugin("open", { mode: "current" });
   // Nothing is open: there is no book to speak of.
   expect(await code(() => books(open).list())).toBe(outside.code);
@@ -294,11 +302,11 @@ test("a plugin limited to the open book keeps nothing it asked for once the read
       readingRuntime.begin(THEIRS);
       return answer;
     };
-    native.answer("library_load", () => movesOn([...store.books.values()]));
-    native.answer("library_get_book", ({ id }: { id: string }) => movesOn(store.books.get(id) ?? null));
+    native.answer("library_load", () => movesOn([...shelved.values()]));
+    native.answer("library_get_book", ({ id }: { id: string }) => movesOn(shelved.get(id) ?? null));
     expect(await code(read)).toBe(outside.code);
   }
-  native.answer("library_get_book", ({ id }: { id: string }) => store.books.get(id) ?? null);
+  native.answer("library_get_book", ({ id }: { id: string }) => shelved.get(id) ?? null);
   // A write cannot be taken back when the reader moves on mid-way, so the open book is not written to.
   for (const id of [MINE, THEIRS]) expect(await code(() => commands(open).rate(id, 3))).toBe(outside.code);
   expect(events).toEqual([]);
@@ -364,7 +372,7 @@ test("adding the same source again retitles its book, and its own plugin alone c
 });
 
 test("a source bound to a book of the reader's own is refused instead of renaming that book", async () => {
-  store.addBook("epub", { title: "The reader's", format: "epub" });
+  addBook("epub", { title: "The reader's", format: "epub" });
   bindVirtualBook("epub", { pluginId: "maker", providerId: "feed", key: "one" });
   stops.push(async () => {
     unbindVirtualBook("epub");

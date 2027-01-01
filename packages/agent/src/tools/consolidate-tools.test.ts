@@ -11,31 +11,30 @@ const parsed = (result: any) => JSON.parse(result.content[0].text);
 test("group schemas reject wrong operations, missing fields, and foreign branch arguments before side effects", async () => {
   let calls = 0;
   const operation: AgentTool = {
-    name: "pause_book_text_task",
-    label: "Pause",
-    description: "Pause this request",
-    parameters: obj({ taskId: str({ minLength: 1 }) }),
+    name: "read_book_reference",
+    label: "Read",
+    description: "Read this note",
+    parameters: obj({ noteId: str({ minLength: 1 }) }),
     execute: async () => {
       calls++;
       return { content: [{ type: "text", text: "ok" }], details: {} };
     },
   };
   const tool = consolidateHostTools([operation]).enabled[0]!;
-  expect(tool.name).toBe("manage_book_text_task");
-  expect(tool.executionMode).toBe("sequential");
+  expect(tool.name).toBe("query_book_references");
   for (const request of [
-    { operation: "cancel", taskId: "t" },
-    { operation: "pause" },
-    { operation: "pause", taskId: "" },
-    { operation: "pause", taskId: "t", bookId: "b" },
+    { operation: "list", noteId: "t" },
+    { operation: "read" },
+    { operation: "read", noteId: "" },
+    { operation: "read", noteId: "t", bookId: "b" },
   ])
     await expect(tool.execute("x", { request })).rejects.toThrow();
   expect(calls).toBe(0);
-  await tool.execute("x", { request: { operation: "pause", taskId: "t" } });
+  await tool.execute("x", { request: { operation: "read", noteId: "t" } });
   expect(calls).toBe(1);
   const abort = new AbortController();
   abort.abort();
-  await expect(tool.execute("x", { request: { operation: "pause", taskId: "t" } }, abort.signal)).rejects.toThrow();
+  await expect(tool.execute("x", { request: { operation: "read", noteId: "t" } }, abort.signal)).rejects.toThrow();
   expect(calls).toBe(1);
 });
 
@@ -44,43 +43,22 @@ test("unavailable operations disappear from the schema while the enabled handler
   let received: unknown;
   const update = () => {};
   const first: AgentTool = {
-    name: "get_reader_panels",
-    label: "Panels",
-    description: "Inspect",
+    name: "get_reading_stats",
+    label: "Overview",
+    description: "Read",
     parameters: obj({}),
     execute: async (...args) => {
       received = args;
       return { content: [], details: {} };
     },
   };
-  const disabled = { ...first, name: "set_reader_panel" };
-  setToolAvailability(disabled, { state: "unavailable", reason: "Reader closed" });
+  const disabled = { ...first, name: "get_reading_insights" };
+  setToolAvailability(disabled, { state: "unavailable", reason: "Not now" });
   const group = consolidateHostTools([first, disabled]).enabled[0]!;
-  expect(JSON.stringify(group.parameters)).not.toContain('"const":"set"');
-  await expect(group.execute("x", { request: { operation: "set" } })).rejects.toThrow();
-  await group.execute("x", { request: { operation: "inspect" } }, abort.signal, update);
+  expect(JSON.stringify(group.parameters)).not.toContain('"const":"trends"');
+  await expect(group.execute("x", { request: { operation: "trends" } })).rejects.toThrow();
+  await group.execute("x", { request: { operation: "overview" } }, abort.signal, update);
   expect(received).toEqual(["x", {}, abort.signal, update]);
-});
-
-test("grouped operations still recheck active reader permissions after discovery", async () => {
-  const { deps } = createInMemoryDeps();
-  let ready = true;
-  deps.reader.toolContext = () => ({
-    bookId: "b",
-    session: ready,
-    ready,
-    selection: true,
-    controls: true,
-    panels: true,
-    modes: true,
-    playback: true,
-    imageBookId: "b",
-  });
-  const tool = buildAgentTools({ kind: "book", bookId: "b" }, deps).find((t) => t.name === "reader_panels")!;
-  ready = false;
-  await expect(tool.execute("x", { request: { operation: "set", panel: "toc", open: true } })).rejects.toMatchObject({
-    code: "ui/unavailable",
-  });
 });
 
 test("navigation TOC preserves source locations without preparing or reading indexed text", async () => {

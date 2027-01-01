@@ -183,23 +183,20 @@ export function createPluginBookAccessPolicy(
 }
 
 /** Access to one fenced book operation, handed to work that may outlive the
- * call that admitted it (a text task, a memory resource, a durable job). */
+ * call that admitted it (a text task, a memory resource). */
 export type FencedAccess = {
   /** Aborted by the caller, the plugin's retirement, the fence or a failed handoff. */
   readonly signal: AbortSignal;
-  /** False once released or aborted, or when `stillGranted` says so. */
+  /** False once released or aborted. */
   isAllowed(): boolean;
   /** Release the fence; idempotent. */
   dispose(): void;
 };
 
-/** Open access under `fence`. `signals` are the caller's and the plugin's
- * lifetimes; `stillGranted` adds a check of the caller's own (a durable job
- * re-asserts its book grant at every step). */
-export function openFencedAccess(
+/** Open access under `fence`. `signals` are the caller's and the plugin's lifetimes. */
+function openFencedAccess(
   fence: PluginBookAccessFence,
   signals: readonly (AbortSignal | undefined)[],
-  stillGranted: () => boolean = () => true,
 ): FencedAccess & { cancel(reason: unknown): void } {
   const cancel = new AbortController();
   const signal = AbortSignal.any(
@@ -208,7 +205,7 @@ export function openFencedAccess(
   let disposed = false;
   return {
     signal,
-    isAllowed: () => !disposed && !signal.aborted && stillGranted(),
+    isAllowed: () => !disposed && !signal.aborted,
     dispose: () => {
       if (disposed) return;
       disposed = true;

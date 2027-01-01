@@ -27,7 +27,7 @@ import { pageOf } from "./paging";
 import { textResult } from "./tool-result";
 import type { AgentTurnState } from "./turn-state";
 import { BEYOND_READER_POSITION, readingFence } from "./spoiler-access";
-import { buildBookTextTaskTools } from "./book-text-task-tools";
+import { buildPrepareBookTextTool } from "./prepare-book-text-tool";
 import { arr, num, obj, int, oneOf, opt, str } from "@earendil-works/pi-schema";
 
 /** The most text one read_chapter call returns. */
@@ -571,6 +571,6 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
     getToc,
     readChapter,
     searchBookText,
-    ...buildBookTextTaskTools(scope, deps),
+    ...buildPrepareBookTextTool(scope, deps),
   ];
 }

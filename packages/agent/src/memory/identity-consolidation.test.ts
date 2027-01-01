@@ -163,7 +163,7 @@ test("partial commits remain eligible and oversized input rejects an invalid int
 
 test("source or registry changes during inference reject old results; failures do not receive fresh revision retries", async () => {
   for (const kind of ["memory", "entity", "failure"]) {
-    const { deps, warnings } = fixture();
+    const { deps, warnings, stores } = fixture();
     let writes = 0;
     const commit = deps.identityConsolidation.commit;
     deps.identityConsolidation.commit = async (...args) => {
@@ -182,7 +182,7 @@ test("source or registry changes during inference reject old results; failures d
             content: "New fact",
           });
         } else if (kind === "entity")
-          await deps.entityRegistry.decide({
+          await stores.entityRegistry.decide({
             op: "resolve",
             entityId: "external",
             kind: "person",
@@ -246,9 +246,9 @@ test("policy cancellation abandons inference and prevents late commit, but dispa
 });
 
 test("registry assembly follows pinned pages for identities, original members and aliases", async () => {
-  const { deps } = fixture();
+  const { deps, stores } = fixture();
   for (let i = 0; i < 101; i++)
-    await deps.entityRegistry.decide({
+    await stores.entityRegistry.decide({
       op: "resolve",
       entityId: `id-${i}`,
       kind: "person",
@@ -281,9 +281,9 @@ test("registry assembly follows pinned pages for identities, original members an
 });
 
 test("alias continuations preserve owner IDs and malformed or changed pages cannot become incomplete model input", async () => {
-  const { deps } = fixture();
+  const { deps, stores } = fixture();
   for (let batch = 0; batch < 4; batch++)
-    await deps.entityRegistry.decide({
+    await stores.entityRegistry.decide({
       op: "resolve",
       entityId: "a",
       kind: "person",
@@ -313,7 +313,7 @@ test("merges require resolved roots and disjoint endpoints, while new identities
   const { deps, stores } = fixture();
   stores.memories.push(seedMemory({ id: "b", scope: "user", content: "A different Alex", evidenceCount: 3 }));
   for (const id of ["one", "two", "three"])
-    await deps.entityRegistry.decide({
+    await stores.entityRegistry.decide({
       op: "resolve",
       entityId: id,
       kind: "person",

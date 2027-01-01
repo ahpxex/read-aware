@@ -8,7 +8,6 @@ import {
   RESOURCE_LIFETIME_MS,
   RESOURCE_MAX_CHUNK,
   RESOURCE_MAX_SIZE,
-  RESOURCE_EXTERNAL_EXTENSIONS,
   type ResourcePort,
   type ResourceRef,
   type ResourcePickOptions,
@@ -18,12 +17,11 @@ import {
   type ResourceDirectoryQuery,
   type ResourceDirectoryPage,
 } from "@read-aware/core";
-import { retainResourceAccess, type ContextResourceAccess } from "./resource-access";
 
 export type NativeResource = { id: string; size: number; name: string; mimeType: string };
 export type ResourceAdapter = {
   /** Whether this device runs the desktop-only operations: directory grants,
-   * original/cover snapshots, created files, save and associated apps. File
+   * original/cover snapshots, created files and save. File
    * picking has its own platform support. Unset means unknown (tests, previews). */
   supported?(): boolean;
   directories?: {
@@ -39,10 +37,8 @@ export type ResourceAdapter = {
   read(id: string, offset: number, length: number): Promise<ArrayBuffer>;
   append(id: string, offset: number, bytes: Uint8Array): Promise<number>;
   commit(id: string): Promise<void>;
-  commitContext(id: string, expectedReadRevision: string): Promise<void>;
   /** Must run beforeWrite immediately before dispatch, after any dialog. */
   save(id: string, filename: string, signal?: AbortSignal, beforeWrite?: () => void): Promise<boolean>;
-  openAssociated?(id: string, filename: string, signal?: AbortSignal, beforeWrite?: () => void): Promise<boolean>;
   copyImage(id: string): Promise<ResourceImageReceipt>;
   imagePreview(id: string): Promise<ArrayBuffer>;
   release(id: string): Promise<void>;
@@ -52,8 +48,6 @@ type Entry = {
   ref: ResourceRef;
   timer: ReturnType<typeof setTimeout>;
   bookId?: string;
-  access?: ReturnType<typeof retainResourceAccess>;
-  stopObserving?: () => void;
 };
 const invalid = () => new AppError("ui/invalid-target", "Invalid resource input");
 export function resourceName(value: unknown): string {
@@ -288,49 +282,6 @@ export class ResourceOwner implements ResourcePort {
   openCover(bookId: string, signal?: AbortSignal) {
     return this.openBookAsset(bookId, "cover", signal);
   }
-  /** Host-only context transport. Ownership of the disclosure lease transfers on call. */
-  importContext(
-    load: () => Promise<{ name: string; bytes: Uint8Array }>,
-    authority: ContextResourceAccess,
-    signal?: AbortSignal,
-  ): Promise<ResourceRef> {
-    const sourceRevision = authority.sourceRevision;
-    const access = retainResourceAccess(authority, this.report);
-    const check = () => {
-      this.guard(signal);
-      access.check();
-    };
-    return this.run(async () => {
-      check();
-      if (!/^cbsource1:[a-f0-9]{32}:(0|[1-9][0-9]*)$/.test(sourceRevision)) throw invalid();
-      this.capacity([{ id: "", size: 0, name: "context.json", mimeType: "application/json" }]);
-      const data = await load();
-      check();
-      const name = resourceName(data.name),
-        mimeType = "application/json",
-        bytes = data.bytes.slice();
-      this.capacity([{ id: "", size: bytes.byteLength, name, mimeType }]);
-      const value = await this.adapter.create({ name, mimeType });
-      try {
-        for (let offset = 0; offset < bytes.length; offset += RESOURCE_MAX_CHUNK) {
-          check();
-          const chunk = bytes.slice(offset, offset + RESOURCE_MAX_CHUNK);
-          const size = await this.adapter.append(value.id, offset, chunk);
-          if (size !== offset + chunk.length) throw new AppError("internal", "Unexpected context resource size");
-        }
-        check();
-        await this.adapter.commitContext(value.id, sourceRevision);
-        check();
-        return this.register({ ...value, name, mimeType, size: bytes.length }, "context", "ready", access);
-      } catch (error) {
-        await this.cleanNative([value]);
-        throw error;
-      }
-    }, signal).catch((error) => {
-      access.dispose();
-      throw error;
-    });
-  }
   /** Host-only acquisition: parse and copy within the actor's queue, never through Worker bytes. */
   importImage(bookId: string, load: () => Promise<Blob | null>, signal?: AbortSignal): Promise<ResourceRef | null> {
     idValue(bookId);
@@ -371,7 +322,7 @@ export class ResourceOwner implements ResourcePort {
         await this.adapter.commit(value.id);
         this.guard(signal);
         this.authorizeBook(bookId);
-        return this.register({ ...value, size: blob.size, name, mimeType }, "image", "ready", undefined, bookId);
+        return this.register({ ...value, size: blob.size, name, mimeType }, "image", "ready", bookId);
       } catch (error) {
         await this.cleanNative([value]);
         throw error;
@@ -394,7 +345,7 @@ export class ResourceOwner implements ResourcePort {
         this.guard(signal);
         this.authorizeBook(bookId);
         this.capacity([value]);
-        return this.register(value, source, "ready", undefined, bookId);
+        return this.register(value, source, "ready", bookId);
       } catch (error) {
         await this.cleanNative([value]);
         throw error;
@@ -441,7 +392,6 @@ export class ResourceOwner implements ResourcePort {
     return this.run(async () => {
       const entry = this.get(id, true);
       this.authorizeEntry(entry);
-      if (entry.ref.source === "context") throw invalid();
       const result = await consume({
         id: entry.nativeId,
         name: entry.ref.name,
@@ -463,7 +413,6 @@ export class ResourceOwner implements ResourcePort {
     return this.run(async () => {
       const entry = this.get(id, true);
       this.authorizeEntry(entry);
-      if (entry.ref.source === "context") throw invalid();
       const beforeWrite = () => {
         this.guard(signal);
         const current = this.get(id, true);
@@ -527,7 +476,6 @@ export class ResourceOwner implements ResourcePort {
     return this.run(async () => {
       const entry = this.get(id);
       this.authorizeEntry(entry);
-      if (entry.ref.source === "context") return { ...entry.ref };
       await this.adapter.commit(entry.nativeId);
       entry.ref.state = "ready";
       this.guard(signal);
@@ -584,8 +532,7 @@ export class ResourceOwner implements ResourcePort {
     if (entry.ref.state !== "ready")
       return [{ kind: "object", state: "unavailable", reason: "resource-not-sealed", errorCode: "ui/invalid-target" }];
     try {
-      if (query.operation === "resources.save") resourceName(query.filename ?? entry.ref.name);
-      else this.associatedEntry(entry);
+      resourceName(query.filename ?? entry.ref.name);
     } catch (error) {
       return [
         {
@@ -614,18 +561,9 @@ export class ResourceOwner implements ResourcePort {
       {
         kind: "provider",
         state: "unknown",
-        reason:
-          query.operation === "resources.save"
-            ? "resource-save-destination-not-checked"
-            : "resource-associated-app-not-checked",
+        reason: "resource-save-destination-not-checked",
       },
     ];
-  }
-  private associatedEntry(entry: Entry): void {
-    const extension = entry.ref.name.includes(".") ? entry.ref.name.split(".").at(-1)!.toLowerCase() : "";
-    if (entry.ref.source === "context" || !RESOURCE_EXTERNAL_EXTENSIONS.includes(extension))
-      throw new AppError("ui/invalid-target", "Resource format is not supported for external opening");
-    if (!this.adapter.openAssociated) throw new AppError("ui/unavailable", "Associated applications unavailable");
   }
   save(id: string, filename?: string, signal?: AbortSignal) {
     if (filename !== undefined) resourceName(filename);
@@ -675,26 +613,11 @@ export class ResourceOwner implements ResourcePort {
       await this.remove(id);
     });
   }
-  openAssociated(id: string, signal?: AbortSignal): Promise<{ opened: boolean }> {
-    return this.run(async () => {
-      const entry = this.get(id, true);
-      this.authorizeEntry(entry);
-      this.associatedEntry(entry);
-      const opened = await this.adapter.openAssociated!(entry.nativeId, entry.ref.name, signal, () => {
-        this.guard(signal);
-        const current = this.get(id, true);
-        this.authorizeEntry(current);
-      });
-      // Once dispatched, preserve the real OS result; abort cannot recall a shared copy.
-      return { opened };
-    }, signal);
-  }
   copyImage(id: string, signal?: AbortSignal): Promise<ResourceImageReceipt> {
     return this.run(async () => {
       const entry = this.get(id, true);
       this.authorizeEntry(entry);
-      if (entry.ref.source === "book" || entry.ref.source === "context")
-        throw new AppError("ui/invalid-target", "Resource is not an image input");
+      if (entry.ref.source === "book") throw new AppError("ui/invalid-target", "Resource is not an image input");
       const receipt = await this.adapter.copyImage(entry.nativeId);
       this.guard(signal);
       this.authorizeEntry(entry);
@@ -706,13 +629,7 @@ export class ResourceOwner implements ResourcePort {
   imagePreview(id: string, signal?: AbortSignal): Promise<Blob> {
     return this.run(async () => {
       const entry = this.get(id, true);
-      if (
-        entry.ref.source === "book" ||
-        entry.ref.source === "context" ||
-        !entry.ref.size ||
-        entry.ref.size > BOOK_IMAGE_MAX_BYTES
-      )
-        throw invalid();
+      if (entry.ref.source === "book" || !entry.ref.size || entry.ref.size > BOOK_IMAGE_MAX_BYTES) throw invalid();
       this.authorizeEntry(entry);
       this.authorizeRead({ ...entry.ref }, entry.bookId);
       const bytes = await this.adapter.imagePreview(entry.nativeId);
@@ -727,7 +644,6 @@ export class ResourceOwner implements ResourcePort {
   async dispose(): Promise<void> {
     this.disposed = true;
     this.lifetime.abort(new AppError("ui/superseded", "Resource owner retired"));
-    for (const entry of this.entries.values()) entry.stopObserving?.();
     // Rejected queued work is already owned by its caller; cleanup must still run.
     await this.tail.catch(() => {});
     const failures: unknown[] = [];
@@ -754,8 +670,6 @@ export class ResourceOwner implements ResourcePort {
   private async remove(id: string) {
     const entry = this.entries.get(id);
     if (!entry) return;
-    entry.stopObserving?.();
-    entry.access?.dispose();
     await this.adapter.release(entry.nativeId);
     clearTimeout(entry.timer);
     this.entries.delete(id);
@@ -773,7 +687,6 @@ export class ResourceOwner implements ResourcePort {
     value: NativeResource,
     source: ResourceRef["source"],
     state: ResourceRef["state"],
-    access?: ReturnType<typeof retainResourceAccess>,
     bookId?: string,
   ): ResourceRef {
     const id = crypto.randomUUID(),
@@ -791,20 +704,7 @@ export class ResourceOwner implements ResourcePort {
       void this.release(id).catch(this.report);
     }, RESOURCE_LIFETIME_MS);
     if (typeof timer === "object" && "unref" in timer) timer.unref();
-    const revoke = () => {
-      // Cleanup is not actor work: queue saturation must not prevent revocation cleanup.
-      const cleanup = this.tail.then(() => this.remove(id));
-      this.tail = cleanup.catch(this.report);
-    };
-    this.entries.set(id, {
-      nativeId: value.id,
-      ref,
-      timer,
-      access,
-      bookId,
-      stopObserving: access ? () => access.signal.removeEventListener("abort", revoke) : undefined,
-    });
-    access?.signal.addEventListener("abort", revoke, { once: true });
+    this.entries.set(id, { nativeId: value.id, ref, timer, bookId });
     return { ...ref };
   }
   private bytes() {
@@ -824,7 +724,6 @@ export class ResourceOwner implements ResourcePort {
     const entry = this.entries.get(id);
     if (!entry || entry.ref.expiresAt <= this.now())
       throw new AppError("fs/not-found", "Resource expired or belongs to another actor");
-    entry.access?.check();
     if (ready && entry.ref.state !== "ready") throw invalid();
     return entry;
   }

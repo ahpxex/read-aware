@@ -138,7 +138,6 @@ function BookChatPanel({
       />
       <ChatComposer
         target={{ kind: "book", id: bookId }}
-        readerBookId={bookId}
         ref={composerRef}
         disabled={conversation.isLoading}
         isStreaming={conversation.isStreaming}

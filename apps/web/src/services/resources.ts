@@ -15,11 +15,10 @@ import { createLogger } from "../platform/logger";
 import { getBookRecord } from "../features/library/lib/library-db";
 import { fileNameFromPath } from "../features/library/lib/pick-book-files";
 import { ResourceOwner, type ResourceAdapter, type NativeResource } from "./resource-owner";
-import { openAssociatedResource } from "../platform/resource-external";
 
 const log = createLogger("resources");
 type NativeInfo = { id: string; size: number };
-/** Directory grants, originals, covers, created files, save and associated apps. */
+/** Directory grants, originals, covers, created files and save. */
 const desktopResources = () => isTauri() && !isMobileOS();
 function desktop() {
   if (!desktopResources())
@@ -124,14 +123,12 @@ export const resourceAdapter: ResourceAdapter = {
   read: nativeResourceFiles.read,
   append: nativeResourceFiles.append,
   commit: nativeResourceFiles.commit,
-  commitContext: nativeResourceFiles.commitContext,
   async save(id, filename, signal, beforeWrite) {
     desktop();
     signal?.throwIfAborted();
     return nativeResourceFiles.save(id, filename, signal, beforeWrite);
   },
   release,
-  openAssociated: openAssociatedResource,
   copyImage: nativeResourceFiles.copyImage,
   imagePreview: nativeResourceFiles.imagePreview,
 };
@@ -149,17 +146,12 @@ export function createResourceOwner(
   );
 }
 
-/** Bytes the model may read: books stay behind the spoiler-aware tools, context bundles behind their fence-checked read. */
+/** Bytes the model may read: books stay behind the spoiler-aware tools. */
 export function agentResourceReadPolicy(ref: ResourceRef): void {
   if (ref.source === "book")
     throw new AppError(
       "memory/forbidden",
       "Original book resources are export-only for the Agent; read through the spoiler-aware book tools",
-    );
-  if (ref.source === "context")
-    throw new AppError(
-      "memory/forbidden",
-      "Context bundle resources are export-only for the Agent; read through read_context_bundle",
     );
 }
 

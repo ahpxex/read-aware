@@ -95,6 +95,11 @@
       "control_book_reference": "Showing a book reference",
       "reading_action": "Starting a reading task",
       "apply_annotation_changes": "Updating annotations",
+      "import_book": "Adding a book",
+      "read_file": "Reading a file",
+      "export_data": "Exporting all your data",
+      "sync_now": "Syncing",
+      "merge_duplicate_books": "Merging duplicate books",
       "draw_figure": "Drawing a figure",
       "present_book_image": "Showing a picture from the book"
     },

@@ -213,11 +213,6 @@ export const ERR_CHANGES_CURSOR_SCOPE_CHANGED = "changes/cursor-scope-changed";
 export const ERR_CHANGES_INVALID_QUERY = "changes/invalid-query";
 /** A native failure with no more specific cause (validation, invariants, task plumbing): the generic copy covers it. */
 export const ERR_INTERNAL = "internal";
-/** Durable jobs (`storage/durable_jobs`). */
-export const ERR_JOBS_CONFLICT = "jobs/conflict";
-export const ERR_JOBS_INVALID_PLAN = "jobs/invalid-plan";
-export const ERR_JOBS_NOT_FOUND = "jobs/not-found";
-export const ERR_JOBS_QUOTA_EXCEEDED = "jobs/quota-exceeded";
 /** Library reads and writes: books, covers, tags, metadata, file cleanup and exports (`storage/library*`, `book_metadata`, `book_export`). */
 /** Who made a synced virtual book is not known yet: this device's log is still catching up. */
 export const ERR_LIBRARY_BOOK_HISTORY_PENDING = "library/book-history-pending";
@@ -269,10 +264,6 @@ export const ERR_SETTINGS_UNAVAILABLE = "settings/unavailable";
 /** Installing the `ra` command (src-tauri `command_line_tool`): another program has the name, or the app runs from where it will not stay. */
 export const ERR_COMMAND_LINE_TOOL_NAME_TAKEN = "command-line-tool/name-taken";
 export const ERR_COMMAND_LINE_TOOL_APP_NOT_IN_PLACE = "command-line-tool/app-not-in-place";
-/** Atomic commits (`storage/atomic_commit`). */
-export const ERR_TRANSACTION_CONFLICT = "transaction/conflict";
-export const ERR_TRANSACTION_INVALID_OPERATION = "transaction/invalid-operation";
-export const ERR_TRANSACTION_QUOTA_EXCEEDED = "transaction/quota-exceeded";
 /** A native operation the UI asked for that is unavailable here, aimed at something that changed, or superseded by a newer request. */
 export const ERR_UI_INVALID_TARGET = "ui/invalid-target";
 export const ERR_UI_SUPERSEDED = "ui/superseded";
@@ -327,10 +318,6 @@ export const NATIVE_ERROR_CODES: readonly string[] = [
   ERR_FS_NOT_FOUND,
   ERR_FS_PERMISSION,
   ERR_INTERNAL,
-  ERR_JOBS_CONFLICT,
-  ERR_JOBS_INVALID_PLAN,
-  ERR_JOBS_NOT_FOUND,
-  ERR_JOBS_QUOTA_EXCEEDED,
   ERR_LIBRARY_BOOK_HISTORY_PENDING,
   ERR_LIBRARY_BOOK_NOT_FOUND,
   ERR_LIBRARY_BOOK_REAPPEARED,
@@ -390,9 +377,6 @@ export const NATIVE_ERROR_CODES: readonly string[] = [
   ERR_SYNC_CHECKPOINT_PRECONDITION,
   ERR_SYNC_LOG_INCOMPLETE,
   ERR_TEXT_SERVICE_UNAVAILABLE,
-  ERR_TRANSACTION_CONFLICT,
-  ERR_TRANSACTION_INVALID_OPERATION,
-  ERR_TRANSACTION_QUOTA_EXCEEDED,
   ERR_UI_INVALID_TARGET,
   ERR_UI_SUPERSEDED,
   ERR_UI_UNAVAILABLE,

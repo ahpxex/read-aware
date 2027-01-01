@@ -40,7 +40,6 @@ export type {
 // 标注读模型：直接用 @read-aware/core 的 canonical 判别联合（read-models.ts）
 // —— 与插件面、产品面同一套形状，漂移在类型层就报错。
 export type { AnnotationItem } from "@read-aware/core";
-export type AnnotationKind = AnnotationItem["kind"];
 
 /**
  * 给模型的书目视图：BookSummary × ReadingState 的组合投影。字段与
@@ -142,9 +141,6 @@ export interface LibraryPort {
     input: import("@read-aware/core").BookMergeRequest,
     signal?: AbortSignal,
   ): Promise<import("@read-aware/core").BookMergeReceipt>;
-  resolveBookId(bookId: string, signal?: AbortSignal): Promise<string | null>;
-  getEnrichment(bookId: string, signal?: AbortSignal): Promise<import("@read-aware/core").BookEnrichmentSnapshot>;
-  getContentState(bookId: string, signal?: AbortSignal): Promise<import("@read-aware/core").BookContentState>;
   /** Whether each book can be opened here; no ids = the books whose file is not on this device. */
   checkBookFiles(
     bookIds?: readonly string[],
@@ -159,7 +155,6 @@ export interface LibraryPort {
     bookIds: readonly string[],
     signal?: AbortSignal,
   ): Promise<import("@read-aware/core").BookExportReceipt>;
-  retryEnrichment(bookId: string, signal?: AbortSignal): Promise<import("@read-aware/core").BookEnrichmentReceipt>;
   startImportResource(
     threadKey: string,
     id: string,
@@ -171,18 +166,8 @@ export interface LibraryPort {
     waitMs?: number,
     signal?: AbortSignal,
   ): Promise<import("@read-aware/core").BookImportTaskSnapshot>;
-  listImportTasks(threadKey: string): Promise<import("@read-aware/core").BookImportTaskSnapshot[]>;
-  cancelImportTask(threadKey: string, taskId: string): Promise<import("@read-aware/core").BookImportTaskSnapshot>;
   listBookFormats(): Promise<import("@read-aware/core").BookFormatCapability[]>;
-  inspectResource(
-    threadKey: string,
-    id: string,
-    signal?: AbortSignal,
-  ): Promise<import("@read-aware/core").BookInspection>;
   listBooks(): Promise<BookOverview[]>;
-  listBookRemovalCleanup(
-    query?: import("@read-aware/core").BookRemovalCleanupQuery,
-  ): Promise<import("@read-aware/core").BookRemovalCleanupPage>;
   getBook(bookId: Id): Promise<BookOverview | undefined>;
   /** These books, those of them that exist: what a tool that names its books reads instead of the whole shelf. */
   getBooks(bookIds: readonly Id[]): Promise<BookOverview[]>;
@@ -226,9 +211,7 @@ export interface LibraryPort {
     signal?: AbortSignal,
     spoilerSensitive?: boolean,
   ): Promise<"narrative" | "expository">;
-  removeBook(bookId: Id): Promise<void>;
   removeBooks(bookIds: Id[]): Promise<import("@read-aware/core").BookRemovalReceipt>;
-  retryBookRemovalCleanup(bookIds: Id[]): Promise<import("@read-aware/core").BookFileReleaseReceipt>;
   createCollection(name: string): Promise<CollectionSummary>;
   renameCollection(collectionId: string, name: string): Promise<void>;
   removeCollection(collectionId: string): Promise<void>;
@@ -245,11 +228,6 @@ export interface AnnotationsPort {
     input?: import("@read-aware/core").AnnotationPageQuery,
   ): Promise<import("@read-aware/core").AnnotationPage>;
   getAnnotation(annotationId: Id): Promise<AnnotationItem | null>;
-  /** One bounded read (the domain's `queries.list`): at most one page of 100 items,
-   * fewer under the 1 MiB page budget, rejecting with `annotations/read-budget-exceeded`
-   * when more match. A tool that can see a larger collection must use
-   * `pageAnnotations` and follow `nextCursor`. */
-  listAnnotations(filter?: { bookId?: Id; query?: string; kind?: AnnotationKind }): Promise<AnnotationItem[]>;
   createHighlight(
     input: {
       bookId: Id;
@@ -280,83 +258,14 @@ export type ReaderToolContext = {
   bookId: string | null;
   session: boolean;
   ready: boolean;
-  selection: boolean;
-  controls: boolean;
-  panels: boolean;
   modes: boolean;
   playback: boolean;
-  imageBookId: string | null;
 };
 
 export interface ReaderPort {
   /** Synchronous host snapshot used for discovery and immediately before tool
    * dispatch. Omitted by non-product adapters: readiness remains unknown. */
   toolContext?(): ReaderToolContext;
-  focus(
-    target: import("@read-aware/core").ReaderFocusTarget,
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReaderFocusReceipt>;
-  openImage(
-    input: import("@read-aware/core").BookImageQuery & { throughChapterIndex?: number },
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReaderImageOpenReceipt>;
-  getImage(): Promise<import("@read-aware/core").ReaderImageSnapshot | null>;
-  controlImage(
-    request: import("@read-aware/core").ReaderImageRequest,
-    signal?: AbortSignal,
-  ): Promise<import("@read-aware/core").ReaderImageReceipt>;
-  previewReference(
-    ownerKey: string,
-    input: import("@read-aware/core").BookReferenceQuery & { throughChapterIndex?: number },
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReaderReferencePreviewReceipt>;
-  closeReferencePreview(
-    ownerKey: string,
-    id: string,
-    signal?: AbortSignal,
-  ): Promise<import("@read-aware/core").ReaderReferenceCloseReceipt>;
-  selectRange(
-    range: import("@read-aware/core").BookTextRange,
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReadingSelectionReceipt>;
-  listEmphasis(): Promise<import("@read-aware/core").ReadingEmphasisSnapshot[]>;
-  putEmphasis(
-    input: import("@read-aware/core").ReadingEmphasisWrite,
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReadingEmphasisReceipt>;
-  removeEmphasis(
-    input: import("@read-aware/core").ReadingEmphasisRef,
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReadingEmphasisRemoval>;
-  clearSelection(
-    expectedId: string,
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReadingSelectionReceipt>;
-  getPanels(): Promise<import("@read-aware/core").ReaderPanelsSnapshot | null>;
-  setPanel(
-    panel: import("@read-aware/core").ReaderPanel,
-    open: boolean,
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReaderPanelReceipt>;
-  setPanelWidth(
-    panel: import("@read-aware/core").ResizableReaderPanel,
-    width: number,
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReaderPanelReceipt>;
-  setControls(
-    visible: boolean,
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReadingControlsReceipt>;
   configureMode(
     input: import("@read-aware/core").ReadingModeConfiguration,
     signal?: AbortSignal,
@@ -439,19 +348,25 @@ export const USER_PERMISSION_ACTIONS = [
   "clear-conversation",
   "sync-now",
   "manage-schedule",
-  "access-book-file",
-  "import-resource",
   "merge-books",
   "plugin-tool",
-  "atomic-transaction",
-  "manage-job",
   "download-resource",
   "complete-onboarding",
   "update-profile",
-  "manage-entity",
   "reveal-spoilers",
   "turn-off-spoiler-protection",
 ] as const;
+
+/** Requests no tool makes any more; conversations saved with them still show what was asked. */
+export const RETIRED_PERMISSION_ACTIONS = [
+  "access-book-file",
+  "import-resource",
+  "atomic-transaction",
+  "manage-job",
+  "manage-entity",
+] as const;
+
+export type RetiredPermissionAction = (typeof RETIRED_PERMISSION_ACTIONS)[number];
 
 export type UserPermissionAction = (typeof USER_PERMISSION_ACTIONS)[number];
 
@@ -598,10 +513,6 @@ export interface UntitledThread {
 /** Event-backed profile summary; not a versioned context bundle. Absence is undefined. */
 export interface ProfilePort {
   getProfileContext(): Promise<import("@read-aware/core").ProfileContext>;
-  inspectProfileContext(
-    query?: import("@read-aware/core").ProfileInspectionQuery,
-    signal?: AbortSignal,
-  ): Promise<import("@read-aware/core").ProfileInspectionPage>;
   updateProfile(
     input: import("@read-aware/core").UserProfileChange,
     signal?: AbortSignal,
@@ -647,20 +558,6 @@ export interface BookTextPort {
       bookId: Id,
       options?: import("@read-aware/core").BookTextPrepareOptions,
     ): Promise<import("@read-aware/core").BookTextTaskSnapshot>;
-    history(
-      bookId: Id,
-      query?: import("@read-aware/core").BookTextTaskHistoryQuery,
-    ): Promise<import("@read-aware/core").BookTextTaskHistoryPage>;
-    get(bookId: Id, taskId: string): Promise<import("@read-aware/core").BookTextTaskSnapshot>;
-    list(bookId: Id): Promise<import("@read-aware/core").BookTextTaskSnapshot[]>;
-    setPriority(
-      bookId: Id,
-      taskId: string,
-      priority: import("@read-aware/core").BookTextPriority,
-    ): Promise<import("@read-aware/core").BookTextTaskSnapshot>;
-    pause(bookId: Id, taskId: string): Promise<import("@read-aware/core").BookTextTaskSnapshot>;
-    resume(bookId: Id, taskId: string): Promise<import("@read-aware/core").BookTextTaskSnapshot>;
-    cancel(bookId: Id, taskId: string): Promise<import("@read-aware/core").BookTextTaskSnapshot>;
   };
   getTextState?(bookId: Id): Promise<import("@read-aware/core").BookTextSnapshot>;
   getNavigationToc(bookId: Id, signal?: AbortSignal): Promise<import("@read-aware/core").BookNavigationToc>;
@@ -680,11 +577,6 @@ export interface BookTextPort {
     input: import("@read-aware/core").BookImagesQuery & { throughChapterIndex?: number },
     signal?: AbortSignal,
   ): Promise<import("@read-aware/core").BookImagesPage>;
-  openImageResource(
-    ownerKey: string,
-    input: import("@read-aware/core").BookImageQuery & { throughChapterIndex?: number },
-    signal?: AbortSignal,
-  ): Promise<import("@read-aware/core").BookImageResource>;
   readImageInput?(
     ownerKey: string,
     input: import("@read-aware/core").BookImageQuery & { throughChapterIndex?: number },
@@ -748,10 +640,6 @@ export interface BookTextPort {
  * enter the catalog.
  */
 export interface SettingsPort {
-  getModelCatalog(
-    query: import("@read-aware/core").ModelCatalogQuery,
-  ): Promise<import("@read-aware/core").ModelCatalogPage>;
-  refreshModelCatalog(provider: string, signal?: AbortSignal): Promise<import("@read-aware/core").ModelCatalogPage>;
   resetReading(
     request: import("@read-aware/core").ReadingSettingsReset,
     signal?: AbortSignal,
@@ -820,7 +708,6 @@ export interface RuntimeDeps {
   /** Optional BYOK public web retrieval; credentials stay in the host. */
   web?: import("./web/types").WebPort;
   images?: { read(image: TurnImage, signal?: AbortSignal): Promise<import("@read-aware/core").ModelImageInput> };
-  readingAiActions: import("@read-aware/core").ReadingAiPort;
   schedules: {
     list(
       query?: import("@read-aware/core").PluginScheduleQuery,
@@ -830,12 +717,18 @@ export interface RuntimeDeps {
       signal?: AbortSignal,
     ): Promise<import("@read-aware/core").PluginScheduleReceipt>;
   };
-  sync: import("@read-aware/core").HostSyncPort;
-  maintenance: import("@read-aware/core").HostMaintenancePort;
-  diagnostics: import("@read-aware/core").HostDiagnosticsPort;
-  resources(threadKey: string, bookId?: string): import("@read-aware/core").ResourcePort;
-  /** Versioned context bundles (MEM13). Scope and spoiler authority are host-resolved per call. */
-  contextBundles: import("@read-aware/core").ContextBundlePort;
+  sync: Pick<import("@read-aware/core").HostSyncPort, "snapshot" | "backlog" | "account" | "requestSync">;
+  maintenance: Pick<import("@read-aware/core").HostMaintenancePort, "snapshot" | "checkForUpdates">;
+  /** Files of one conversation, held by the host until it ends or the tool lets them go. */
+  resources(
+    threadKey: string,
+    bookId?: string,
+  ): Pick<import("@read-aware/core").ResourcePort, "pick" | "stat" | "read" | "release">;
+  /** Everything in the app as one archive, saved where the reader chooses. */
+  exportData(
+    options: import("@read-aware/core").DataExportOptions,
+    signal?: AbortSignal,
+  ): Promise<import("@read-aware/core").DataExportReceipt>;
   downloadResource(
     threadKey: string,
     input: import("@read-aware/core").ResourceDownloadInput,
@@ -870,28 +763,9 @@ export interface RuntimeDeps {
       input?: import("@read-aware/core").EntityQuery,
       signal?: AbortSignal,
     ): Promise<import("@read-aware/core").EntityPage>;
-    decide(
-      input: import("@read-aware/core").EntityDecision,
-      signal?: AbortSignal,
-    ): Promise<import("@read-aware/core").EntityDecisionReceipt>;
   };
   identityConsolidation: import("@read-aware/core").IdentityConsolidationPort;
-  hostCommands: {
-    list(signal?: AbortSignal): Promise<import("@read-aware/core").HostCommandSnapshot>;
-    execute(
-      request: import("@read-aware/core").HostCommandRequest,
-      signal?: AbortSignal,
-    ): Promise<import("@read-aware/core").HostCommandReceipt>;
-  };
-  environment: { snapshot(): Promise<import("@read-aware/core").HostEnvironmentSnapshot> };
   operationAvailability?: import("@read-aware/core").OperationAvailabilityPort;
-  changes?: (scope: import("./thread-scope").ThreadScope) => import("@read-aware/core").ChangesPort;
-  jobs?: (scope: import("./thread-scope").ThreadScope) => import("@read-aware/core").DurableJobsPort & {
-    inspectPlan(id: string): Promise<import("@read-aware/core").DurableJobPlan>;
-  };
-  transactions?: (scope: import("./thread-scope").ThreadScope) => import("@read-aware/core").TransactionsPort & {
-    inspectPreview(id: string): Promise<import("@read-aware/core").AtomicPreview | null>;
-  };
   pluginServices?: {
     list(
       scope: import("./thread-scope").ThreadScope,
@@ -908,17 +782,7 @@ export interface RuntimeDeps {
       | { executed: true; receipt: import("@read-aware/core").PluginServiceReceipt }
     >;
   };
-  window: import("@read-aware/core").HostWindowPort;
   conversationControl: {
-    turnRequests(): Promise<import("@read-aware/core").ConversationTurnRequestSnapshot[]>;
-    requestTurn(
-      request: import("@read-aware/core").ConversationTurnRequest,
-      signal?: AbortSignal,
-    ): Promise<import("@read-aware/core").ConversationTurnRequestSnapshot>;
-    cancelTurnRequest(
-      id: string,
-      signal?: AbortSignal,
-    ): Promise<import("@read-aware/core").ConversationTurnRequestSnapshot>;
     snapshot(): Promise<import("@read-aware/core").ConversationRuntimeSnapshot>;
     listThreads(): Promise<import("@read-aware/core").ThreadSummary[]>;
     createThread(
@@ -935,15 +799,11 @@ export interface RuntimeDeps {
     ): Promise<import("@read-aware/core").ConversationControlReceipt>;
   };
   hostIO: {
-    listPluginContributions(
-      query?: import("@read-aware/core").PluginContributionQuery,
-    ): Promise<import("@read-aware/core").PluginContributionPage>;
     listPlugins(
       query?: import("@read-aware/core").PluginDirectoryQuery,
     ): Promise<import("@read-aware/core").PluginDirectoryPage>;
     writeClipboard(text: string, signal?: AbortSignal): Promise<void>;
     exportFile(file: import("@read-aware/core").HostExportFile, signal?: AbortSignal): Promise<boolean>;
-    openExternal(url: string, signal?: AbortSignal): Promise<void>;
   };
   workspace: {
     snapshot(query?: import("@read-aware/core").WorkspaceQuery): Promise<import("@read-aware/core").WorkspaceSnapshot>;

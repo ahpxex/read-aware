@@ -17,7 +17,7 @@ describe("agent tool registry", () => {
       };
       const tools = buildAgentTools(scope, deps);
       const names = tools.map((tool) => tool.name);
-      expect(names).toHaveLength(scope.kind === "book" ? 100 : 118);
+      expect(names).toHaveLength(scope.kind === "book" ? 59 : 72);
       expect(new Set(names).size).toBe(names.length);
       const retired = [
         ...TOOL_FAMILIES.flatMap((f) => Object.values(f.members)),
@@ -28,28 +28,19 @@ describe("agent tool registry", () => {
       for (const name of [
         "query_conversation",
         "query_reading_stats",
-        "query_book_text_tasks",
-        "manage_book_text_task",
-        "reader_panels",
-        "acquire_resource",
-        "manage_resource",
-        "resource_directory",
-        "query_context_bundles",
-        "manage_context_bundle",
         "query_book_references",
-        "control_book_reference",
         "get_toc",
         "read_chapter",
         "search_book_text",
         "read_book_image",
         "get_reading_session",
         "apply_annotation_changes",
-        "delete_annotation",
         "list_bookmarks",
         "save_bookmark",
         "manage_bookmark",
+        "delete_books",
+        "read_file",
         "update_settings",
-        "get_operation_availability",
         "get_host_capabilities",
       ])
         expect(names).toContain(name);
@@ -58,19 +49,14 @@ describe("agent tool registry", () => {
         "list_collections",
         "manage_collection",
         "delete_collection",
-        "delete_books",
-        "list_book_removal_cleanup",
+        "import_book",
+        "export_data",
         "manage_conversation",
         "present_books",
-        "reading_action",
-        "query_book_imports",
-        "manage_book_import",
       ])
         expect(names.includes(name)).toBe(scope.kind === "global");
       // A partially available family must not expose the unavailable branch.
-      const acquire = JSON.stringify(tools.find((tool) => tool.name === "acquire_resource")!.parameters);
       const conversation = JSON.stringify(tools.find((tool) => tool.name === "query_conversation")!.parameters);
-      expect(acquire.includes('"const":"download"')).toBe(scope.kind === "global");
       expect(conversation.includes('"const":"summary"')).toBe(scope.kind === "global");
       expect(seen).toEqual([scope]);
     });

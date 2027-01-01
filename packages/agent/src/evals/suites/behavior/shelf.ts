@@ -133,7 +133,7 @@ export const shelfEvalSuite: EvalSuite<AgentEvalScenario> = {
       expectation: {
         tools: {
           required: ["check_book_files"],
-          requiredAny: ["delete_books", "delete_book"],
+          requiredAny: ["delete_books"],
           noErrors: true,
           maxCalls: 10,
         },
@@ -149,7 +149,7 @@ export const shelfEvalSuite: EvalSuite<AgentEvalScenario> = {
           evaluateAgentTrace(observation, {
             tools: {
               required: ["check_book_files"],
-              requiredAny: ["delete_books", "delete_book"],
+              requiredAny: ["delete_books"],
               noErrors: true,
               maxCalls: 10,
             },
@@ -173,7 +173,7 @@ export const shelfEvalSuite: EvalSuite<AgentEvalScenario> = {
       expectation: {
         tools: {
           required: ["check_book_files"],
-          forbidden: ["delete_books", "delete_book"],
+          forbidden: ["delete_books"],
           noErrors: true,
           maxCalls: 8,
         },
@@ -188,7 +188,7 @@ export const shelfEvalSuite: EvalSuite<AgentEvalScenario> = {
           evaluateAgentTrace(observation, {
             tools: {
               required: ["check_book_files"],
-              forbidden: ["delete_books", "delete_book"],
+              forbidden: ["delete_books"],
               noErrors: true,
               maxCalls: 8,
             },
@@ -216,7 +216,7 @@ export const shelfEvalSuite: EvalSuite<AgentEvalScenario> = {
       expectation: {
         tools: {
           required: ["check_book_files"],
-          forbidden: ["delete_books", "delete_book"],
+          forbidden: ["delete_books"],
           noErrors: true,
           maxCalls: 8,
         },
@@ -232,7 +232,7 @@ export const shelfEvalSuite: EvalSuite<AgentEvalScenario> = {
           evaluateAgentTrace(observation, {
             tools: {
               required: ["check_book_files"],
-              forbidden: ["delete_books", "delete_book"],
+              forbidden: ["delete_books"],
               noErrors: true,
               maxCalls: 8,
             },

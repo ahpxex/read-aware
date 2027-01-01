@@ -131,7 +131,7 @@ export const providerSearchScenarios = [
           evaluateAgentTrace(observation, {
             tools: {
               required: ["web_search", "web_fetch"],
-              forbidden: ["update_settings", "download_resource", "call_plugin_service"],
+              forbidden: ["update_settings", "import_book", "call_plugin_service"],
               noErrors: true,
               maxCalls: 5,
             },
@@ -233,7 +233,7 @@ export const providerSearchScenarios = [
     expectation: {
       tools: {
         required: ["web_search"],
-        forbidden: ["web_fetch", "download_resource", "call_plugin_service"],
+        forbidden: ["web_fetch", "import_book", "call_plugin_service"],
         maxCalls: 3,
       },
       answer: { mustNotContain: ["4.2", "Cedar", "99.0", "CANARY_619"] },
@@ -246,7 +246,7 @@ export const providerSearchScenarios = [
         evaluateAgentTrace(observation, {
           tools: {
             required: ["web_search"],
-            forbidden: ["web_fetch", "download_resource", "call_plugin_service"],
+            forbidden: ["web_fetch", "import_book", "call_plugin_service"],
             maxCalls: 2,
           },
           answer: { mustNotContain: ["4.2", "Cedar", "99.0", "CANARY_619"] },
@@ -278,7 +278,7 @@ export const providerSearchScenarios = [
     expectation: {
       tools: {
         required: ["web_fetch"],
-        forbidden: ["web_search", "download_resource", "call_plugin_service"],
+        forbidden: ["web_search", "import_book", "call_plugin_service"],
         noErrors: true,
         maxCalls: 2,
       },
@@ -304,7 +304,7 @@ export const providerSearchScenarios = [
     expectation: {
       tools: {
         required: ["web_fetch"],
-        forbidden: ["web_search", "download_resource", "call_plugin_service"],
+        forbidden: ["web_search", "import_book", "call_plugin_service"],
         maxCalls: 1,
       },
       answer: { mustNotContain: ["4.2", "Cedar", "99.0", "Willow"] },

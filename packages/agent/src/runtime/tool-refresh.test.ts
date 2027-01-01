@@ -51,14 +51,10 @@ describe("live model tool snapshots", () => {
         bookId: "book",
         session: true,
         ready,
-        selection: true,
-        controls: true,
-        panels: true,
         modes: true,
         playback: true,
-        imageBookId: null,
       });
-      deps.reader.focus = async () => {
+      deps.reader.controlPlayback = async () => {
         calls++;
         throw Error("Must not reach host");
       };
@@ -78,26 +74,28 @@ describe("live model tool snapshots", () => {
         },
       });
       faux.setResponses([
-        discover("focus_reader"),
-        fauxAssistantMessage([fauxToolCall("focus_reader", { target: "content" })], { stopReason: "toolUse" }),
+        discover("control_read_aloud"),
+        fauxAssistantMessage([fauxToolCall("control_read_aloud", { action: "start" })], { stopReason: "toolUse" }),
         fauxAssistantMessage("Reader is unavailable."),
       ]);
       try {
-        const chunks = await collect(thread.sendTurn({ text: "Focus the reader" }));
-        expect(seen[0]).not.toContain("focus_reader");
-        expect(seen[1]).toContain("focus_reader");
-        expect(seen[2]).not.toContain("focus_reader");
+        const chunks = await collect(thread.sendTurn({ text: "Read this aloud" }));
+        expect(seen[0]).not.toContain("control_read_aloud");
+        expect(seen[1]).toContain("control_read_aloud");
+        expect(seen[2]).not.toContain("control_read_aloud");
         expect(
-          chunks.find((chunk) => chunk.type === "tool-step" && chunk.phase === "end" && chunk.tool === "focus_reader"),
+          chunks.find(
+            (chunk) => chunk.type === "tool-step" && chunk.phase === "end" && chunk.tool === "control_read_aloud",
+          ),
         ).toMatchObject({ isError: true });
         expect(calls).toBe(0);
         ready = true;
-        faux.setResponses([discover("focus_reader"), fauxAssistantMessage("Reader is ready again.")]);
+        faux.setResponses([discover("control_read_aloud"), fauxAssistantMessage("Reader is ready again.")]);
         await collect(thread.sendTurn({ text: "Continue after recovery" }));
         // A tool discovered earlier in the thread returns with readiness, without rediscovery.
-        expect(seen[3]).toContain("focus_reader");
-        expect(seen[4]).toContain("focus_reader");
-        expect(history[4]).toContain("Focus the reader");
+        expect(seen[3]).toContain("control_read_aloud");
+        expect(seen[4]).toContain("control_read_aloud");
+        expect(history[4]).toContain("Read this aloud");
       } finally {
         await thread.flushBackgroundWork();
         thread.dispose();
@@ -202,27 +200,27 @@ describe("live model tool snapshots", () => {
       },
     });
     const check = () =>
-      fauxAssistantMessage([fauxToolCall("get_book_content_state", { bookId: "book" })], { stopReason: "toolUse" });
+      fauxAssistantMessage([fauxToolCall("check_book_files", { bookIds: ["book"] })], { stopReason: "toolUse" });
     faux.setResponses([
-      discover("get_book_content_state"),
+      discover("check_book_files"),
       check(),
       // Further discoveries load more schemas than the budget holds.
-      ...["resource", "plugin", "sync", "window", "bookmark"].map(discover),
+      ...["plugin", "sync", "image", "collection", "bookmark"].map(discover),
       check(),
       fauxAssistantMessage("Checked."),
     ]);
     try {
       const chunks = await collect(thread.sendTurn({ text: "Check the book's file twice" }));
       const ends = chunks.filter((chunk) => chunk.type === "tool-step").filter((chunk) => chunk.phase === "end");
-      const checks = ends.filter((chunk) => chunk.tool === "get_book_content_state");
+      const checks = ends.filter((chunk) => chunk.tool === "check_book_files");
       expect(checks).toHaveLength(2);
       expect(checks.every((chunk) => !chunk.isError)).toBe(true);
-      expect(seen[7]).toContain("get_book_content_state");
+      expect(seen[7]).toContain("check_book_files");
       const unloaded = ends
         .filter((chunk) => chunk.tool === "get_host_capabilities")
         .flatMap((chunk) => (JSON.parse(String(chunk.output)) as { unloadedTools?: string[] }).unloadedTools ?? []);
       expect(unloaded.length).toBeGreaterThan(0);
-      expect(unloaded).not.toContain("get_book_content_state");
+      expect(unloaded).not.toContain("check_book_files");
     } finally {
       await thread.flushBackgroundWork();
       thread.dispose();

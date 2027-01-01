@@ -1,16 +1,10 @@
-import { AppError, type BookTextTaskSnapshot } from "@read-aware/core";
+import type { BookTextTaskSnapshot } from "@read-aware/core";
 import type { BookTextPort } from "../ports";
 
 /** Deterministic tool fixture; no real parser or persistence is simulated. */
 export function createMemoryTextPreparation(
   chapters: ReadonlyMap<string, readonly { text: string }[]>,
 ): NonNullable<BookTextPort["preparation"]> {
-  const tasks = new Map<string, BookTextTaskSnapshot>();
-  const get = (bookId: string, taskId: string) => {
-    const task = tasks.get(taskId);
-    if (!task || task.bookId !== bookId) throw new AppError("library/text-task-not-found", "Unknown fixture task");
-    return structuredClone(task);
-  };
   return {
     start: async (bookId, options) => {
       const text = chapters.get(bookId);
@@ -37,15 +31,7 @@ export function createMemoryTextPreparation(
         },
         ...(!text ? { errorCode: "library/content-unavailable" } : {}),
       };
-      tasks.set(task.taskId, task);
-      return structuredClone(task);
+      return task;
     },
-    history: async () => ({ items: [], total: 0, nextOffset: null, retainedLimit: 64 }),
-    get: async (bookId, taskId) => get(bookId, taskId),
-    list: async (bookId) => [...tasks.values()].filter((t) => t.bookId === bookId).map((t) => structuredClone(t)),
-    setPriority: async (bookId, taskId) => get(bookId, taskId),
-    pause: async (bookId, taskId) => get(bookId, taskId),
-    resume: async (bookId, taskId) => get(bookId, taskId),
-    cancel: async (bookId, taskId) => get(bookId, taskId),
   };
 }

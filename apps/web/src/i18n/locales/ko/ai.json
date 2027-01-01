@@ -92,6 +92,11 @@
       "control_book_reference": "책 속 참조 표시 중",
       "reading_action": "읽기 작업 시작 중",
       "apply_annotation_changes": "주석 바꾸는 중",
+      "import_book": "책 추가 중",
+      "read_file": "파일 읽는 중",
+      "export_data": "모든 데이터 내보내는 중",
+      "sync_now": "동기화 중",
+      "merge_duplicate_books": "중복된 책 합치는 중",
       "draw_figure": "그림 그리는 중",
       "present_book_image": "책 속 삽화 표시"
     },

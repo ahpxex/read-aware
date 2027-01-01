@@ -1,14 +1,13 @@
 use std::{collections::HashMap, path::Path};
 
 use crate::{
-    book_archive::{decode_text, BookArchive},
-    entry_names::EntryNames,
+    lenient_xml::{attribute_value, lenient_reader, reference_text},
     metadata::{clean, plain_text, published_date, BookMetadata, CoverImage, DescriptiveFields},
+    package::Package,
 };
 use percent_encoding::percent_decode_str;
 use quick_xml::{
-    escape::resolve_html5_entity,
-    events::{BytesRef, BytesStart, Event},
+    events::{BytesStart, Event},
     Reader,
 };
 
@@ -37,71 +36,11 @@ fn attribute(
     Ok(None)
 }
 
-/// An attribute with its references resolved, or as it stands when they are
-/// none (`href="a&b.jpg"`).
-fn attribute_value(
-    attribute: &quick_xml::events::attributes::Attribute<'_>,
-    reader: &Reader<&[u8]>,
-) -> Result<String, String> {
-    if let Ok(value) =
-        attribute.decode_and_unescape_value_with(reader.decoder(), resolve_html5_entity)
-    {
-        return Ok(value.into_owned());
-    }
-    reader
-        .decoder()
-        .decode(&attribute.value)
-        .map(|value| value.into_owned())
-        .map_err(|error| error.to_string())
-}
-
-/// What `&name;` stands for: XML's entities, HTML's, a character by its
-/// number, or itself when it is none of them.
-fn reference_text(reference: &BytesRef<'_>) -> Result<String, String> {
-    if let Ok(Some(character)) = reference.resolve_char_ref() {
-        return Ok(character.to_string());
-    }
-    let name = reference.decode().map_err(|error| error.to_string())?;
-    Ok(resolve_html5_entity(&name).map_or_else(|| format!("&{name};"), str::to_owned))
-}
-
-/// A reader of a package's documents, which are seldom as strict as XML.
-fn lenient_reader(xml: &str) -> Reader<&[u8]> {
-    let mut reader = Reader::from_str(xml);
-    let config = reader.config_mut();
-    config.allow_dangling_amp = true;
-    config.allow_unmatched_ends = true;
-    config.check_end_names = false;
-    reader
-}
-
-/// The book's archive, its entries found however the package writes their names.
-struct Package {
-    archive: BookArchive,
-    names: EntryNames,
-}
-
-impl Package {
-    fn open(path: &Path) -> Result<Self, String> {
-        let mut archive = BookArchive::open(path).map_err(|error| error.to_string())?;
-        let entries = archive.entries();
-        Ok(Self {
-            archive,
-            names: EntryNames::new(entries.iter().map(|entry| entry.name.as_str())),
-        })
-    }
-
-    fn read(&mut self, name: &str, max_bytes: u64) -> Result<Vec<u8>, String> {
-        let entry = self.names.find(name).unwrap_or(name);
-        self.archive
-            .read_bounded(entry, max_bytes)
-            .map_err(|error| error.to_string())?
-            .ok_or_else(|| format!("EPUB entry {name} is missing"))
-    }
-
-    fn read_text(&mut self, name: &str) -> Result<String, String> {
-        Ok(decode_text(&self.read(name, MAX_XML_BYTES)?))
-    }
+/// The text of a part the EPUB cannot do without.
+fn required_text(archive: &mut Package, name: &str) -> Result<String, String> {
+    archive
+        .read_text(name, MAX_XML_BYTES)?
+        .ok_or_else(|| format!("EPUB entry {name} is missing"))
 }
 
 fn parse_package_path(container: &str) -> Result<String, String> {
@@ -405,7 +344,7 @@ fn first_image_fallback(
         if !seen.insert(path.clone()) {
             return None;
         }
-        let bytes = archive.read(&path, MAX_COVER_BYTES).ok()?;
+        let bytes = archive.read(&path, MAX_COVER_BYTES).ok()??;
         crate::covers::plausible_cover(&bytes).then(|| {
             let mime = crate::metadata::image_mime(&bytes)
                 .unwrap_or("image/jpeg")
@@ -423,7 +362,7 @@ fn first_image_fallback(
         let Ok(page_path) = resolve_archive_path(package_path, &page.href) else {
             continue;
         };
-        let Ok(page) = archive.read_text(&page_path) else {
+        let Ok(Some(page)) = archive.read_text(&page_path, MAX_XML_BYTES) else {
             continue;
         };
         let Some(image_href) = first_image_in_page(&page) else {
@@ -449,8 +388,8 @@ fn first_image_fallback(
 
 pub fn extract_epub_metadata_from_path(path: &Path) -> Result<BookMetadata, String> {
     let mut archive = Package::open(path)?;
-    let package_path = parse_package_path(&archive.read_text("META-INF/container.xml")?)?;
-    let package = archive.read_text(&package_path)?;
+    let package_path = parse_package_path(&required_text(&mut archive, "META-INF/container.xml")?)?;
+    let package = required_text(&mut archive, &package_path)?;
     let PackageMetadata {
         title,
         author,
@@ -467,12 +406,13 @@ pub fn extract_epub_metadata_from_path(path: &Path) -> Result<BookMetadata, Stri
         }
         CoverRef::Page { href } => {
             let page_path = resolve_archive_path(&package_path, &href).ok()?;
-            let image_href = first_image_in_page(&archive.read_text(&page_path).ok()?)?;
+            let image_href =
+                first_image_in_page(&archive.read_text(&page_path, MAX_XML_BYTES).ok()??)?;
             Some((resolve_archive_path(&page_path, &image_href).ok()?, None))
         }
     });
     let cover = cover_entry.and_then(|(cover_path, declared_type)| {
-        let bytes = archive.read(&cover_path, MAX_COVER_BYTES).ok()?;
+        let bytes = archive.read(&cover_path, MAX_COVER_BYTES).ok()??;
         // The manifest's media-type is the EPUB's own claim; the sniffed MIME
         // wins when the bytes say otherwise, and unrecognized bytes keep the
         // declared type (an SVG cover, say): the normalizer downstream decides

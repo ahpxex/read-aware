@@ -6,6 +6,7 @@ type Modules = {
   epub: typeof import("@foliate/epub");
   view: typeof import("@foliate/view");
   epubDocument: typeof import("@foliate/epub-document");
+  xmlDocument: typeof import("@foliate/xml-document");
 };
 type Result = { name: string; passed: boolean; details?: string };
 
@@ -57,7 +58,8 @@ export async function runEPUBRegressions(modules: Modules): Promise<Result[]> {
     }
   });
 
-  const { parseContentDocument, parsePackageDocument } = modules.epubDocument;
+  const { parseContentDocument } = modules.epubDocument;
+  const { parseXML } = modules.xmlDocument;
   const XHTML = "application/xhtml+xml";
   const html = (head: string, body: string) =>
     `<html xmlns="http://www.w3.org/1999/xhtml"><head>${head}</head>${body}</html>`;
@@ -84,8 +86,7 @@ export async function runEPUBRegressions(modules: Modules): Promise<Result[]> {
   });
   await check("EPUB packages are mended where a mistake has one meaning, and refused where it has none", async () => {
     const title = (text: string) =>
-      parsePackageDocument(text, "package.opf").getElementsByTagNameNS("http://purl.org/dc/elements/1.1/", "title")[0]
-        ?.textContent;
+      parseXML(text, "package.opf").getElementsByTagNameNS("http://purl.org/dc/elements/1.1/", "title")[0]?.textContent;
     const ns = 'xmlns:dc="http://purl.org/dc/elements/1.1/"';
     equal(title(`\n <?xml version="1.0"?><package ${ns}><dc:title>A</dc:title></package>`), "A");
     equal(
@@ -93,13 +94,15 @@ export async function runEPUBRegressions(modules: Modules): Promise<Result[]> {
       "Salt & Light é &nobody; &",
     );
     equal(title("<package><dc:title>No\u0001 prefix</dc:title></package>"), "No prefix");
+    equal(title(`<package ${ns}><metadata><dc:title>Left <b>open</dc:title></package>`), "Left open");
+    equal(title(`<package ${ns}><metadata><dc:title>Cut sho`), "Cut sho");
     let refused = "";
     try {
-      parsePackageDocument("<package><metadata></package>", "package.opf");
+      parseXML("no package at all", "package.opf");
     } catch (error) {
       refused = String(error);
     }
-    if (!refused.includes("package.opf")) throw new Error(`Read a package without an end: ${refused}`);
+    if (!refused.includes("package.opf")) throw new Error(`Read a package that is none: ${refused}`);
   });
 
   for (const name of ["santi", "karamazov", "lebon", "refactoring", "berger"]) {

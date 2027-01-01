@@ -99,3 +99,32 @@ test("FB2 sort names match the native extractor: last name first, none for a nic
       nickname.destroy();
     }
   }));
+
+test("FB2 keeps the text its format has no place for, each body's sections as they were", () =>
+  withDom(async () => {
+    const book = await makeFB2(
+      new Blob([
+        '<?xml version="1.0"?><FictionBook xmlns:l="http://www.w3.org/1999/xlink"><body/><body><title><p>Book</p></title>' +
+          "<section><p>One <u>under</u> <blink/></p><div><p>boxed</p></div><annotation><p>noted</p></annotation></section>" +
+          "<title><p>Two</p></title><p>loose</p>bare<p>last</p></body><body><section><p>more</p></section></body>" +
+          '<body name="notes"><section id="n"><p>note</p></section></body></FictionBook>',
+      ]),
+    );
+    try {
+      const text = book.sections.map((section) =>
+        section.createDocument().body.textContent?.replace(/\s+/g, " ").trim(),
+      );
+      expect(text).toEqual(["Book", "One under boxednoted", "Twoloosebarelast", "more", "note"]);
+      expect(book.sections.map((section) => section.linear)).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        "no",
+      ]);
+      // What has neither words nor pictures stays out, as it always has.
+      expect(book.sections[1].createDocument().querySelector(".blink")).toBeNull();
+    } finally {
+      book.destroy();
+    }
+  }));

@@ -1,4 +1,7 @@
 import type { Book, BookFile, BookMetadata, TOCFragment } from "./book.js";
+import { decodeEntryText } from "./entry-text.js";
+import { BookParseError } from "./errors.js";
+import { parseXML } from "./xml-document.js";
 
 const normalizeWhitespace = (str: string | null | undefined): string =>
   str
@@ -16,7 +19,6 @@ const NS = {
 };
 
 const MIME = {
-  XML: "application/xml",
   XHTML: "application/xhtml+xml",
 } as const;
 
@@ -65,7 +67,7 @@ const SECTION: ConversionTable = {
   ],
   epigraph: ["blockquote", "self"],
   image: "image",
-  annotation: ["aside"],
+  annotation: ["aside", "self"],
   section: ["section", "self"],
   p: ["p", STYLE],
   poem: ["blockquote", POEM],
@@ -90,6 +92,56 @@ const BODY: ConversionTable = {
   section: ["section", SECTION],
 };
 
+/**
+ * READAWARE: what an element becomes where the format has no place for it: a
+ * paragraph in a table cell, a poem's own title, a tag of HTML's. Its words are
+ * the book's like any other.
+ */
+const MISPLACED: ConversionTable = { ...STYLE, ...SECTION, ...TABLE, stanza: "stanza", v: ["p", STYLE] };
+const UNKNOWN_IN_LINE: Conversion = ["span", "self"];
+const UNKNOWN: Conversion = ["div", SECTION];
+
+const hasContent = (el: Element) => !!el.textContent?.trim() || el.getElementsByTagName("image").length > 0;
+
+/** Elements that end an open paragraph, which holds no blocks. */
+const BLOCKS = new Set([...Object.keys(SECTION).filter((name) => name !== "image"), "body", "binary", "stanza", "v"]);
+const PARAGRAPHS = new Set(["p", "subtitle", "text-author", "v"]);
+const localName = (name: string) => name.slice(name.indexOf(":") + 1);
+const endsParagraph = (open: string, next: string) => PARAGRAPHS.has(localName(open)) && BLOCKS.has(localName(next));
+
+/**
+ * READAWARE: text of a body that lies in no section gets one, which a title
+ * begins; the engine pages by a body's sections.
+ */
+function gatherLoose(body: Element) {
+  const doc = body.ownerDocument;
+  let gathered: Element | null = null;
+  for (const node of Array.from(body.childNodes)) {
+    const el = node.nodeType === 1 ? (node as Element) : null;
+    if (!el && !(node.nodeType === 3 || node.nodeType === 4)) continue;
+    if (!el && !node.textContent?.trim()) continue;
+    const begins = el?.localName === "title";
+    if (el?.localName === "section" || begins) gathered = null;
+    if (el && (begins || (!gathered && Object.hasOwn(BODY, el.localName)))) continue;
+    if (!gathered) {
+      gathered = doc.createElementNS(body.namespaceURI, "section");
+      body.insertBefore(gathered, node);
+      const title = gathered.previousElementSibling;
+      if (title?.localName === "title") gathered.append(title);
+    }
+    if (el) gathered.append(el);
+    else {
+      const paragraph = doc.createElementNS(body.namespaceURI, "p");
+      paragraph.append(node);
+      gathered.append(paragraph);
+    }
+  }
+}
+
+/** READAWARE: where a link or an image points; some books write `href` without its prefix. */
+const hrefOf = (el: Element) =>
+  el.getAttributeNS(NS.XLINK, "href") ?? Array.from(el.attributes).find((attr) => attr.localName === "href")?.value;
+
 class FB2Converter {
   readonly fb2: XMLDocument;
   readonly doc: XMLDocument;
@@ -103,12 +155,12 @@ class FB2Converter {
     this.bins = new Map(Array.from(this.fb2.getElementsByTagName("binary"), (el) => [el.id, el]));
   }
   getImageSrc(el: Element): string {
-    const href = el.getAttributeNS(NS.XLINK, "href");
+    const href = hrefOf(el);
     if (!href) return "data:,";
     const [, id] = href.split("#");
     if (!id) return href;
     const bin = this.bins.get(id);
-    return bin ? `data:${bin.getAttribute("content-type")};base64,${bin.textContent}` : href;
+    return bin ? `data:${bin.getAttribute("content-type") ?? "image/jpeg"};base64,${bin.textContent}` : href;
   }
   image(node: Element): Element {
     const el = this.doc.createElementNS(NS.XHTML, "img");
@@ -121,7 +173,7 @@ class FB2Converter {
   }
   anchor(node: Element): Element {
     const el = this.convertElement(node, { a: ["a", STYLE] });
-    el.setAttribute("href", node.getAttributeNS(NS.XLINK, "href") ?? "");
+    el.setAttribute("href", hrefOf(node) ?? "");
     if (node.getAttribute("type") === "note") el.setAttributeNS(NS.EPUB, "epub:type", "noteref");
     return el;
   }
@@ -142,7 +194,7 @@ class FB2Converter {
       ],
     });
     for (const child of node.children)
-      if (child.nodeName === "v") {
+      if (child.localName === "v") {
         el.append(this.doc.createTextNode(child.textContent ?? ""));
         el.append(this.doc.createElement("br"));
       }
@@ -153,6 +205,14 @@ class FB2Converter {
     if (!converted || converted.nodeType !== 1) throw new Error(`Cannot convert FB2 element: ${node.nodeName}`);
     return converted as Element;
   }
+  conversionOf(el: Element, def?: ConversionTable): Conversion | null {
+    const name = el.localName;
+    if (def && Object.hasOwn(def, name)) return def[name];
+    // A stanza puts its verses in itself.
+    if (!hasContent(el) || (name === "v" && el.parentElement?.localName === "stanza")) return null;
+    if (Object.hasOwn(MISPLACED, name)) return MISPLACED[name];
+    return def === STYLE ? UNKNOWN_IN_LINE : UNKNOWN;
+  }
   convert(node: Node, def?: ConversionTable): Node | null {
     // not an element; return text content
     if (node.nodeType === 3) return this.doc.createTextNode(node.textContent ?? "");
@@ -161,7 +221,7 @@ class FB2Converter {
     if (node.nodeType !== 1) return null;
     const source = node as Element;
 
-    const d = def?.[node.nodeName];
+    const d = this.conversionOf(source, def);
     if (!d) return null;
     if (typeof d === "string") return this[d](source);
 
@@ -170,7 +230,7 @@ class FB2Converter {
 
     // copy the ID, and set class name from original element name
     if (source.id) el.id = source.id;
-    el.classList.add(node.nodeName);
+    el.classList.add(source.localName);
 
     // copy attributes
     if (Array.isArray(attrs))
@@ -190,23 +250,6 @@ class FB2Converter {
     return el;
   }
 }
-
-const parseXML = async (blob: Pick<BookFile, "arrayBuffer">): Promise<XMLDocument> => {
-  const buffer = await blob.arrayBuffer();
-  const str = new TextDecoder("utf-8").decode(buffer);
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(str, MIME.XML);
-  const encoding =
-    (doc as XMLDocument & { xmlEncoding?: string }).xmlEncoding ||
-    // `Document.xmlEncoding` is deprecated, and already removed in Firefox
-    // so parse the XML declaration manually
-    str.match(/^<\?xml\s+version\s*=\s*["']1.\d+"\s+encoding\s*=\s*["']([A-Za-z0-9._-]*)["']/)?.[1];
-  if (encoding && encoding.toLowerCase() !== "utf-8") {
-    const str = new TextDecoder(encoding).decode(buffer);
-    return parser.parseFromString(str, MIME.XML);
-  }
-  return doc;
-};
 
 const style = URL.createObjectURL(
   new Blob(
@@ -275,9 +318,9 @@ const template = (html: string) => `<?xml version="1.0" encoding="utf-8"?>
 const dataID = "data-foliate-id";
 
 export const makeFB2 = async (blob: Pick<BookFile, "arrayBuffer">) => {
-  const doc = await parseXML(blob);
-  if (doc.querySelector("parsererror") || doc.documentElement.localName !== "FictionBook")
-    throw new Error("Invalid FictionBook document");
+  const text = decodeEntryText(new Uint8Array(await blob.arrayBuffer()));
+  const doc = parseXML(text, "FictionBook", endsParagraph);
+  if (doc.documentElement.localName !== "FictionBook") throw new BookParseError("Invalid FictionBook document");
   const converter = new FB2Converter(doc);
 
   const $ = (x: string) => doc.querySelector(x);
@@ -320,7 +363,9 @@ export const makeFB2 = async (blob: Pick<BookFile, "arrayBuffer">) => {
   // get convert each body
   type SectionElement = { el: Element; ids: string[] };
   type SectionData = SectionElement & { titles?: Array<{ title: string; index: number }>; linear?: string };
-  const bodyData = Array.from(doc.querySelectorAll("body"), (body): [SectionElement[], Element] => {
+  const bodies = [...doc.querySelectorAll("body")].filter(hasContent);
+  const bodyData = bodies.map((body): [SectionElement[], Element] => {
+    gatherLoose(body);
     const converted = converter.convertElement(body, { body: ["body", BODY] });
     return [
       Array.from(converted.children, (el) => {
@@ -332,7 +377,7 @@ export const makeFB2 = async (blob: Pick<BookFile, "arrayBuffer">) => {
     ];
   });
 
-  if (!bodyData.length) throw new Error("FictionBook document has no body");
+  if (!bodyData.length) throw new BookParseError("FictionBook document has no body");
   const urls: string[] = [];
   const sectionData = bodyData[0][0]
     // make a separate section for each section in the first body
@@ -346,10 +391,11 @@ export const makeFB2 = async (blob: Pick<BookFile, "arrayBuffer">) => {
     })
     // for additional bodies, only make one section for each body
     .concat(
-      bodyData.slice(1).map(([sections, body]): SectionData => {
+      bodyData.slice(1).map(([sections, body], index): SectionData => {
         const ids = sections.map((s) => s.ids).flat();
         body.classList.add("notesBodyType");
-        return { ids, el: body, linear: "no" };
+        // Notes say they are; a further body without a name is more of the book, which pages lead to.
+        return { ids, el: body, linear: bodies[index + 1].hasAttribute("name") ? "no" : undefined };
       }),
     )
     .map(({ ids, titles, el, linear }) => {

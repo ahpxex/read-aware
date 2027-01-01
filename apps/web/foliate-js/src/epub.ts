@@ -5,7 +5,8 @@ import { getMetadata } from "./epub-metadata.js";
 import { getDisplayOptions, getHTMLFragment, getPageSpread, parseNav, parseNCX } from "./epub-navigation.js";
 import { Encryption, Resources } from "./epub-resources.js";
 import type { Archive, ManifestItem, SHA1 } from "./epub-resources.js";
-import { parseContentDocument, parsePackageDocument, picturePage } from "./epub-document.js";
+import { parseContentDocument, picturePage } from "./epub-document.js";
+import { parseXML } from "./xml-document.js";
 import { Loader } from "./epub-loader.js";
 import { entryFinder } from "./entry-names.js";
 import { BookParseError } from "./errors.js";
@@ -49,7 +50,7 @@ export class EPUB implements Book {
   }
   async #loadXML(uri: string): Promise<Document | null> {
     const text = await this.loadText(uri);
-    return text == null ? null : parsePackageDocument(text, uri);
+    return text == null ? null : parseXML(text, uri);
   }
   async init(): Promise<this> {
     try {

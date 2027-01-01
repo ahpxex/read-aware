@@ -6,12 +6,19 @@
 //! One streaming pass reads the first and, if the title info named a cover,
 //! carries on to the matching binary — decoding no other image on the way.
 
-use std::{fs::File, io::Read, path::Path};
+use std::{collections::HashMap, fs::File, io::Read, path::Path};
 
 use base64::{engine::general_purpose::STANDARD, Engine as _};
-use quick_xml::{escape::resolve_xml_entity, events::Event, Reader};
+use quick_xml::{
+    events::{BytesStart, Event},
+    Reader,
+};
 use zip::ZipArchive;
 
+use crate::book_archive::decode_text;
+use crate::lenient_xml::{
+    attribute_value, lenient_reader, reference_text, without_control_characters,
+};
 use crate::metadata::{clean, cover_image, published_date, BookMetadata, DescriptiveFields};
 
 /// FB2 books are single XML documents; a very large one is still bounded.
@@ -27,7 +34,7 @@ struct TitleInfo {
 
 pub fn extract_fb2_metadata_from_path(path: &Path) -> Result<BookMetadata, String> {
     let xml = read_document(path)?;
-    parse_fb2(&xml)
+    Ok(parse_fb2(&xml))
 }
 
 /// Read the FictionBook document, unwrapping the ZIP form when present.
@@ -40,16 +47,22 @@ fn read_document(path: &Path) -> Result<String, String> {
     let bytes = if is_zip {
         let mut archive = ZipArchive::new(File::open(path).map_err(|e| e.to_string())?)
             .map_err(|error| error.to_string())?;
-        let name = (0..archive.len())
+        let names: Vec<(usize, String)> = (0..archive.len())
             .filter_map(|index| {
-                archive
-                    .by_index(index)
-                    .ok()
-                    .map(|entry| entry.name().to_owned())
+                let entry = archive.by_index(index).ok()?;
+                entry
+                    .is_file()
+                    .then(|| (index, entry.name().to_ascii_lowercase()))
             })
-            .find(|name| name.to_ascii_lowercase().ends_with(".fb2"))
-            .ok_or("Zipped FictionBook holds no .fb2 entry")?;
-        let mut entry = archive.by_name(&name).map_err(|error| error.to_string())?;
+            .collect();
+        let (index, _) = names
+            .iter()
+            .find(|(_, name)| name.ends_with(".fb2"))
+            .or(names.first())
+            .ok_or("Zipped FictionBook holds no document")?;
+        let mut entry = archive
+            .by_index(*index)
+            .map_err(|error| error.to_string())?;
         crate::book_archive::read_entry_within(&mut entry, MAX_XML_BYTES)
             .map_err(|error| error.to_string())?
             .ok_or("FictionBook exceeds the size limit for metadata extraction")?
@@ -66,43 +79,11 @@ fn read_document(path: &Path) -> Result<String, String> {
         bytes
     };
 
-    Ok(decode_xml(&bytes))
+    Ok(without_control_characters(decode_text(&bytes)))
 }
 
-/// FB2 files are frequently windows-1251 or koi8-r rather than UTF-8; the
-/// declaration in the XML prologue says which.
-fn decode_xml(bytes: &[u8]) -> String {
-    let prologue = String::from_utf8_lossy(&bytes[..bytes.len().min(256)]).to_ascii_lowercase();
-    let is_utf8 = !prologue.contains("encoding=") || prologue.contains("utf-8");
-    if is_utf8 {
-        return String::from_utf8_lossy(bytes).into_owned();
-    }
-    if prologue.contains("windows-1251") {
-        return bytes.iter().map(|byte| cp1251_char(*byte)).collect();
-    }
-    String::from_utf8_lossy(bytes).into_owned()
-}
-
-fn cp1251_char(byte: u8) -> char {
-    const HIGH: [char; 128] = [
-        'Ђ', 'Ѓ', '‚', 'ѓ', '„', '…', '†', '‡', '€', '‰', 'Љ', '‹', 'Њ', 'Ќ', 'Ћ', 'Џ', 'ђ', '‘',
-        '’', '“', '”', '•', '–', '—', '\u{FFFD}', '™', 'љ', '›', 'њ', 'ќ', 'ћ', 'џ', '\u{00A0}',
-        'Ў', 'ў', 'Ј', '¤', 'Ґ', '¦', '§', 'Ё', '©', 'Є', '«', '¬', '\u{00AD}', '®', 'Ї', '°', '±',
-        'І', 'і', 'ґ', 'µ', '¶', '·', 'ё', '№', 'є', '»', 'ј', 'Ѕ', 'ѕ', 'ї', 'А', 'Б', 'В', 'Г',
-        'Д', 'Е', 'Ж', 'З', 'И', 'Й', 'К', 'Л', 'М', 'Н', 'О', 'П', 'Р', 'С', 'Т', 'У', 'Ф', 'Х',
-        'Ц', 'Ч', 'Ш', 'Щ', 'Ъ', 'Ы', 'Ь', 'Э', 'Ю', 'Я', 'а', 'б', 'в', 'г', 'д', 'е', 'ж', 'з',
-        'и', 'й', 'к', 'л', 'м', 'н', 'о', 'п', 'р', 'с', 'т', 'у', 'ф', 'х', 'ц', 'ч', 'ш', 'щ',
-        'ъ', 'ы', 'ь', 'э', 'ю', 'я',
-    ];
-    if byte < 0x80 {
-        byte as char
-    } else {
-        HIGH[(byte - 0x80) as usize]
-    }
-}
-
-fn parse_fb2(xml: &str) -> Result<BookMetadata, String> {
-    let mut reader = Reader::from_str(xml);
+fn parse_fb2(xml: &str) -> BookMetadata {
+    let mut reader = lenient_reader(xml);
     // Keep the spaces around entity references: "A &amp; B" arrives as three
     // events, and trimming each would glue the parts together. `clean` collapses
     // the assembled field once at the end.
@@ -119,7 +100,11 @@ fn parse_fb2(xml: &str) -> Result<BookMetadata, String> {
     let mut fallback: Option<Vec<u8>> = None;
 
     loop {
-        match reader.read_event().map_err(|error| error.to_string())? {
+        // Where the document makes no sense any more, what it said before still does.
+        let Ok(event) = reader.read_event() else {
+            break;
+        };
+        match event {
             Event::Start(element) => match element.local_name().as_ref() {
                 b"title-info" => in_title_info = true,
                 b"author" if in_title_info => in_author = true,
@@ -128,8 +113,9 @@ fn parse_fb2(xml: &str) -> Result<BookMetadata, String> {
                     field = Some("author");
                 }
                 b"binary" => {
-                    let id = attribute(&element, b"id").unwrap_or_default();
-                    let content_type = attribute(&element, b"content-type").unwrap_or_default();
+                    let id = attribute(&element, &reader, b"id").unwrap_or_default();
+                    let content_type =
+                        attribute(&element, &reader, b"content-type").unwrap_or_default();
                     // Only the cover binary is worth decoding; skip the rest.
                     if info
                         .cover_id
@@ -141,16 +127,18 @@ fn parse_fb2(xml: &str) -> Result<BookMetadata, String> {
                         in_fallback_binary = true;
                     }
                 }
+                b"image" if in_title_info && info.cover_id.is_none() => {
+                    info.cover_id = cover_reference(&element, &reader);
+                }
                 _ => {}
             },
             Event::Empty(element) if element.local_name().as_ref() == b"image" => {
                 if in_title_info && info.cover_id.is_none() {
-                    info.cover_id = attribute(&element, b"href")
-                        .map(|href| href.trim_start_matches('#').to_owned());
+                    info.cover_id = cover_reference(&element, &reader);
                 }
             }
             Event::Text(text) => {
-                let value = text.decode().map_err(|error| error.to_string())?;
+                let Ok(value) = text.decode() else { continue };
                 match field {
                     Some("title") => info.title.push_str(&value),
                     Some("author") => {
@@ -178,13 +166,8 @@ fn parse_fb2(xml: &str) -> Result<BookMetadata, String> {
             // Entity references arrive as their own event; a title like
             // "Отцы &amp; дети" would otherwise lose everything after "Отцы".
             Event::GeneralRef(reference) => {
-                let name = reference.decode().map_err(|error| error.to_string())?;
-                let resolved = match reference
-                    .resolve_char_ref()
-                    .map_err(|error| error.to_string())?
-                {
-                    Some(character) => character.to_string(),
-                    None => resolve_xml_entity(&name).unwrap_or("").to_owned(),
+                let Ok(resolved) = reference_text(&reference) else {
+                    continue;
                 };
                 match field {
                     Some("title") => info.title.push_str(&resolved),
@@ -219,12 +202,17 @@ fn parse_fb2(xml: &str) -> Result<BookMetadata, String> {
         }
     }
 
-    Ok(BookMetadata {
+    BookMetadata {
         title: clean(&info.title),
         author: clean(info.author_parts.join(" ")),
         cover: cover.or(fallback).and_then(cover_image),
         fields: description_fields(xml),
-    })
+    }
+}
+
+/// The id of the binary an `<image>` shows.
+fn cover_reference(image: &BytesStart<'_>, reader: &Reader<&[u8]>) -> Option<String> {
+    attribute(image, reader, b"href").map(|href| href.trim_start_matches('#').to_owned())
 }
 
 /// An FB2 person's sort name from `[first, middle, last, nickname]`: "last,
@@ -252,7 +240,7 @@ fn person_sort_name(parts: &[Option<String>; 4]) -> Option<String> {
 /// genres and keywords, the annotation, language and series from
 /// `<title-info>`; publisher, year and ISBN from `<publish-info>`.
 fn description_fields(xml: &str) -> DescriptiveFields {
-    let mut reader = Reader::from_str(xml);
+    let mut reader = lenient_reader(xml);
     reader.config_mut().trim_text(false);
     let mut fields = DescriptiveFields::default();
     let mut path = ElementPath::default();
@@ -263,26 +251,27 @@ fn description_fields(xml: &str) -> DescriptiveFields {
     let mut parts: [Option<String>; 4] = Default::default();
     let mut annotation: Vec<String> = Vec::new();
     let mut written_year: Option<String> = None;
-    let sequence = |element: &quick_xml::events::BytesStart<'_>, fields: &mut DescriptiveFields| {
-        if fields.series.is_none() {
-            fields.series = attribute(element, b"name").and_then(|name| clean(&name));
-            fields.series_index =
-                attribute(element, b"number").and_then(|number| number.trim().parse().ok());
-        }
-    };
+    let sequence =
+        |element: &BytesStart<'_>, reader: &Reader<&[u8]>, fields: &mut DescriptiveFields| {
+            if fields.series.is_none() {
+                fields.series = attribute(element, reader, b"name").and_then(|name| clean(&name));
+                fields.series_index = attribute(element, reader, b"number")
+                    .and_then(|number| number.trim().parse().ok());
+            }
+        };
     loop {
         match reader.read_event() {
             Ok(Event::Start(element)) => {
                 let name = String::from_utf8_lossy(element.local_name().as_ref()).into_owned();
                 if name == "sequence" && path.within(Section::Description) {
-                    sequence(&element, &mut fields);
+                    sequence(&element, &reader, &mut fields);
                 }
                 path.push(name);
                 text.clear();
             }
             Ok(Event::Empty(element)) if element.local_name().as_ref() == b"sequence" => {
                 if path.within(Section::Description) {
-                    sequence(&element, &mut fields);
+                    sequence(&element, &reader, &mut fields);
                 }
             }
             Ok(Event::Text(value)) => {
@@ -291,17 +280,14 @@ fn description_fields(xml: &str) -> DescriptiveFields {
                 }
             }
             Ok(Event::GeneralRef(reference)) => {
-                let resolved = match reference.resolve_char_ref() {
-                    Ok(Some(character)) => Some(character.to_string()),
-                    _ => reference
-                        .decode()
-                        .ok()
-                        .and_then(|name| resolve_xml_entity(&name).map(str::to_owned)),
-                };
-                text.push_str(&resolved.unwrap_or_default());
+                text.push_str(&reference_text(&reference).unwrap_or_default());
             }
-            Ok(Event::End(_)) => {
-                let Some(name) = path.pop() else { break };
+            Ok(Event::End(element)) => {
+                let name = String::from_utf8_lossy(element.local_name().as_ref()).into_owned();
+                // An end that nothing began ends nothing.
+                if !path.close(&name) {
+                    continue;
+                }
                 let parent = path.last().map(String::as_str);
                 let in_title = path.within(Section::TitleInfo);
                 let in_publish = path.within(Section::PublishInfo);
@@ -419,6 +405,8 @@ impl Section {
 struct ElementPath {
     names: Vec<String>,
     open: [usize; Section::ALL.len()],
+    /// How many of the open elements have each name.
+    counts: HashMap<String, usize>,
 }
 
 impl ElementPath {
@@ -426,13 +414,26 @@ impl ElementPath {
         if let Some(section) = Section::of(&name) {
             self.open[section as usize] += 1;
         }
+        *self.counts.entry(name.clone()).or_default() += 1;
         self.names.push(name);
+    }
+
+    /// End the innermost element of this name, and with it those still open inside; false when there is none.
+    fn close(&mut self, name: &str) -> bool {
+        if self.counts.get(name).copied().unwrap_or(0) == 0 {
+            return false;
+        }
+        while self.pop().is_some_and(|ended| ended != name) {}
+        true
     }
 
     fn pop(&mut self) -> Option<String> {
         let name = self.names.pop()?;
         if let Some(section) = Section::of(&name) {
             self.open[section as usize] -= 1;
+        }
+        if let Some(count) = self.counts.get_mut(&name) {
+            *count -= 1;
         }
         Some(name)
     }
@@ -446,13 +447,13 @@ impl ElementPath {
     }
 }
 
-fn attribute(element: &quick_xml::events::BytesStart<'_>, wanted: &[u8]) -> Option<String> {
+fn attribute(element: &BytesStart<'_>, reader: &Reader<&[u8]>, wanted: &[u8]) -> Option<String> {
     element
         .attributes()
         .with_checks(false)
         .filter_map(Result::ok)
         .find(|attribute| attribute.key.local_name().as_ref() == wanted)
-        .map(|attribute| String::from_utf8_lossy(&attribute.value).into_owned())
+        .and_then(|attribute| attribute_value(&attribute, reader).ok())
 }
 
 #[cfg(test)]
@@ -540,6 +541,59 @@ mod tests {
         assert_eq!(metadata.cover.unwrap().bytes, picture);
     }
 
+    /// The mistakes of the engine's messy FictionBooks (`messy-fictionbook.ts`) hide neither the title nor the cover.
+    #[test]
+    fn mistakes_hide_neither_title_nor_cover() {
+        let sound = document(true);
+        let utf16 = |text: &str| {
+            [0xfeff]
+                .into_iter()
+                .chain(text.encode_utf16())
+                .flat_map(u16::to_le_bytes)
+                .collect::<Vec<u8>>()
+        };
+        let cases: [(&str, Vec<u8>); 7] = [
+            ("sound", sound.clone().into_bytes()),
+            ("late declaration", format!("\n\n {sound}").into_bytes()),
+            ("bare ampersand", sound.replace("&amp;", "&").into_bytes()),
+            (
+                "control character",
+                sound.replace("Отцы", "От\u{1}цы").into_bytes(),
+            ),
+            ("UTF-16", utf16(&sound.replace("utf-8", "utf-16"))),
+            (
+                "a declaration that was true once",
+                sound.replace("utf-8", "windows-1251").into_bytes(),
+            ),
+            (
+                "crossed and unmatched ends",
+                sound
+                    .replace("<title-info>", "<title-info><b><i></b></i></p>")
+                    .into_bytes(),
+            ),
+        ];
+        let dir = tempdir().unwrap();
+        for (name, bytes) in cases {
+            let path = dir.path().join("book.fb2");
+            std::fs::write(&path, bytes).unwrap();
+            let metadata = extract_fb2_metadata_from_path(&path).unwrap();
+            assert_eq!(metadata.title.as_deref(), Some("Отцы & дети"), "{name}");
+            assert_eq!(metadata.author.as_deref(), Some("Иван Тургенев"), "{name}");
+            assert_eq!(metadata.fields.authors, ["Иван Тургенев"], "{name}");
+            assert!(metadata.cover.is_some(), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_book_cut_short_keeps_what_was_said_before_the_cut() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("book.fb2");
+        let sound = document(true);
+        std::fs::write(&path, &sound[..sound.find("</section>").unwrap()]).unwrap();
+        let metadata = extract_fb2_metadata_from_path(&path).unwrap();
+        assert_eq!(metadata.title.as_deref(), Some("Отцы & дети"));
+    }
+
     #[test]
     fn reads_the_zipped_form() {
         use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
@@ -586,7 +640,7 @@ mod tests {
         );
         let metadata = crate::fuzz_regressions::finishes_within(
             crate::fuzz_regressions::REPLAY_LIMIT,
-            move || parse_fb2(&xml).unwrap(),
+            move || parse_fb2(&xml),
         );
         assert_eq!(metadata.title.as_deref(), Some("Deep"));
         assert_eq!(metadata.fields.subjects, ["sf"]);

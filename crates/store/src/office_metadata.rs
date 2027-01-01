@@ -7,12 +7,14 @@
 //! (`docProps/thumbnail.*`, `Thumbnails/thumbnail.png`). The document body is
 //! the reading engine's to convert; it is never read here.
 
-use std::{fs::File, path::Path};
+use std::{fs::File, io::Read, path::Path};
 
-use quick_xml::{escape::resolve_xml_entity, events::Event, name::ResolveResult, NsReader};
-use zip::ZipArchive;
+use quick_xml::{events::Event, name::ResolveResult, NsReader};
 
+use crate::book_archive::decode_text;
+use crate::lenient_xml::{be_lenient, reference_text, without_control_characters};
 use crate::metadata::{clean, cover_image, plain_text, BookMetadata, DescriptiveFields};
+use crate::package::Package;
 
 const DUBLIN_CORE: &[u8] = b"http://purl.org/dc/elements/1.1/";
 const ODF_META: &[u8] = b"urn:oasis:names:tc:opendocument:xmlns:meta:1.0";
@@ -28,8 +30,9 @@ const MAX_PART_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_COVER_BYTES: u64 = 20 * 1024 * 1024;
 
 pub fn extract_docx_metadata_from_path(path: &Path) -> Result<BookMetadata, String> {
-    let mut archive = open(path)?;
-    let relationships = read_part(&mut archive, "_rels/.rels", MAX_PART_BYTES)?
+    let mut archive = Package::open(path)?;
+    let relationships = archive
+        .read_text("_rels/.rels", MAX_PART_BYTES)?
         .map(|xml| package_relationships(&xml))
         .unwrap_or_default();
     let target = |kind: &str| {
@@ -39,14 +42,14 @@ pub fn extract_docx_metadata_from_path(path: &Path) -> Result<BookMetadata, Stri
             .map(|(_, target)| target.trim_start_matches('/').to_owned())
     };
     let core = target(CORE_RELATIONSHIP).unwrap_or_else(|| "docProps/core.xml".into());
-    let (title, author, fields) = match read_part(&mut archive, &core, MAX_PART_BYTES)? {
+    let (title, author, fields) = match archive.read_text(&core, MAX_PART_BYTES)? {
         Some(xml) => dublin_core(&xml, false),
         None => (None, None, DescriptiveFields::default()),
     };
     let cover = match target(THUMBNAIL_RELATIONSHIP) {
-        Some(thumbnail) => {
-            read_part_bytes(&mut archive, &thumbnail, MAX_COVER_BYTES)?.and_then(cover_image)
-        }
+        Some(thumbnail) => archive
+            .read(&thumbnail, MAX_COVER_BYTES)?
+            .and_then(cover_image),
         None => None,
     };
     Ok(BookMetadata {
@@ -58,12 +61,22 @@ pub fn extract_docx_metadata_from_path(path: &Path) -> Result<BookMetadata, Stri
 }
 
 pub fn extract_odt_metadata_from_path(path: &Path) -> Result<BookMetadata, String> {
-    let mut archive = open(path)?;
-    let (title, author, fields) = match read_part(&mut archive, "meta.xml", MAX_PART_BYTES)? {
+    if let Some(document) = flat_document(path)? {
+        let (title, author, fields) = dublin_core(&document, true);
+        return Ok(BookMetadata {
+            title,
+            author,
+            cover: None,
+            fields,
+        });
+    }
+    let mut archive = Package::open(path)?;
+    let (title, author, fields) = match archive.read_text("meta.xml", MAX_PART_BYTES)? {
         Some(xml) => dublin_core(&xml, true),
         None => (None, None, DescriptiveFields::default()),
     };
-    let cover = read_part_bytes(&mut archive, "Thumbnails/thumbnail.png", MAX_COVER_BYTES)?
+    let cover = archive
+        .read("Thumbnails/thumbnail.png", MAX_COVER_BYTES)?
         .and_then(cover_image);
     Ok(BookMetadata {
         title,
@@ -73,37 +86,25 @@ pub fn extract_odt_metadata_from_path(path: &Path) -> Result<BookMetadata, Strin
     })
 }
 
-fn open(path: &Path) -> Result<ZipArchive<File>, String> {
+/// The text of an OpenDocument saved as one XML file (`.fodt`, also found under
+/// `.odt`) up to where its content begins; none for a package.
+fn flat_document(path: &Path) -> Result<Option<String>, String> {
     let file =
         File::open(path).map_err(|error| format!("Failed to open {}: {error}", path.display()))?;
-    ZipArchive::new(file).map_err(|error| error.to_string())
-}
-
-fn read_part_bytes(
-    archive: &mut ZipArchive<File>,
-    name: &str,
-    limit: u64,
-) -> Result<Option<Vec<u8>>, String> {
-    let mut entry = match archive.by_name(name) {
-        Ok(entry) => entry,
-        Err(zip::result::ZipError::FileNotFound) => return Ok(None),
-        Err(error) => return Err(error.to_string()),
-    };
-    crate::book_archive::read_entry_within(&mut entry, limit).map_err(|error| error.to_string())
-}
-
-fn read_part(
-    archive: &mut ZipArchive<File>,
-    name: &str,
-    limit: u64,
-) -> Result<Option<String>, String> {
-    Ok(read_part_bytes(archive, name, limit)?
-        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned()))
+    let mut head = Vec::new();
+    file.take(MAX_PART_BYTES)
+        .read_to_end(&mut head)
+        .map_err(|error| error.to_string())?;
+    if head.starts_with(b"PK") {
+        return Ok(None);
+    }
+    Ok(Some(without_control_characters(decode_text(&head))))
 }
 
 /// `(Type, Target)` of every package-level relationship.
 fn package_relationships(xml: &str) -> Vec<(String, String)> {
     let mut reader = NsReader::from_str(xml);
+    be_lenient(reader.config_mut());
     let mut relationships = Vec::new();
     loop {
         match reader.read_resolved_event() {
@@ -141,6 +142,7 @@ fn dublin_core(
     opendocument: bool,
 ) -> (Option<String>, Option<String>, DescriptiveFields) {
     let mut reader = NsReader::from_str(xml);
+    be_lenient(reader.config_mut());
     reader.config_mut().trim_text(false);
     let mut title: Option<String> = None;
     let mut creator: Option<String> = None;
@@ -176,14 +178,7 @@ fn dublin_core(
             }
             // Entity references arrive as their own event ("A &amp; B").
             Ok((_, Event::GeneralRef(reference))) if field.is_some() => {
-                let resolved = match reference.resolve_char_ref() {
-                    Ok(Some(character)) => Some(character.to_string()),
-                    _ => reference
-                        .decode()
-                        .ok()
-                        .and_then(|name| resolve_xml_entity(&name).map(str::to_owned)),
-                };
-                if let Some(resolved) = resolved {
+                if let Ok(resolved) = reference_text(&reference) {
                     text.push_str(&resolved);
                 }
             }

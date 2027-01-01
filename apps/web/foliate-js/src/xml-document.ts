@@ -58,14 +58,15 @@ function mendXML(text: string): string {
 }
 
 const LETTER = String.raw`[\p{L}\p{N}_:.\-]`;
-/** A whole name: no part of it is tried for one again, which long ones would make slow. */
-const NAME = String.raw`(?<!${LETTER})[\p{L}_]${LETTER}*(?!${LETTER})`;
+const NAME = String.raw`[\p{L}_]${LETTER}*(?!${LETTER})`;
 /** What markup is made of: what is not for the page, an end tag, a start tag, and a `<` that is none of them. */
 const MARKUP = new RegExp(
   String.raw`<!--[\s\S]*?(?:-->|$)|<\?[\s\S]*?(?:\?>|$)|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|<![a-z][^<>]*>|<\/\s*(${NAME})[^<>]*>|<(${NAME})((?:[^<>"']|"[^"<]*"|'[^'<]*')*?)(\/?)>|<`,
   "giu",
 );
-const ATTRIBUTE = new RegExp(String.raw`(${NAME})\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"']+))`, "gu");
+/** A run of letters, and its value if it has one: taken whole either way, so that no part of a long one is tried again. */
+const ATTRIBUTE = new RegExp(String.raw`(${LETTER}+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"']+)))?`, "gu");
+const NAME_START = /^[\p{L}_]/u;
 
 const escapeText = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
@@ -73,7 +74,8 @@ const escapeText = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<
 function attributesOf(name: string, written: string, known: ReadonlySet<string>) {
   const attributes = new Map<string, string>();
   for (const [, key, double, single, bare] of written.matchAll(ATTRIBUTE)) {
-    const value = double ?? single ?? bare ?? "";
+    const value = double ?? single ?? bare;
+    if (value === undefined || !NAME_START.test(key!)) continue;
     if (!attributes.has(key!)) attributes.set(key!, value.replaceAll('"', "&quot;").replaceAll("<", "&lt;"));
   }
   const own = new Set<string>();

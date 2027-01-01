@@ -116,11 +116,20 @@ wrong). Those ten are the blocks. Our pages and the plugins' are made of the sam
 its own.
 
 The pages are rewritten one at a time: the shelf, the notes, what surrounds a book's text, the marks, how the
-text is drawn, the statistics, the Agent, and last the bars, menus and search. Each has to pass two gates:
+text is drawn, the statistics, the Agent, and last the bars, menus and search. Each has to pass three gates:
 
 1. Our page, rewritten on the tree, looks exactly as it did.
-2. A plugin that was impossible before is added **without changing a line of the app**. For the shelf that is a
+2. **A plugin can be the whole page.** Our page derived into a plugin and left as it is looks and works the
+   same as ours, with thousands of books too. What differs is a missing block.
+3. A plugin that was impossible before is added **without changing a line of the app**. For the shelf that is a
    filter beside the covers.
+
+What stands between a plugin and the second gate today is less what it may know or do than what it can show.
+Books, collections, tags, notes and reading time can be read and changed. But a list is rows of text with a
+small picture: no wall of covers, no menu on a thing, no choosing of several, no dragging, no note as we draw it.
+
+Two things stay the app's on every page, a derived one included: the engine that shows a book, and the Agent's
+answering. A plugin arranges what is around the text and how a conversation looks.
 
 When a page is done, the built-in plugins on it move over and the contribution points nothing uses any more are
 removed.

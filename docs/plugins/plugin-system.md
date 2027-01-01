@@ -67,13 +67,63 @@ Our own features do not go through the plugins' door:
 
 The [contribution points](#contributions) below are therefore a list of places, made one at a time.
 They work and plugins rely on them, but no more are added that way. They are to be replaced by
-a small vocabulary of blocks that combine. **The vocabulary is being discussed and none of it is
-in the contract.** The steps after it is settled:
+the two structures below.
 
-1. Write the shelf on it, looking exactly as it does now. Then replace that shelf with another
-   one, made by a plugin.
-2. Do the same with the notes page and the statistics.
-3. Move the plugins over and remove the points nothing uses any more.
+### One Tree, One Graph
+
+*Settled in January 2027, not built: nothing in this section is in the contract yet.*
+
+The interface is a **tree**. The app is its root, a page is a node, and so are the wall of covers, one
+book in it, its cover and the words under the cover. A node has one parent and a name.
+
+What the reader has is a **graph**: books, authors, chapters, passages, notes, conversations, words, and
+what links them. A thing can be linked to any number of others. Every node of the tree draws things of the
+graph, and the same thing can be drawn by many nodes.
+
+A plugin does two kinds of work, and there is no third:
+
+| To the tree | To the graph |
+| --- | --- |
+| **add** a node on any side of another, or a whole page | a **kind** of thing: a saved word, a person, a feed |
+| **replace** a node with one of its own | a **field** of a thing: the time a book still takes |
+| **move** a node | a **link** between things: this note is about that person |
+| **hide** a node | an **action** on a thing: turn a note into a picture |
+
+Two more things hang on the tree. Each page has a **scope**, what it is looking at: the search, the
+filter, the order, the selection, the place turned to. Every node under the page reads and changes it, so a
+list that someone else drew follows a filter it has never heard of. And an event can be met **before** it
+happens as well as after.
+
+The rules:
+
+- **The tree is split as far as things have a name of their own**, and no further: a book's cover and the
+  words under it are nodes, a line or a gap is not.
+- **Names do not change.** A plugin finds "the wall of covers", never "the third block of the shelf". On a
+  phone the same nodes stand in other places; what was put beside a node stands above or below it there.
+- **Four parts are closed**: Settings, the way back to our page, the question before something is deleted, and
+  the text of a book. Words can stand beside a paragraph, not in place of it.
+- **When two plugins replace one node, the reader picks one** and the other waits. Nodes put beside another do
+  not compete.
+- **A kind a plugin brings is open to the other plugins.** Its author cannot change it freely from then on. A
+  node whose kind nobody supplies is quietly empty.
+- **Before an installed plugin changes the interface, the reader sees where it will stand and agrees.**
+  Moving and hiding it stays possible afterwards.
+- Uninstalling undoes the changes to the tree; the reader keeps or clears the data.
+
+Taken apart, the whole app comes to about 120 nodes of ten sorts: a page or panel, a list, a thing in a list, a
+thing opened, a field, actions, a scope, an input, a figure, and a sentence (nothing here yet, just deleted, went
+wrong). Those ten are the blocks. Our pages and the plugins' are made of the same ones; today each has a set of
+its own.
+
+The pages are rewritten one at a time: the shelf, the notes, what surrounds a book's text, the statistics, the
+Agent, and last the bars, menus and search. Each has to pass two gates:
+
+1. Our page, rewritten on the tree, looks exactly as it did.
+2. A plugin that was impossible before is added **without changing a line of the app**. For the shelf that is a
+   filter beside the covers.
+
+When a page is done, the built-in plugins on it move over and the contribution points nothing uses any more are
+removed.
 
 ### What A Plugin May Replace
 
@@ -651,8 +701,8 @@ the marketplace has an e2e test in the real app.
 
 Do not:
 
-- add another contribution point for one more place, until the vocabulary has settled what
-  replaces them;
+- add another contribution point for one more place: they are
+  being replaced by [the tree and the graph](#one-tree-one-graph);
 - add a generic native call, or a way around a permission, for one plugin;
 - keep an old function "for compatibility" when no plugin uses it;
 - give a plugin the app's DOM, its styles or its components;

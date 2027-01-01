@@ -145,7 +145,12 @@ export const BookCover = memo(function BookCover({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <BookCoverPlaceholder title={book.title} author={book.author} format={book.format} />
+              <BookCoverPlaceholder
+                title={book.title}
+                author={book.author}
+                format={book.format}
+                cornerTaken={selecting || book.starred}
+              />
             )}
             {/* Dim unselected covers in selection mode so the chosen ones stand out. */}
             {selecting && (

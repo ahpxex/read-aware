@@ -12,7 +12,12 @@ type BookCoverPlaceholderProps = {
   format?: BookFormat;
   className?: string;
   compact?: boolean;
+  /** Something lies over the top left corner (a star, a check): the format stands at the other end of its line. */
+  cornerTaken?: boolean;
 };
+
+/** One of the surfaces is the page's own color: a hairline keeps the edge of the cover in sight. */
+const EDGE = "ring-1 ring-inset ring-border";
 
 export function BookCoverPlaceholder({
   title,
@@ -20,6 +25,7 @@ export function BookCoverPlaceholder({
   format: bookFormat,
   className,
   compact = false,
+  cornerTaken = false,
 }: BookCoverPlaceholderProps) {
   const format = fileFormatName(bookFormat);
   const { t } = useTranslation("shelf");
@@ -33,6 +39,7 @@ export function BookCoverPlaceholder({
         aria-label={t("book.cover", { title })}
         className={cn(
           "flex h-full w-full flex-col items-center justify-center gap-1 overflow-hidden p-0.5",
+          EDGE,
           surface.bg,
           surface.title,
           className,
@@ -50,11 +57,17 @@ export function BookCoverPlaceholder({
       // A size container: the text fits itself to the cover, from a wide
       // desktop shelf to three books across a phone. Set flush left whatever
       // holds it: a button would centre some of the lines and not others.
-      className={cn("@container h-full w-full overflow-hidden text-left select-none", surface.bg, className)}
+      className={cn("@container h-full w-full overflow-hidden text-left select-none", EDGE, surface.bg, className)}
     >
       <div className="flex h-full flex-col justify-between p-[10%]">
         {format && (
-          <span className={cn("font-sans text-eyebrow font-medium uppercase tracking-[0.08em]", surface.meta)}>
+          <span
+            className={cn(
+              "font-sans text-eyebrow font-medium uppercase tracking-[0.08em]",
+              cornerTaken && "text-right",
+              surface.meta,
+            )}
+          >
             {format}
           </span>
         )}

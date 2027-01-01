@@ -58,6 +58,16 @@ export const Narrow: Story = {
   ),
 };
 
+/** A star or a check lies over the corner; the surface of this one is the page's own color. */
+export const UnderAStar: Story = {
+  args: { title: "道德经", author: "老子", format: "epub", cornerTaken: true },
+  render: (args) => (
+    <Frame>
+      <BookCoverPlaceholder {...args} />
+    </Frame>
+  ),
+};
+
 /** Title only — no author or format metadata. */
 export const NoAuthor: Story = {
   args: { title: "Invisible Cities" },

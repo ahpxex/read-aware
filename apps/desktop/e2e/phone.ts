@@ -15,7 +15,14 @@ import { join } from "node:path";
 import { type DeviceApp, expect, type Locator, test } from "@ahpx/understudy";
 import { DEFAULT_LIBRARY, makeBook } from "../sandbox/books";
 import { answerBackgroundWork, connectModel, systemStarts } from "./ai";
-import { chooseAppearance, openAppearance } from "./appearance";
+import {
+  chooseAppearance,
+  chooseFont,
+  closeAppearance,
+  expectFontInEveryPageColor,
+  expectTextDrawnIn,
+  openAppearance,
+} from "./appearance";
 import { FakeModel } from "./fake-model";
 import { layoutFaults } from "./layout";
 import type { MobileLaunchOptions } from "./mobile";
@@ -918,6 +925,27 @@ export function phoneSuite(
       await expect(copyright).toBeInViewport();
       await app.keyboard.press("ArrowRight");
       await expect(foreword).toBeInViewport();
+    });
+
+    test("the controls called up while a page is still turning stay, and the next turn puts them away", async () => {
+      const back = app.getByRole("button", { name: "Back to shelf" });
+      await expect(back).not.toBeVisible();
+      await app.keyboard.press("ArrowLeft");
+      await app.keyboard.press(" ");
+      await expect(bookPage(app).getByText("版权信息", { exact: true })).toBeInViewport();
+      // The turn is reported when it is over, and the controls take a moment to go.
+      await Bun.sleep(1_000);
+      await expect(back).toBeVisible();
+      await app.keyboard.press("ArrowRight");
+      await expect(bookPage(app).getByRole("heading", { name: "作者的话" })).toBeInViewport();
+      await expect(back).not.toBeVisible();
+    });
+
+    test("the font chosen for the text is the one it is drawn in, whatever the page color", async () => {
+      await chooseFont(app, "Literata");
+      await expectTextDrawnIn(app, "Literata");
+      await expectFontInEveryPageColor(app, "Literata");
+      await closeAppearance(app);
     });
 
     test("keeps the reader's top bar below the status bar", async () => {

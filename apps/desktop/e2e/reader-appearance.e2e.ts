@@ -4,7 +4,10 @@ import { launchReadAware } from "./readaware";
 import {
   appearanceChoice as choice,
   chooseAppearance as choose,
+  chooseFont,
   closeAppearance,
+  expectFontInEveryPageColor,
+  expectTextDrawnIn,
   openAppearance,
   setBookOnly,
 } from "./appearance";
@@ -193,18 +196,11 @@ describe("reading appearance", () => {
     await expectParagraph(app, { fontSize: 23, lineHeight: 1.7 });
   });
 
-  test("the font chosen from the list is the page's", async () => {
-    const family = () =>
-      bookPage(app)
-        .getByText(PARAGRAPH)
-        .evaluate((element) => getComputedStyle(element).fontFamily);
-    await openAppearance(app, "Text");
-    await app.getByRole("button", { name: /Change font$/ }).click();
-    await app.getByRole("button", { name: "Literata", exact: true }).click();
-    await expect(async () => assert(await family()).toMatch(/^"?Literata/)).toPass();
-    // The way back, after the toolbar's button of the same name.
-    await app.getByRole("button", { name: "Reading appearance" }).last().click();
-    await expect(app.getByRole("button", { name: "Literata Change font" })).toBeVisible();
+  test("the font chosen from the list is what the page is drawn in, in every page color", async () => {
+    await chooseFont(app, "Literata");
+    await expectTextDrawnIn(app, "Literata");
+    await expectFontInEveryPageColor(app, "Literata");
+    await choose(app, "Page Color", "Sepia");
   });
 
   test("everything chosen survives a restart, on the page and in the controls", async () => {
@@ -214,6 +210,7 @@ describe("reading appearance", () => {
     app = await app.restart();
     await openBook(app, BOOKS.refactoring.title);
     await expectParagraph(app, chosen);
+    await expectTextDrawnIn(app, "Literata");
     assert(await pageColors(app)).toEqual(colors);
     await openAppearance(app, "Advanced typography");
     await expect(app.getByRole("slider", { name: "Font Size" })).toHaveAttribute("aria-valuetext", "23 px");

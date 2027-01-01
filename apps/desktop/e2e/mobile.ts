@@ -514,6 +514,28 @@ export async function sendIosAppHome(): Promise<void> {
   await run(["xcrun", "simctl", "launch", simulator.udid, "com.apple.Preferences"], REPO_ROOT);
 }
 
+/**
+ * What iOS does to an app that stays in the background while others need the
+ * memory: its caches are emptied, and the process WebKit does its networking
+ * in, which also holds every `blob:` URL, is ended. The simulator never runs
+ * short by itself.
+ */
+export async function reclaimIosAppMemory(): Promise<void> {
+  const { udid } = await testSimulator();
+  // A simulator's processes are this Mac's, all started by the `launchd_sim` that names the device.
+  const processes = (await run(["ps", "-axo", "pid=,ppid=,command="], REPO_ROOT)).split("\n").map((line) => {
+    const [, pid, parent, command = ""] = /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line) ?? [];
+    return { pid: Number(pid), parent: Number(parent), command };
+  });
+  const system = processes.find(({ command }) => command.startsWith("launchd_sim") && command.includes(udid))?.pid;
+  const networking = processes
+    .filter(({ parent, command }) => parent === system && command.includes("com.apple.WebKit.Networking"))
+    .map(({ pid }) => pid);
+  if (!networking.length) throw new Error("WebKit's network process was not found on the simulator");
+  for (const pid of networking) process.kill(pid, "SIGKILL");
+  await run(["xcrun", "simctl", "spawn", udid, "notifyutil", "-p", "org.WebKit.lowMemory"], REPO_ROOT);
+}
+
 /** Brings the running ReadAware back to the front without ending it, as tapping its icon does. */
 export async function bringIosAppBack(): Promise<void> {
   const simulator = await testSimulator();

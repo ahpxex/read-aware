@@ -24,7 +24,12 @@ uuid = { version = "1", features = ["v4"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp", "webp"] }
 # EPUB/CBZ metadata are a few small ZIP entries read in place.
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
-quick-xml = "0.39"
+# `escape-html`: packages write HTML's entities (`&nbsp;`) in their titles.
+quick-xml = { version = "0.39", features = ["escape-html"] }
+# Documents of a book in the encoding they declare (book_archive.rs), by the labels the webview knows.
+encoding_rs = "0.8"
+# Archive entry names typed with composed and decomposed accents (entry_names.rs); already in the tree through `url`.
+icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 percent-encoding = "2"
 # Embedded MOBI fonts are zlib streams (palm_book.rs); already in the tree through `zip`.
 miniz_oxide = "0.8"

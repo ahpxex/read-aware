@@ -10,9 +10,11 @@
 //! This is not a second parser: the engine still reads the package document,
 //! the navigation and the pages. Only the unpacking moved.
 use std::{
+    collections::HashMap,
     fs::File,
     io::Read,
     path::{Path, PathBuf},
+    sync::LazyLock,
 };
 
 use schemars::JsonSchema;
@@ -57,6 +59,15 @@ pub struct ArchiveEntry {
 pub struct BookArchive {
     path: PathBuf,
     archive: ZipArchive<File>,
+    /// Entries the archive lists under another name than `entry_name` gives them, by that name.
+    renamed: HashMap<String, usize>,
+}
+
+/// What an entry is called. A ZIP says when its names are UTF-8; the tools
+/// that forget to are taken at their bytes, which the zip crate would read as
+/// the letters and lines of CP437.
+fn entry_name<R: Read>(entry: &zip::read::ZipFile<'_, R>) -> String {
+    std::str::from_utf8(entry.name_raw()).map_or_else(|_| entry.name().to_owned(), str::to_owned)
 }
 
 /// The file is there but is not what its format says: damaged, truncated or hostile.
@@ -67,11 +78,29 @@ fn invalid(message: impl Into<String>) -> CommandError {
 impl BookArchive {
     pub fn open(path: &Path) -> Result<Self, CommandError> {
         let file = File::open(path)?;
-        let archive = ZipArchive::new(file)
+        let mut archive = ZipArchive::new(file)
             .map_err(|error| invalid(format!("Book archive is not a readable ZIP: {error}")))?;
+        let foreign: Vec<usize> = (0..archive.len())
+            .filter(|index| {
+                archive
+                    .name_for_index(*index)
+                    .is_some_and(|name| !name.is_ascii())
+            })
+            .collect();
+        let mut renamed = HashMap::new();
+        for index in foreign {
+            let Ok(entry) = archive.by_index_raw(index) else {
+                continue;
+            };
+            let name = entry_name(&entry);
+            if name != entry.name() {
+                renamed.insert(name, index);
+            }
+        }
         Ok(Self {
             path: path.to_path_buf(),
             archive,
+            renamed,
         })
     }
 
@@ -91,15 +120,24 @@ impl BookArchive {
                 continue;
             }
             entries.push(ArchiveEntry {
-                name: entry.name().to_owned(),
+                name: entry_name(&entry),
                 size: entry.size(),
             });
         }
         entries
     }
 
-    fn read_bounded(&mut self, name: &str, limit: u64) -> Result<Option<Vec<u8>>, CommandError> {
-        let mut entry = match self.archive.by_name(name) {
+    /// An entry's bytes when it holds no more than `limit` of them.
+    pub(crate) fn read_bounded(
+        &mut self,
+        name: &str,
+        limit: u64,
+    ) -> Result<Option<Vec<u8>>, CommandError> {
+        let found = match self.renamed.get(name) {
+            Some(index) => self.archive.by_index(*index),
+            None => self.archive.by_name(name),
+        };
+        let mut entry = match found {
             Ok(entry) => entry,
             Err(zip::result::ZipError::FileNotFound) => return Ok(None),
             Err(error) => {
@@ -127,15 +165,57 @@ impl BookArchive {
         self.read_bounded(name, MAX_ENTRY_BYTES)
     }
 
-    /// An entry decoded as the engine decodes it: UTF-8, with a byte-order
-    /// mark dropped and undecodable bytes replaced rather than refused.
+    /// An entry decoded as the engine decodes it (`decode_text`).
     pub fn read_text(&mut self, name: &str) -> Result<Option<String>, CommandError> {
         let Some(bytes) = self.read_bounded(name, MAX_TEXT_BYTES)? else {
             return Ok(None);
         };
-        let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
-        Ok(Some(String::from_utf8_lossy(bytes).into_owned()))
+        Ok(Some(decode_text(&bytes)))
     }
+}
+
+/// The text of a book's document, in whatever encoding it was written: the
+/// rule of `decodeEntryText` in foliate-js, which reads the archives the
+/// webview unpacks itself. EPUB allows UTF-8 and UTF-16. Old converters also
+/// left files in the encoding of the country they worked in, which the file
+/// declares; and files that were converted since still declare what they once
+/// were. So bytes that are UTF-8 are read as UTF-8 whatever they say, and the
+/// declaration counts only for the rest. Bytes that no reading explains are
+/// replaced rather than refused, and a byte-order mark is dropped.
+pub(crate) fn decode_text(bytes: &[u8]) -> String {
+    match bytes {
+        [0xFF, 0xFE, ..] | [b'<', 0, ..] => return decode_with(encoding_rs::UTF_16LE, bytes),
+        [0xFE, 0xFF, ..] | [0, b'<', ..] => return decode_with(encoding_rs::UTF_16BE, bytes),
+        _ => {}
+    }
+    let plain = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+    if let Ok(text) = std::str::from_utf8(plain) {
+        return text.to_owned();
+    }
+    match declared_encoding(bytes) {
+        Some(encoding) => decode_with(encoding, bytes),
+        None => String::from_utf8_lossy(plain).into_owned(),
+    }
+}
+
+fn decode_with(encoding: &'static encoding_rs::Encoding, bytes: &[u8]) -> String {
+    encoding.decode_with_bom_removal(bytes).0.into_owned()
+}
+
+/// Where a document names its encoding: an XML declaration, a `<meta>` of
+/// HTML, a stylesheet's first rule.
+fn declared_encoding(bytes: &[u8]) -> Option<&'static encoding_rs::Encoding> {
+    static DECLARATION: LazyLock<regex::bytes::Regex> = LazyLock::new(|| {
+        regex::bytes::Regex::new(
+            r#"(?i-u)(?:encoding\s*=|charset\s*=|@charset)\s*["']?\s*([\w.:-]+)"#,
+        )
+        .expect("a valid pattern")
+    });
+    let head = &bytes[..bytes.len().min(1024)];
+    let label = DECLARATION.captures(head)?.get(1)?.as_bytes();
+    // A document that could be read for its declaration is not in UTF-16.
+    encoding_rs::Encoding::for_label_no_replacement(label)
+        .filter(|encoding| encoding.is_ascii_compatible())
 }
 
 /// The entry a resource URL's path names: percent-decoded UTF-8. A path that
@@ -300,6 +380,65 @@ mod tests {
             book.read_text("mimetype").unwrap().unwrap(),
             "application/epub+zip"
         );
+    }
+
+    /// The same bytes and answers as `entry-text.test.ts`.
+    #[test]
+    fn text_is_read_in_the_encoding_it_was_written_in() {
+        let utf16 = |text: &str, big: bool| -> Vec<u8> {
+            text.encode_utf16()
+                .flat_map(|unit| {
+                    if big {
+                        unit.to_be_bytes()
+                    } else {
+                        unit.to_le_bytes()
+                    }
+                })
+                .collect()
+        };
+        for big in [false, true] {
+            assert_eq!(
+                decode_text(&utf16("\u{feff}<p>\u{4e2d}</p>", big)),
+                "<p>中</p>"
+            );
+            assert_eq!(decode_text(&utf16("<p>\u{4e2d}</p>", big)), "<p>中</p>");
+        }
+        // 中文 in GBK, declared by XML, by HTML and by nobody.
+        let xml = b"<?xml version='1.0' encoding='gb2312'?><p>\xd6\xd0\xce\xc4</p>";
+        assert!(decode_text(xml).ends_with("<p>中文</p>"));
+        let html = b"<meta content='text/html; charset=GBK'><p>\xd6\xd0\xce\xc4</p>";
+        assert!(decode_text(html).ends_with("<p>中文</p>"));
+        assert_eq!(decode_text(b"<p>\xd6\xd0</p>"), "<p>\u{fffd}\u{fffd}</p>");
+        // Converted since, with the declaration left as it was.
+        let converted = "<?xml version='1.0' encoding='gb2312'?><p>中文</p>";
+        assert_eq!(decode_text(converted.as_bytes()), converted);
+        // An encoding nobody knows, and one the document cannot be in.
+        assert!(decode_text(b"<?xml encoding='none'?>\xe9").ends_with('\u{fffd}'));
+        assert!(decode_text(b"<?xml encoding='utf-16'?>\xe9").ends_with('\u{fffd}'));
+    }
+
+    #[test]
+    fn names_in_utf8_that_the_archive_does_not_mark_are_read_as_what_they_spell() {
+        let (_dir, path) = archive(&[
+            ("第一章.xhtml", b"one", CompressionMethod::Deflated),
+            ("plain.xhtml", b"two", CompressionMethod::Deflated),
+        ]);
+        let mut zip = std::fs::read(&path).unwrap();
+        // Bit 11 of an entry's flags says that its name is UTF-8.
+        for at in 0..zip.len() - 10 {
+            match &zip[at..at + 4] {
+                b"PK\x03\x04" => zip[at + 7] &= !8,
+                b"PK\x01\x02" => zip[at + 9] &= !8,
+                _ => {}
+            }
+        }
+        std::fs::write(&path, zip).unwrap();
+        let mut book = BookArchive::open(&path).unwrap();
+        let names: Vec<String> = book.entries().into_iter().map(|entry| entry.name).collect();
+        assert_eq!(names, ["第一章.xhtml", "plain.xhtml"]);
+        assert_eq!(book.read("第一章.xhtml").unwrap().unwrap(), b"one");
+        assert_eq!(book.read("plain.xhtml").unwrap().unwrap(), b"two");
+        assert_eq!(book.read("第二章.xhtml").unwrap(), None);
     }
 
     #[test]

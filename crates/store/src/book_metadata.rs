@@ -1,15 +1,15 @@
-use std::{collections::HashMap, fs::File, path::Path};
+use std::{collections::HashMap, path::Path};
 
+use crate::{
+    book_archive::{decode_text, BookArchive},
+    entry_names::EntryNames,
+    metadata::{clean, plain_text, published_date, BookMetadata, CoverImage, DescriptiveFields},
+};
 use percent_encoding::percent_decode_str;
 use quick_xml::{
-    escape::resolve_xml_entity,
-    events::{BytesStart, Event},
+    escape::resolve_html5_entity,
+    events::{BytesRef, BytesStart, Event},
     Reader,
-};
-use zip::ZipArchive;
-
-use crate::metadata::{
-    clean, plain_text, published_date, BookMetadata, CoverImage, DescriptiveFields,
 };
 
 const MAX_XML_BYTES: u64 = 2 * 1024 * 1024;
@@ -31,31 +31,81 @@ fn attribute(
     for attribute in element.attributes().with_checks(false) {
         let attribute = attribute.map_err(|error| error.to_string())?;
         if attribute.key.local_name().as_ref() == wanted {
-            return attribute
-                .decode_and_unescape_value(reader.decoder())
-                .map(|value| Some(value.into_owned()))
-                .map_err(|error| error.to_string());
+            return attribute_value(&attribute, reader).map(Some);
         }
     }
     Ok(None)
 }
 
-fn read_entry(
-    archive: &mut ZipArchive<File>,
-    name: &str,
-    max_bytes: u64,
-) -> Result<Vec<u8>, String> {
-    let mut entry = archive
-        .by_name(name)
-        .map_err(|error| format!("EPUB entry {name} is missing: {error}"))?;
-    crate::book_archive::read_entry_within(&mut entry, max_bytes)
-        .map_err(|error| error.to_string())?
-        .ok_or_else(|| format!("EPUB entry {name} exceeds the {max_bytes}-byte safety limit"))
+/// An attribute with its references resolved, or as it stands when they are
+/// none (`href="a&b.jpg"`).
+fn attribute_value(
+    attribute: &quick_xml::events::attributes::Attribute<'_>,
+    reader: &Reader<&[u8]>,
+) -> Result<String, String> {
+    if let Ok(value) =
+        attribute.decode_and_unescape_value_with(reader.decoder(), resolve_html5_entity)
+    {
+        return Ok(value.into_owned());
+    }
+    reader
+        .decoder()
+        .decode(&attribute.value)
+        .map(|value| value.into_owned())
+        .map_err(|error| error.to_string())
+}
+
+/// What `&name;` stands for: XML's entities, HTML's, a character by its
+/// number, or itself when it is none of them.
+fn reference_text(reference: &BytesRef<'_>) -> Result<String, String> {
+    if let Ok(Some(character)) = reference.resolve_char_ref() {
+        return Ok(character.to_string());
+    }
+    let name = reference.decode().map_err(|error| error.to_string())?;
+    Ok(resolve_html5_entity(&name).map_or_else(|| format!("&{name};"), str::to_owned))
+}
+
+/// A reader of a package's documents, which are seldom as strict as XML.
+fn lenient_reader(xml: &str) -> Reader<&[u8]> {
+    let mut reader = Reader::from_str(xml);
+    let config = reader.config_mut();
+    config.allow_dangling_amp = true;
+    config.allow_unmatched_ends = true;
+    config.check_end_names = false;
+    reader
+}
+
+/// The book's archive, its entries found however the package writes their names.
+struct Package {
+    archive: BookArchive,
+    names: EntryNames,
+}
+
+impl Package {
+    fn open(path: &Path) -> Result<Self, String> {
+        let mut archive = BookArchive::open(path).map_err(|error| error.to_string())?;
+        let entries = archive.entries();
+        Ok(Self {
+            archive,
+            names: EntryNames::new(entries.iter().map(|entry| entry.name.as_str())),
+        })
+    }
+
+    fn read(&mut self, name: &str, max_bytes: u64) -> Result<Vec<u8>, String> {
+        let entry = self.names.find(name).unwrap_or(name);
+        self.archive
+            .read_bounded(entry, max_bytes)
+            .map_err(|error| error.to_string())?
+            .ok_or_else(|| format!("EPUB entry {name} is missing"))
+    }
+
+    fn read_text(&mut self, name: &str) -> Result<String, String> {
+        Ok(decode_text(&self.read(name, MAX_XML_BYTES)?))
+    }
 }
 
 fn parse_package_path(container: &str) -> Result<String, String> {
-    let mut reader = Reader::from_str(container);
-    reader.config_mut().trim_text(true);
+    let mut reader = lenient_reader(container);
     loop {
         match reader.read_event().map_err(|error| error.to_string())? {
             Event::Start(element) | Event::Empty(element)
@@ -98,10 +148,9 @@ const FALLBACK_SPINE_DOCS: usize = 8;
 const FALLBACK_MANIFEST_IMAGES: usize = 12;
 
 fn parse_package(opf: &str) -> Result<PackageMetadata, String> {
-    let mut reader = Reader::from_str(opf);
-    // Keep boundary spaces around entity/reference events ("A &amp; B" is
+    let mut reader = lenient_reader(opf);
+    // Boundary spaces around entity/reference events are kept ("A &amp; B" is
     // emitted as three events). The completed field is trimmed once below.
-    reader.config_mut().trim_text(false);
     let mut current_text: Option<&'static str> = None;
     let mut title = String::new();
     let mut author = String::new();
@@ -111,7 +160,13 @@ fn parse_package(opf: &str) -> Result<PackageMetadata, String> {
     let mut spine = Vec::new();
 
     loop {
-        match reader.read_event().map_err(|error| error.to_string())? {
+        let event = match reader.read_event() {
+            Ok(event) => event,
+            // What was read before the mistake is the book's all the same.
+            Err(_) if !items.is_empty() || !title.is_empty() => break,
+            Err(error) => return Err(error.to_string()),
+        };
+        match event {
             Event::Start(element) => match element.local_name().as_ref() {
                 b"title" if title.is_empty() => current_text = Some("title"),
                 b"creator" if author.is_empty() => current_text = Some("author"),
@@ -169,17 +224,7 @@ fn parse_package(opf: &str) -> Result<PackageMetadata, String> {
                 }
             }
             Event::GeneralRef(reference) => {
-                let name = reference.decode().map_err(|error| error.to_string())?;
-                let value = if let Some(character) = reference
-                    .resolve_char_ref()
-                    .map_err(|error| error.to_string())?
-                {
-                    character.to_string()
-                } else {
-                    resolve_xml_entity(&name)
-                        .ok_or_else(|| format!("Unsupported XML entity &{name};"))?
-                        .to_owned()
-                };
+                let value = reference_text(&reference)?;
                 match current_text {
                     Some("title") => title.push_str(&value),
                     Some("author") => author.push_str(&value),
@@ -275,7 +320,7 @@ fn guide_cover_reference(
 /// The first image a cover page shows: `<img src>` or SVG `<image href>`
 /// (xlink or plain). Returns the href as written, relative to the page.
 fn first_image_in_page(page: &str) -> Option<String> {
-    let mut reader = Reader::from_str(page);
+    let mut reader = lenient_reader(page);
     loop {
         let event = match reader.read_event() {
             Ok(event) => event,
@@ -350,17 +395,17 @@ fn resolve_archive_path(package_path: &str, href: &str) -> Result<String, String
 /// the manifest lists. Only images large enough to be artwork qualify
 /// (`covers::plausible_cover`), so a spacer or an ornament never wins.
 fn first_image_fallback(
-    archive: &mut ZipArchive<File>,
+    archive: &mut Package,
     package_path: &str,
     items: &[ManifestItem],
     spine: &[String],
 ) -> Option<CoverImage> {
     let mut seen = std::collections::HashSet::new();
-    let mut try_path = |archive: &mut ZipArchive<File>, path: String| -> Option<CoverImage> {
+    let mut try_path = |archive: &mut Package, path: String| -> Option<CoverImage> {
         if !seen.insert(path.clone()) {
             return None;
         }
-        let bytes = read_entry(archive, &path, MAX_COVER_BYTES).ok()?;
+        let bytes = archive.read(&path, MAX_COVER_BYTES).ok()?;
         crate::covers::plausible_cover(&bytes).then(|| {
             let mime = crate::metadata::image_mime(&bytes)
                 .unwrap_or("image/jpeg")
@@ -378,10 +423,10 @@ fn first_image_fallback(
         let Ok(page_path) = resolve_archive_path(package_path, &page.href) else {
             continue;
         };
-        let Ok(bytes) = read_entry(archive, &page_path, MAX_XML_BYTES) else {
+        let Ok(page) = archive.read_text(&page_path) else {
             continue;
         };
-        let Some(image_href) = first_image_in_page(&String::from_utf8_lossy(&bytes)) else {
+        let Some(image_href) = first_image_in_page(&page) else {
             continue;
         };
         let Ok(image_path) = resolve_archive_path(&page_path, &image_href) else {
@@ -403,14 +448,9 @@ fn first_image_fallback(
 }
 
 pub fn extract_epub_metadata_from_path(path: &Path) -> Result<BookMetadata, String> {
-    let file = File::open(path)
-        .map_err(|error| format!("Failed to open EPUB {}: {error}", path.display()))?;
-    let mut archive = ZipArchive::new(file).map_err(|error| error.to_string())?;
-    let container_bytes = read_entry(&mut archive, "META-INF/container.xml", MAX_XML_BYTES)?;
-    let container = String::from_utf8(container_bytes).map_err(|error| error.to_string())?;
-    let package_path = parse_package_path(&container)?;
-    let package_bytes = read_entry(&mut archive, &package_path, MAX_XML_BYTES)?;
-    let package = String::from_utf8(package_bytes).map_err(|error| error.to_string())?;
+    let mut archive = Package::open(path)?;
+    let package_path = parse_package_path(&archive.read_text("META-INF/container.xml")?)?;
+    let package = archive.read_text(&package_path)?;
     let PackageMetadata {
         title,
         author,
@@ -418,46 +458,30 @@ pub fn extract_epub_metadata_from_path(path: &Path) -> Result<BookMetadata, Stri
         items,
         spine,
     } = parse_package(&package)?;
-    let cover_entry: Option<(String, Option<String>)> = match cover {
-        Some(CoverRef::Image { href, media_type }) => Some((
-            resolve_archive_path(&package_path, &href)?,
-            Some(media_type),
-        )),
-        Some(CoverRef::Page { href }) => {
-            let page_path = resolve_archive_path(&package_path, &href)?;
-            match read_entry(&mut archive, &page_path, MAX_XML_BYTES) {
-                Ok(bytes) => match first_image_in_page(&String::from_utf8_lossy(&bytes)) {
-                    Some(image_href) => {
-                        Some((resolve_archive_path(&page_path, &image_href)?, None))
-                    }
-                    None => None,
-                },
-                // A dangling guide reference is a broken file, not a broken
-                // import: the book simply has no cover we can find.
-                Err(_) => None,
-            }
+    // A dangling reference is a broken file, not a broken import: the book
+    // keeps its title and simply has no cover we can find there.
+    let cover_entry: Option<(String, Option<String>)> = cover.and_then(|cover| match cover {
+        CoverRef::Image { href, media_type } => {
+            let path = resolve_archive_path(&package_path, &href).ok()?;
+            Some((path, Some(media_type)))
         }
-        None => None,
-    };
-    let cover = match cover_entry {
-        Some((cover_path, declared_type)) => {
-            match read_entry(&mut archive, &cover_path, MAX_COVER_BYTES) {
-                Ok(bytes) => {
-                    // The manifest's media-type is the EPUB's own claim; the
-                    // sniffed MIME wins when the bytes say otherwise, and
-                    // unrecognized bytes keep the declared type (an SVG cover,
-                    // say) — the normalizer downstream decides what it can do
-                    // with them.
-                    crate::metadata::image_mime(&bytes)
-                        .map(str::to_owned)
-                        .or(declared_type)
-                        .map(|mime| CoverImage { bytes, mime })
-                }
-                Err(_) => None,
-            }
+        CoverRef::Page { href } => {
+            let page_path = resolve_archive_path(&package_path, &href).ok()?;
+            let image_href = first_image_in_page(&archive.read_text(&page_path).ok()?)?;
+            Some((resolve_archive_path(&page_path, &image_href).ok()?, None))
         }
-        None => None,
-    };
+    });
+    let cover = cover_entry.and_then(|(cover_path, declared_type)| {
+        let bytes = archive.read(&cover_path, MAX_COVER_BYTES).ok()?;
+        // The manifest's media-type is the EPUB's own claim; the sniffed MIME
+        // wins when the bytes say otherwise, and unrecognized bytes keep the
+        // declared type (an SVG cover, say): the normalizer downstream decides
+        // what it can do with them.
+        crate::metadata::image_mime(&bytes)
+            .map(str::to_owned)
+            .or(declared_type)
+            .map(|mime| CoverImage { bytes, mime })
+    });
     let cover = cover.or_else(|| first_image_fallback(&mut archive, &package_path, &items, &spine));
     Ok(BookMetadata {
         title,
@@ -592,8 +616,7 @@ fn package_fields(opf: &str) -> DescriptiveFields {
 }
 
 fn metadata_entries(opf: &str) -> Vec<OpfEntry> {
-    let mut reader = Reader::from_str(opf);
-    reader.config_mut().trim_text(false);
+    let mut reader = lenient_reader(opf);
     let mut entries = Vec::new();
     let mut in_metadata = false;
     let mut current: Option<OpfEntry> = None;
@@ -604,10 +627,9 @@ fn metadata_entries(opf: &str) -> Vec<OpfEntry> {
             .with_checks(false)
             .flatten()
             .filter_map(|attribute| {
-                let value = attribute.decode_and_unescape_value(reader.decoder()).ok()?;
                 Some((
                     String::from_utf8_lossy(attribute.key.local_name().as_ref()).into_owned(),
-                    value.into_owned(),
+                    attribute_value(&attribute, reader).ok()?,
                 ))
             })
             .collect(),
@@ -636,15 +658,8 @@ fn metadata_entries(opf: &str) -> Vec<OpfEntry> {
                 }
             }
             Ok(Event::GeneralRef(reference)) => {
-                if let Some(entry) = current.as_mut() {
-                    let resolved = match reference.resolve_char_ref() {
-                        Ok(Some(character)) => Some(character.to_string()),
-                        _ => reference
-                            .decode()
-                            .ok()
-                            .and_then(|name| resolve_xml_entity(&name).map(str::to_owned)),
-                    };
-                    entry.text.push_str(&resolved.unwrap_or_default());
+                if let (Some(entry), Ok(value)) = (current.as_mut(), reference_text(&reference)) {
+                    entry.text.push_str(&value);
                 }
             }
             Ok(Event::End(element)) => {
@@ -775,7 +790,7 @@ mod fields_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Write;
+    use std::{fs::File, io::Write};
     use tempfile::tempdir;
     use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
 
@@ -823,6 +838,69 @@ mod tests {
         writer.write_all(package.as_bytes()).unwrap();
         writer.finish().unwrap();
         path
+    }
+
+    /// The mistakes of `PACKAGE_FAULTS` in the web app's messy books, which
+    /// the reading engine reads past as well.
+    #[test]
+    fn a_package_that_is_not_strict_xml_still_names_its_book() {
+        let dir = tempdir().unwrap();
+        for (package, title) in [
+            (
+                r#"<package><metadata><dc:title>Fish & Sons&nbsp;&copy; &unknown;</dc:title></metadata></package>"#,
+                "Fish & Sons\u{a0}© &unknown;",
+            ),
+            (
+                "\n  <?xml version=\"1.0\"?><package><metadata><dc:title>Late</dc:title></metadata></package>",
+                "Late",
+            ),
+            (
+                r#"<package><metadata><dc:title>Crossed</dc:title></manifest></metadata></package>"#,
+                "Crossed",
+            ),
+            (
+                r#"<package><metadata><dc:title>Cut short</dc:title><meta name="x" conte"#,
+                "Cut short",
+            ),
+        ] {
+            let path = epub_with_package(dir.path(), package);
+            let metadata = extract_epub_metadata_from_path(&path).unwrap();
+            assert_eq!(metadata.title.as_deref(), Some(title), "{package}");
+        }
+    }
+
+    #[test]
+    fn a_cover_is_found_by_another_spelling_of_its_name_and_a_lost_one_keeps_the_title() {
+        let dir = tempdir().unwrap();
+        let book = |href: &str| {
+            let path = dir.path().join("sample.epub");
+            let mut writer = ZipWriter::new(File::create(&path).unwrap());
+            let options = SimpleFileOptions::default();
+            let package = format!(
+                r#"<package><metadata><dc:title>T</dc:title></metadata><manifest><item id="c" href="{href}" media-type="image/jpeg" properties="cover-image"/></manifest></package>"#
+            );
+            for (name, bytes) in [
+                (
+                    "META-INF/container.xml",
+                    &br#"<container><rootfiles><rootfile full-path="OPS/package.opf"/></rootfiles></container>"#[..],
+                ),
+                ("OPS\\package.opf", package.as_bytes()),
+                ("OPS\\images\\Cover & back.JPG", b"cover bytes"),
+            ] {
+                writer.start_file(name, options).unwrap();
+                writer.write_all(bytes).unwrap();
+            }
+            writer.finish().unwrap();
+            extract_epub_metadata_from_path(&path).unwrap()
+        };
+        for href in ["images/cover%20&%20back.jpg", "images/Cover &amp; back.JPG"] {
+            assert_eq!(book(href).cover.expect(href).bytes, b"cover bytes");
+        }
+        for href in ["images/gone.jpg", "/images/cover.jpg", "../../cover.jpg"] {
+            let metadata = book(href);
+            assert_eq!(metadata.title.as_deref(), Some("T"));
+            assert!(metadata.cover.is_none(), "{href}");
+        }
     }
 
     /// Each refinement was looked up among all of the package's entries, so

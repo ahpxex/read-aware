@@ -15,6 +15,7 @@ pub mod comic_metadata;
 pub mod covers;
 pub mod data_export;
 pub mod desktop_preferences;
+pub mod entry_names;
 pub mod error;
 pub mod fb2_metadata;
 pub mod file_name;

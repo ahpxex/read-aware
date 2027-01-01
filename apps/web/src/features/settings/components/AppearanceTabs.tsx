@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { CaretLeft } from "@phosphor-icons/react";
 import { Button, IconButton, Tabs } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
-import { APPEARANCE_TABS, type AppearanceTab } from "../lib/settings-navigation";
+import { READING_TABS, type ReadingTab } from "../lib/settings-navigation";
 import {
   AdvancedControls,
   LayoutControls,
@@ -23,7 +23,7 @@ type AppearanceTabsProps = Omit<AppearanceControlsProps, "className" | "layout">
    */
   surface: "panel" | "page";
   /** The tab to start on. */
-  initialTab?: AppearanceTab;
+  initialTab?: ReadingTab;
   /** What stands under the exact values. */
   advancedFooter?: ReactNode;
   /** Tabs after the shared three. */
@@ -46,7 +46,7 @@ export function AppearanceTabs({
   const onPage = surface === "page";
   const controls: AppearanceControlsProps = { ...shared, layout: onPage ? "row" : "track" };
   const { prefs, onChange } = controls;
-  const [tab, setTab] = useState(() => APPEARANCE_TABS.indexOf(initialTab));
+  const [tab, setTab] = useState(() => READING_TABS.indexOf(initialTab));
   const [subpage, setSubpage] = useState<"font" | "advanced" | null>(null);
   const back = () => setSubpage(null);
   const font = { value: prefs.fontFamily, fontWeight: prefs.fontWeight };

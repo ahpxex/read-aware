@@ -46,6 +46,7 @@ import {
   type DomainActor,
 } from "@/platform/domain-actor";
 import { workspace } from "@/services/workspace";
+import type { SettingsRequest } from "@/state/settings-location";
 import { installedPluginsAtom } from "@/features/plugins/runtime";
 import { pinnedPluginSettingsAtom, remindersProvider } from "@/features/plugins";
 import type { InstalledPlugin } from "../plugins/lib/plugin-types";
@@ -59,7 +60,7 @@ import {
   resolveSettingsSection,
   settingsLocationSection,
   settingsPageTarget,
-  type AppearanceTab,
+  type ReadingTab,
   type SettingsLocation,
   type SettingsPages,
   type SettingsSubpageId,
@@ -84,7 +85,7 @@ import { ShortcutsPanel } from "./sections/ShortcutsPanel";
 type SectionId = CoreSettingsSectionId;
 
 /** Where the dialog stands, and the tab a link asked for there. */
-type SettingsNavigationState<Location> = { section: Location; tab?: AppearanceTab };
+type SettingsNavigationState<Location> = { section: Location; tab?: ReadingTab };
 
 type SettingsSection = {
   id: SectionId;
@@ -218,7 +219,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   );
   const activePage = pageFor(activeNavigation.section);
   const activeKey = activePage.location;
-  function setActiveSection(section: SettingsLocation, source: DomainActor = "user", tab?: AppearanceTab) {
+  function setActiveSection(section: SettingsLocation, source: DomainActor = "user", tab?: ReadingTab) {
     setDirection(isForwardSettingsMove(pages, activeKey, section) ? "forward" : "backward");
     setActiveNavigation(stampEventCause({ section, tab }, causalActor(source)));
   }
@@ -232,7 +233,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const phonePage = phoneNavigation.section === null ? null : pageFor(phoneNavigation.section);
   const phoneKey = phonePage?.location ?? null;
   const phoneParent = phoneKey ? parentSettingsSection(pages, phoneKey) : null;
-  function setPhoneSection(section: SettingsLocation | null, source: DomainActor = "user", tab?: AppearanceTab) {
+  function setPhoneSection(section: SettingsLocation | null, source: DomainActor = "user", tab?: ReadingTab) {
     // Only climbing back to the parent reads as backward; the section list
     // has its own return motion (`returnedFromPanelRef`).
     setDirection(section !== null && section === phoneParent ? "backward" : "forward");
@@ -319,12 +320,13 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   // The available pages and the layout are read as of the request; only a new
   // request (or opening with one pending) lands. A request for a page that
   // does not exist is dropped.
-  const landOnRequestedSection = useEffectEvent((request: SettingsLocation) => {
+  const landOnRequestedSection = useEffectEvent((request: SettingsRequest) => {
     const source = actorFromEvent(workspaceSources.sectionRequest);
-    const target = settingsPageTarget(pages, request);
+    const { page, tab } = typeof request === "string" ? { page: request } : request;
+    const target = settingsPageTarget(pages, page);
     if (hasSettingsPage(pages, target)) {
-      setActiveSection(target, source);
-      if (isPhone) setPhoneSection(target, source);
+      setActiveSection(target, source, tab);
+      if (isPhone) setPhoneSection(target, source, tab);
     }
     setSectionRequest(null, source);
   });
@@ -447,7 +449,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const navigationContext = {
     location: shownKey,
     tab: navigation.tab,
-    open: (page: SettingsSubpageId | CoreSettingsSectionId, tab?: AppearanceTab) => {
+    open: (page: SettingsSubpageId | CoreSettingsSectionId, tab?: ReadingTab) => {
       if (page === shownKey) return;
       openedFromPageRef.current = true;
       if (isPhone) setPhoneSection(page, "user", tab);

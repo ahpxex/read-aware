@@ -1,6 +1,7 @@
 import { actorFromEvent, actorOrigin, causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import {
   AppError,
+  foldCase,
   GLOBAL_CONVERSATION_ID,
   isGlobalConversationId,
   type HighlightColor,
@@ -674,6 +675,37 @@ export async function listGlobalThreads(): Promise<ConversationSummary[]> {
   }
   const all = await invoke<ConversationSummary[]>("ai_chat_list");
   return all.filter((summary) => isGlobalThreadId(summary.id));
+}
+
+/** A conversation with the words searched for: the newest message that has them, and the thread's name. */
+export interface ConversationMatch {
+  conversationId: string;
+  messageId: string;
+  content: string;
+  createdAt: string;
+  title?: string;
+}
+
+/**
+ * The conversations in which `query` was said, or that are called so, global
+ * threads and books' own alike, the one it was last said in first.
+ */
+export async function searchConversations(query: string, limit: number): Promise<ConversationMatch[]> {
+  if (isTauri()) return invoke<ConversationMatch[]>("ai_chat_search", { query, limit });
+  const needle = foldCase(query.trim());
+  if (!needle) return [];
+  return [...memoryStore.entries()]
+    .flatMap(([conversationId, messages]): ConversationMatch[] => {
+      const title = memoryTitles.get(conversationId);
+      const said =
+        messages.findLast((message) => foldCase(message.content).includes(needle)) ??
+        (title && foldCase(title).includes(needle) ? messages.at(-1) : undefined);
+      return said
+        ? [{ conversationId, messageId: said.id, content: said.content, createdAt: said.createdAt, title }]
+        : [];
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit);
 }
 
 // ─── The reader's marks on answers ───────────────────────────────────────────

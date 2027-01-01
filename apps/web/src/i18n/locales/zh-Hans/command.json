@@ -1,8 +1,7 @@
 {
   "partial": "设置已保存，但没能打开对应的页面",
   "search": {
-    "placeholder": "搜索书籍、收藏集、命令…",
-    "libraryPlaceholder": "搜索书籍和笔记…"
+    "placeholder": "搜索全部内容…"
   },
   "noMatches": "没有匹配「{{query}}」的结果",
   "results_other": "{{count}} 条结果",
@@ -17,6 +16,10 @@
     "collections": "收藏集",
     "books": "书籍",
     "notes": "高亮与笔记",
+    "bookmarks": "书签",
+    "chats": "聊天",
+    "texts": "书里的文字",
+    "settings": "设置",
     "plugins": "插件"
   },
   "actions": {

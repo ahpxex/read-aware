@@ -1236,6 +1236,7 @@ macro_rules! ipc_commands {
             storage::ai_chat_load,
             storage::ai_chat_load_all,
             storage::ai_chat_list,
+            storage::ai_chat_search,
             storage::ai_chat_marks,
             storage::ai_chat_book_threads,
             storage::ai_chat_replace,

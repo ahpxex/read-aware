@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import type { CoreSettingsSectionId } from "@/state/ui";
-import type { AppearanceTab, SettingsSubpageId } from "../lib/settings-navigation";
+import type { ReadingTab, SettingsSubpageId } from "../lib/settings-navigation";
 import { useSettingsNavigation } from "../state/settings-navigation-context";
 
 type SettingsLinkProps = {
   page: CoreSettingsSectionId | SettingsSubpageId;
   /** The tab to open the page on (Reading). */
-  tab?: AppearanceTab;
+  tab?: ReadingTab;
   /** The page's name as the sentence has it; `Trans` puts it here. */
   children?: ReactNode;
 };

@@ -173,8 +173,9 @@ export class ReaderPanelsService {
    * same reading session: until the new engine attaches, the reader is
    * loading and the panels are detached. A change the reader asks for in that
    * moment, such as closing the appearance popover right after picking
-   * Scroll, waits here instead of failing. Resolves at once when the panels
-   * are attached, and `null` when the reader is not opening this book, the
+   * Scroll, waits here instead of failing. So does one asked for right after the
+   * book opened: a reader is ready a moment before its panels are. Resolves at
+   * once when the panels are attached, and `null` when the reader is not opening this book, the
    * session is replaced or fails, or `signal` aborts.
    */
   whenAttached(bookId: string, signal?: AbortSignal): Promise<ReaderPanelsSnapshot | null> {
@@ -189,8 +190,7 @@ export class ReaderPanelsService {
         (current.status === "loading" || current.status === "ready")
       );
     };
-    if (!sessionId || this.reading.snapshot().status !== "loading" || !reopening() || signal?.aborted)
-      return Promise.resolve(null);
+    if (!sessionId || !reopening() || signal?.aborted) return Promise.resolve(null);
     return new Promise((resolve) => {
       let done = false;
       const stops: (() => void)[] = [];

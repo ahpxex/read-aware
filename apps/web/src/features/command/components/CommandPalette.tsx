@@ -10,10 +10,12 @@ import { isMobileOS } from "@/platform/environment";
 import { commandQueryAtom } from "@/state/ui";
 import { WorkspaceCommit } from "@/components/WorkspaceCommit";
 import { useCommandExecution, type NativeCommandExecutor } from "../hooks/useCommandExecution";
+import { useLibrarySearchCommands } from "../hooks/useLibrarySearchCommands";
 import { useNoteSearchCommands } from "../hooks/useNoteSearchCommands";
 import { usePluginSearchCommands } from "../hooks/usePluginSearchCommands";
 import { useReadingAiCommands } from "../hooks/useReadingAiCommands";
 import { useReadingHistoryCommands } from "../hooks/useReadingHistoryCommands";
+import { useSettingsCommands } from "../hooks/useSettingsCommands";
 
 type CommandPaletteProps = {
   isOpen: boolean;
@@ -26,10 +28,11 @@ type CommandPaletteProps = {
 };
 
 /**
- * Command center (⌘K): one search box over books, collections, navigation, and
- * shelf controls. The available commands are built dynamically from the current
- * context, ranked by query relevance, and grouped into sections. On a phone it
- * is the library's search: books, collections and the reader's notes first.
+ * Command center (⌘K): one search box over everything: the books and what they
+ * say, notes, bookmarks and conversations, what plugins keep, the commands and
+ * the settings. The available commands are built dynamically from the current
+ * context, ranked by query relevance, and grouped into sections. On a phone,
+ * what is in the library comes first.
  */
 export function CommandPalette({
   isOpen,
@@ -51,14 +54,25 @@ export function CommandPalette({
 
   // A phone has no command key: its search is opened to find something to read.
   const contentFirst = isMobileOS();
-  const notes = useNoteSearchCommands(isOpen && contentFirst, query, ctx.books);
+  const settings = useSettingsCommands();
+  const notes = useNoteSearchCommands(isOpen, query, ctx.books);
+  const library = useLibrarySearchCommands(isOpen, query, ctx.books);
   const found = usePluginSearchCommands(isOpen, query);
-  const failure = notes.failure ?? found.failure;
-  const searchLabel = t(contentFirst ? "search.libraryPlaceholder" : "search.placeholder");
+  const pending = notes.pending || library.pending || found.pending;
+  const failure = notes.failure ?? library.failure ?? found.failure;
+  const searchLabel = t("search.placeholder");
 
   const items = useMemo(
     () =>
-      isOpen ? [...buildCommands(ctx, t), ...readingHistoryCommands, ...readingAiCommands, ...(extraItems ?? [])] : [],
+      isOpen
+        ? [
+            ...buildCommands(ctx, t),
+            ...readingHistoryCommands,
+            ...readingAiCommands,
+            ...(extraItems ?? []),
+            ...settings,
+          ]
+        : [],
     // Rebuild when the underlying data changes (actions are stable setters) or
     // the language switches (labels/keywords are translated).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -74,12 +88,13 @@ export function CommandPalette({
       extraItems,
       readingHistoryCommands,
       readingAiCommands,
+      settings,
       t,
     ],
   );
   const groups = useMemo(
-    () => filterCommands([...items, ...notes.items, ...found.items], query, { contentFirst }),
-    [items, notes.items, found.items, query, contentFirst],
+    () => filterCommands([...items, ...notes.items, ...library.items, ...found.items], query, { contentFirst }),
+    [items, notes.items, library.items, found.items, query, contentFirst],
   );
   const flat = useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
@@ -132,11 +147,11 @@ export function CommandPalette({
         status={
           flat.length === 0 ? (
             <div className="px-4 py-12 text-center text-sm text-fg-muted">
-              {/* The notes and the plugins may still have it: "no matches" waits for them, and is not said for a
+              {/* A search that is still going may have it: "no matches" waits for it, and is not said for a
                   failed read. */}
               {failure ? (
                 <p role="alert">{failure.body}</p>
-              ) : notes.pending || found.pending ? (
+              ) : pending ? (
                 <Spinner size="sm" label={searchLabel} className="mx-auto" />
               ) : (
                 t("noMatches", { query })

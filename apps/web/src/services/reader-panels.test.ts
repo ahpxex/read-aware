@@ -329,8 +329,9 @@ test("a change asked for while the book's engine re-opens waits for its panels t
   const at = { bookId: "book", contentVersion: "v1", cfi: "at" };
   f.reading.attach(f.id, { navigate: async () => at, step: async () => at }, at);
   await tick();
-  // Ready, but the shell has not bound the panels to the new engine yet.
+  // Ready, but the shell has not bound the panels to the new engine yet: who asks now waits as well.
   expect(attached).toBe("pending");
+  const asked = f.service.whenAttached("book");
   const noop = async () => {};
   f.service.bind(
     f.id,
@@ -341,6 +342,7 @@ test("a change asked for while the book's engine re-opens waits for its panels t
   await tick();
   expect(attached).toMatchObject({ sessionId: f.id, bookId: "book" });
   // Attached panels answer at once.
+  expect(await asked).toMatchObject({ sessionId: f.id });
   expect(await f.service.whenAttached("book")).toMatchObject({ sessionId: f.id });
 });
 

@@ -1,8 +1,7 @@
 {
   "partial": "El ajuste se guardó, pero su página no se abrió",
   "search": {
-    "placeholder": "Busca libros, colecciones, comandos…",
-    "libraryPlaceholder": "Busca libros y notas…"
+    "placeholder": "Busca en todo…"
   },
   "noMatches": "No hay coincidencias para «{{query}}»",
   "results_one": "{{count}} resultado",
@@ -19,6 +18,10 @@
     "collections": "Colecciones",
     "books": "Libros",
     "notes": "Resaltados y notas",
+    "bookmarks": "Marcadores",
+    "chats": "Chats",
+    "texts": "En los libros",
+    "settings": "Ajustes",
     "plugins": "Plugins"
   },
   "actions": {

@@ -45,7 +45,7 @@ describe("5,000 books and two years of reading", () => {
   });
 
   test("the search box answers every key", async () => {
-    const box = app.getByRole("dialog", { name: "Search books, collections, commands…" });
+    const box = app.getByRole("dialog", { name: "Search everything…" });
     within(
       "open the search",
       await app.measure(() => app.keyboard.press("ControlOrMeta+K"), { until: box, settle: 300 }),

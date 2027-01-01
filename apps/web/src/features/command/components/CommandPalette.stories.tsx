@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { Collection, LibraryBook } from "@/features/library/lib/library-types";
 import { Books, ChartLineUp, ChatCircleDots, Notebook } from "@phosphor-icons/react";
 import type { CommandContext, CommandDestination } from "../lib/build-commands";
+import { expect, screen, userEvent } from "storybook/test";
 import { CommandPalette } from "./CommandPalette";
 
 const noop = () => {};
@@ -124,9 +125,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The empty-query default: sections in fixed order — navigation, shelf
-    controls, both collections, and the most recently opened books. The query is
-    internal state (reset on every open), so a pre-typed variant can't be
-    expressed via props; type in the canvas to see ranking. */
+    controls, both collections, and the most recently opened books. */
 export const Default: Story = {};
 
 /** The same global palette while a book is open. Library remains available as
@@ -134,5 +133,16 @@ export const Default: Story = {};
 export const WhileReading: Story = {
   args: {
     ctx: { ...ctx, readingBookId: books[0].id },
+  },
+};
+
+/** Something typed: what matches of the books, the commands and the settings, each
+    under its own heading. What the store finds (notes, chats, the books' own
+    words) is not there without the app. */
+export const Typed: Story = {
+  play: async () => {
+    await userEvent.type(await screen.findByRole("combobox"), "page");
+    await expect(await screen.findByRole("group", { name: "Settings" })).toBeVisible();
+    await expect(screen.getByRole("option", { name: /^Page Color/ })).toBeVisible();
   },
 };

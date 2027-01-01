@@ -70,6 +70,7 @@
     "title": "Appearance",
     "display": "Display",
     "description": "How the app looks. Page colors in books are set under <reading>Reading</reading>.",
+    "themeWords": "theme dark mode light mode night mode",
     "themeOptions": {
       "system": "System",
       "light": "Light",

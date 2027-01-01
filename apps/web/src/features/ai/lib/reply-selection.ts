@@ -14,6 +14,8 @@ import { ANSWER_MARK_CONTEXT_CHARS } from "./conversation-store";
  */
 
 export const CHAT_WORDS_ATTR = "data-chat-words";
+/** Names every message, asked or answered, saved or not: a search leads to one (`useFoundMessage`). */
+export const CHAT_MESSAGE_ATTR = "data-chat-message";
 export const ANSWER_MESSAGE_ATTR = "data-answer-message";
 export const ANSWER_MARK_ATTR = "data-answer-mark";
 

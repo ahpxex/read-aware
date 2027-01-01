@@ -1,8 +1,7 @@
 {
   "partial": "설정은 저장했지만 해당 페이지를 열지 못했어요",
   "search": {
-    "placeholder": "책, 컬렉션, 명령 검색…",
-    "libraryPlaceholder": "책과 메모 검색…"
+    "placeholder": "모두 검색…"
   },
   "noMatches": "“{{query}}” 검색 결과가 없어요",
   "results_other": "결과 {{count}}개",
@@ -17,6 +16,10 @@
     "collections": "컬렉션",
     "books": "책",
     "notes": "하이라이트 및 메모",
+    "bookmarks": "북마크",
+    "chats": "채팅",
+    "texts": "책 속의 글",
+    "settings": "설정",
     "plugins": "플러그인"
   },
   "actions": {

@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "@/i18n";
 import { usePhoneViewport } from "@read-aware/ui/media";
 import { isMobileOS } from "@/platform/environment";
@@ -13,12 +14,16 @@ export function useMenuSurfaces(): { surfaces: MenuSurface[]; surfaceName: (surf
   const { t } = useTranslation("settings");
   const phoneLayout = usePhoneViewport();
   const mobile = isMobileOS();
-  const readerBars: MenuSurface[] = mobile
-    ? [phoneLayout ? "readerToolbar" : "readerHeader"]
-    : ["readerHeader", "readerToolbar"];
-  return {
-    surfaces: ["primaryNav", "shelfHeader", "agentComposer", ...readerBars, "selection", "readerComposer"],
-    surfaceName: (surface) =>
+  const surfaces = useMemo((): MenuSurface[] => {
+    const readerBars: MenuSurface[] = mobile
+      ? [phoneLayout ? "readerToolbar" : "readerHeader"]
+      : ["readerHeader", "readerToolbar"];
+    return ["primaryNav", "shelfHeader", "agentComposer", ...readerBars, "selection", "readerComposer"];
+  }, [mobile, phoneLayout]);
+  const surfaceName = useCallback(
+    (surface: MenuSurface) =>
       mobile && surface === "readerToolbar" ? t("menus.readerToolbar") : t(`menus.surface.${surface}`),
-  };
+    [mobile, t],
+  );
+  return { surfaces, surfaceName };
 }

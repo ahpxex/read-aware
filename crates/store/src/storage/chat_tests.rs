@@ -1179,3 +1179,56 @@ fn restoring_removes_nothing_and_a_save_still_marks_nothing() {
     assert!(ai_chat_commit_inner(&mut conn, CONVERSATION, &[mark], &[], &[]).is_err());
     assert_eq!(rows(&conn), before);
 }
+
+#[test]
+fn a_search_gives_each_conversation_once_by_the_newest_message_with_the_words() {
+    let mut conn = migrated_conn();
+    let said = |id: &str, at: i64, conversation: &str, seq: i64, content: &str| {
+        ev(
+            id,
+            at,
+            "aiMessage.appended",
+            json!({ "messageId": id, "conversationId": conversation, "role": "user", "seq": seq, "content": content }),
+        )
+    };
+    let events = [
+        ev(
+            "s1",
+            1,
+            "aiConversation.started",
+            json!({ "conversationId": "b1", "bookId": "b1" }),
+        ),
+        ev(
+            "s2",
+            2,
+            "aiConversation.started",
+            json!({ "conversationId": "thread-1" }),
+        ),
+        said("m1", 10, "b1", 0, "Who is Zosima?"),
+        said("m2", 20, "b1", 1, "What does ZOSIMA teach?"),
+        said("m3", 30, "b1", 2, "Thanks."),
+        said("m4", 40, "thread-1", 0, "养成习惯要多久？"),
+        ev(
+            "t1",
+            50,
+            "aiConversation.titled",
+            json!({ "conversationId": "thread-1", "title": "Istanbul and habits", "messageId": "m4" }),
+        ),
+    ];
+    commit_events_inner(&mut conn, &events).unwrap();
+    let found = |query: &str| {
+        chat::ai_chat_search_inner(&conn, query, 10)
+            .unwrap()
+            .into_iter()
+            .map(|one| (one.conversation_id, one.message_id))
+            .collect::<Vec<_>>()
+    };
+    let one = |conversation: &str, message: &str| vec![(conversation.into(), message.into())];
+    assert_eq!(found("zosima"), one("b1", "m2"));
+    assert_eq!(found("习惯"), one("thread-1", "m4"));
+    // By its name, also with the Turkish capital.
+    assert_eq!(found("İstanbul"), one("thread-1", "m4"));
+    assert_eq!(found("%"), vec![]);
+    assert_eq!(found("  "), vec![]);
+    assert_eq!(chat::ai_chat_search_inner(&conn, "a", 1).unwrap().len(), 1);
+}

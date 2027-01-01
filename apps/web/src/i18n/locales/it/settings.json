@@ -70,6 +70,7 @@
     "title": "Aspetto",
     "display": "Schermo",
     "description": "L’aspetto dell’app. Il colore delle pagine dei libri si sceglie in <reading>Lettura</reading>.",
+    "themeWords": "tema modalità scura modalità chiara modalità notte",
     "themeOptions": {
       "system": "Sistema",
       "light": "Chiaro",

@@ -4,12 +4,16 @@
  * legitimately shares is exported here.
  */
 
-// The display mode: imperative motion (programmatic scrolling, deferred
-// transitions, gesture settles, the reader's paging) honors the Motion
-// setting, e-ink mode and the OS preference alike; e-ink mode itself decides
-// the reader's swipe behavior and which page-color controls are offered.
-export { isEinkActive, preferredScrollBehavior, prefersReducedMotion } from "./lib/app-settings";
-export { useDisplayMode } from "./hooks/useDisplayMode";
+// What plugins and the AI feature need of it stands apart, in `runtime.ts`.
+export {
+  BUILTIN_READER_PALETTES,
+  isEinkActive,
+  preferredScrollBehavior,
+  prefersReducedMotion,
+  readerPaletteTokens,
+  useDisplayMode,
+  type ReaderPalette,
+} from "./runtime";
 
 // The reader's typography pipeline resolves a `user:` selection against the
 // imported-font registry and emits its @font-face.
@@ -21,8 +25,6 @@ export { readingModeForBook } from "./lib/reader-settings";
 export { readerTextMargins, type ReaderPageLayout, type ReaderSide } from "./lib/reader-css";
 export { readerFontSizeAdjust } from "./lib/reader-x-height";
 
-export { BUILTIN_READER_PALETTES, readerPaletteTokens } from "./lib/reader-theme";
-export type { ReaderPalette } from "./lib/reader-theme";
 // The page after a book's last one is on the book's own paper.
 export { useReaderPalette } from "./hooks/useReaderPalette";
 export type { ReaderTheme } from "./lib/reader-settings";
@@ -33,6 +35,10 @@ export { PageColorChoice } from "./components/PageColorChoice";
 export { ScrollHeaderFooterRow } from "./components/ScrollHeaderFooterRow";
 export { fixedLayoutColorOptions, readingModeOptions } from "./lib/reader-setting-options";
 export type { ReaderSettingsPreferences } from "./lib/reader-settings";
+
+// The app's search finds a setting by its name and opens the page it is on.
+export { useSettingsEntries, type SettingsEntry } from "./hooks/useSettingsEntries";
+export { openSettingsAt } from "./lib/open-settings";
 
 // Surfaces that name a shortcut render its keys the way Settings → Shortcuts does.
 export { chordToTokens, resolveBinding } from "./lib/shortcuts";

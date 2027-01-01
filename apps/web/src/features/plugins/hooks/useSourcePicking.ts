@@ -9,7 +9,7 @@ import {
 } from "react";
 import { textExtent } from "@read-aware/core";
 import { usePhoneViewport } from "@read-aware/ui/media";
-import { preferredScrollBehavior } from "@/features/settings";
+import { preferredScrollBehavior } from "@/features/settings/runtime";
 import type { PluginResultAnchor, PluginResultRunner } from "../components/plugin-view-types";
 import type { PluginBlock } from "../lib/plugin-types";
 import { spanKey, spanText, type SourceSpan } from "../lib/source-words";

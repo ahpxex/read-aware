@@ -44,6 +44,8 @@ export function ReadingPanel() {
       }
     >
       <AppearanceTabs
+        // A link to another tab of this page opens it there.
+        key={tab}
         surface="page"
         initialTab={tab}
         prefs={prefs}

@@ -1,8 +1,7 @@
 {
   "partial": "Ayar kaydedildi, ama sayfası açılmadı",
   "search": {
-    "placeholder": "Kitap, koleksiyon, komut ara…",
-    "libraryPlaceholder": "Kitap ve not ara…"
+    "placeholder": "Her şeyde ara…"
   },
   "noMatches": "“{{query}}” için eşleşme yok",
   "results_one": "{{count}} sonuç",
@@ -18,6 +17,10 @@
     "collections": "Koleksiyonlar",
     "books": "Kitaplar",
     "notes": "Vurgular ve notlar",
+    "bookmarks": "Yer imleri",
+    "chats": "Sohbetler",
+    "texts": "Kitapların içinde",
+    "settings": "Ayarlar",
     "plugins": "Eklentiler"
   },
   "actions": {

@@ -1,8 +1,7 @@
 {
   "partial": "設定は保存しましたが、そのページは開けませんでした",
   "search": {
-    "placeholder": "本、コレクション、コマンドを検索…",
-    "libraryPlaceholder": "本とノートを検索…"
+    "placeholder": "すべてを検索…"
   },
   "noMatches": "「{{query}}」に一致するものがありません",
   "results_other": "{{count}}件の結果",
@@ -17,6 +16,10 @@
     "collections": "コレクション",
     "books": "本",
     "notes": "ハイライトとメモ",
+    "bookmarks": "ブックマーク",
+    "chats": "チャット",
+    "texts": "本の中の言葉",
+    "settings": "設定",
     "plugins": "プラグイン"
   },
   "actions": {

@@ -1,6 +1,6 @@
 import { atom, getDefaultStore } from "jotai";
 import type { BillingPlanId } from "@read-aware/core";
-import type { SettingsLocation } from "./settings-location";
+import type { SettingsRequest } from "./settings-location";
 import { READER_LANGUAGES_KEY, getReaderBookLanguages } from "../features/settings/lib/reader-languages";
 import { causalActor, stampEventCause, type DomainActor } from "../platform/domain-actor";
 import {
@@ -139,7 +139,7 @@ export type SettingsSectionId = import("@read-aware/core").WorkspaceSettingsSect
  * when it next opens (set alongside `settingsOpenAtom`, e.g. by an error's
  * "open settings" action). The dialog consumes and clears it.
  */
-const sectionRequestState = workspaceValue<SettingsLocation | null>(null);
+const sectionRequestState = workspaceValue<SettingsRequest | null>(null);
 export const settingsSectionRequestAtom = sectionRequestState.value;
 
 /**

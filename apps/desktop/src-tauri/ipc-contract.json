@@ -2480,6 +2480,35 @@
         ],
         "type": "object"
       },
+      "AiChatMatch": {
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "messageId": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "conversationId",
+          "messageId",
+          "content",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "AiChatSummary": {
         "properties": {
           "id": {
@@ -8574,6 +8603,34 @@
       "result": {
         "$ref": "#/$defs/results/CommitReport",
         "unevaluatedProperties": false
+      }
+    },
+    "ai_chat_search": {
+      "arguments": {
+        "properties": {
+          "limit": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "limit"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "items": {
+          "$ref": "#/$defs/results/AiChatMatch",
+          "unevaluatedProperties": false
+        },
+        "type": "array"
       }
     },
     "android_update_check": {

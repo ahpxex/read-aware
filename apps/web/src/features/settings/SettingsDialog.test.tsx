@@ -83,6 +83,34 @@ test("a section request opening the closed dialog on a phone lands on that page"
   await act(async () => root.unmount());
 });
 
+test("a request for a tab of the Reading page lands on that tab, also when the page shows another", async () => {
+  const { SettingsDialog } = await import("./SettingsDialog");
+  const { settingsSectionRequestAtom } = await import("@/state/ui");
+  const { initI18n } = await import("@/i18n");
+  await initI18n("en");
+  const store = createStore();
+  const container = dom.window.document.createElement("div");
+  dom.window.document.body.append(container);
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      createElement(
+        Provider,
+        { store },
+        createElement(ToastProvider, null, createElement(SettingsDialog, { open: true, onClose() {} })),
+      ),
+    ),
+  );
+  const shown = () => container.ownerDocument.querySelector("[role=tab][aria-selected=true]")?.textContent;
+
+  await act(async () => store.set(settingsSectionRequestAtom, { page: "reading", tab: "page" }));
+  expect(shown()).toBe("Page");
+  await act(async () => store.set(settingsSectionRequestAtom, { page: "reading", tab: "controls" }));
+  expect(shown()).toBe("Controls");
+  await act(async () => root.unmount());
+  container.remove();
+});
+
 test("a page a plugin requests is published as the plugin's doing, not a fresh user click", async () => {
   const { SettingsDialog } = await import("./SettingsDialog");
   const { activeSettingsSectionAtom, settingsSectionRequestAtom, workspaceSourcesAtom } = await import("@/state/ui");

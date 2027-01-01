@@ -1,8 +1,7 @@
 {
   "partial": "Le réglage est enregistré, mais sa page ne s’est pas ouverte",
   "search": {
-    "placeholder": "Rechercher des livres, collections, commandes…",
-    "libraryPlaceholder": "Rechercher des livres et des notes…"
+    "placeholder": "Tout rechercher…"
   },
   "noMatches": "Aucun résultat pour « {{query}} »",
   "results_one": "{{count}} résultat",
@@ -19,6 +18,10 @@
     "collections": "Collections",
     "books": "Livres",
     "notes": "Surlignages et notes",
+    "bookmarks": "Signets",
+    "chats": "Discussions",
+    "texts": "Dans les livres",
+    "settings": "Paramètres",
     "plugins": "Extensions"
   },
   "actions": {

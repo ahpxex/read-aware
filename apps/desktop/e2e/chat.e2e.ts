@@ -495,7 +495,7 @@ describe("a conversation on the Agent page", () => {
     const propose = async (command: string) => {
       // On this page the shortcut searches the conversations; the button searches everything.
       await app.getByRole("button", { name: "Search", exact: true }).click();
-      const palette = app.getByRole("dialog", { name: "Search books, collections, commands…" });
+      const palette = app.getByRole("dialog", { name: "Search everything…" });
       await palette.getByRole("combobox").fill(command);
       await palette.getByRole("option", { name: new RegExp(`^${command}`) }).click();
       await expect(palette).toHaveCount(0);

@@ -28,3 +28,10 @@ export type SettingsSubpageId = {
 
 /** A page the dialog can stand on. */
 export type SettingsLocation = WorkspaceSettingsSection | SettingsSubpageId;
+
+/** The tabs of Reading, in their order: the three the reader's own panel has too, then the page's own. */
+export const READING_TABS = ["text", "layout", "page", "controls"] as const;
+export type ReadingTab = (typeof READING_TABS)[number];
+
+/** A page to open, or one of Reading's tabs. */
+export type SettingsRequest = SettingsLocation | { page: "reading"; tab: ReadingTab };

@@ -233,7 +233,7 @@ describe("the Dictionary plugin", () => {
   test("finds the saved words in the app's search, and opens the one chosen", async () => {
     await app.keyboard.press("Escape");
     await app.keyboard.press("ControlOrMeta+K");
-    const palette = app.getByRole("dialog", { name: "Search books, collections, commands…" });
+    const palette = app.getByRole("dialog", { name: "Search everything…" });
     await palette.getByRole("combobox").fill("stin");
     const words = palette.getByRole("group", { name: "Saved words" });
     await words.getByRole("option", { name: /^stinks/ }).click();

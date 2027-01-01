@@ -74,11 +74,12 @@ describe("the library shelf", () => {
 
   test("finds a book by its author in the command palette and opens it", async () => {
     await app.keyboard.press("ControlOrMeta+K");
-    const palette = app.getByRole("dialog", { name: "Search books, collections, commands…" });
+    const palette = app.getByRole("dialog", { name: "Search everything…" });
     await palette.getByRole("combobox").fill("fowler");
     const result = palette.getByRole("option", { name: `${BOOKS.refactoring.title} ${BOOKS.refactoring.author}` });
     await expect(result).toBeVisible();
-    await expect(palette.getByText("1 result")).toBeVisible();
+    // The book itself comes before the places in it that name its author.
+    await expect(palette.getByRole("option", { selected: true })).toContainText(BOOKS.refactoring.title);
     await app.keyboard.press("Enter");
     await expect(palette).toHaveCount(0);
     await expect(bookPage(app).locator("body > *").first()).toBeAttached({ timeout: 20_000 });
@@ -87,7 +88,7 @@ describe("the library shelf", () => {
 
   test("walks the command palette's results with the arrow keys", async () => {
     await app.getByRole("button", { name: "Search", exact: true }).click();
-    const palette = app.getByRole("dialog", { name: "Search books, collections, commands…" });
+    const palette = app.getByRole("dialog", { name: "Search everything…" });
     const field = palette.getByRole("combobox");
     await field.fill("go to");
     const chosen = palette.getByRole("option", { selected: true });

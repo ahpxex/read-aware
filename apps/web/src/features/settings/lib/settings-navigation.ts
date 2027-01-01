@@ -14,7 +14,13 @@
  * reminders are a plugin's feature, so it names the page of the plugin that
  * provides them, and Plugins while none does.
  */
-import { SETTINGS_SUBPAGES, type SettingsLocation, type SettingsSubpageId } from "@/state/settings-location";
+import {
+  READING_TABS,
+  SETTINGS_SUBPAGES,
+  type ReadingTab,
+  type SettingsLocation,
+  type SettingsSubpageId,
+} from "@/state/settings-location";
 import type { CoreSettingsSectionId, SettingsSectionId } from "@/state/ui";
 
 /** The core section every unpinned plugin settings page sits under. */
@@ -22,11 +28,7 @@ export const PLUGIN_PAGES_PARENT: CoreSettingsSectionId = "plugins";
 
 export type PluginSettingsSectionId = `plugin:${string}`;
 
-export { SETTINGS_SUBPAGES, type SettingsLocation, type SettingsSubpageId };
-
-/** The tabs Reading has in common with the reader's own panel, in their order; a link may open the page on one. */
-export const APPEARANCE_TABS = ["text", "layout", "page"] as const;
-export type AppearanceTab = (typeof APPEARANCE_TABS)[number];
+export { READING_TABS, SETTINGS_SUBPAGES, type ReadingTab, type SettingsLocation, type SettingsSubpageId };
 
 const SUBPAGE_IDS: ReadonlySet<string> = new Set(
   Object.entries(SETTINGS_SUBPAGES).flatMap(([section, subpages]) => subpages.map((page) => `${section}/${page}`)),

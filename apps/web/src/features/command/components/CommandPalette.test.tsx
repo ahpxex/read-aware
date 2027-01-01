@@ -13,7 +13,7 @@ import { wait } from "@read-aware/ui/testing";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import type { Collection, LibraryBook } from "@/features/library";
-import { commandQueryAtom, commandSearchOpenAtom } from "@/state/ui";
+import { commandQueryAtom, commandSearchOpenAtom, settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 import { registerSearchSourceContribution } from "@/features/plugins/state/contributions";
 import type { RegisteredSearchSource } from "@/features/plugins/runtime";
 import type { CommandContext, CommandItem } from "../lib/build-commands";
@@ -25,8 +25,16 @@ beforeEach(async () => {
   // The palette's state is the app's module state: each test starts closed and empty.
   getDefaultStore().set(commandSearchOpenAtom, false);
   getDefaultStore().set(commandQueryAtom, "");
+  getDefaultStore().set(settingsOpenAtom, false);
+  getDefaultStore().set(settingsSectionRequestAtom, null);
   // jsdom lays nothing out; the palette keeps its highlight in view.
   app.window.HTMLElement.prototype.scrollIntoView = () => {};
+  // Every search goes through the library too; it holds nothing but what a test puts there.
+  app.native
+    .answer("annotations_page", { items: [], nextCursor: null, consistency: "live" })
+    .answer("bookmarks_list", [])
+    .answer("ai_chat_search", [])
+    .answer("book_text_search_shelf", shelfHits([]));
 });
 afterEach(() => app.cleanup());
 
@@ -51,6 +59,15 @@ const books = [
 const collections: Collection[] = [
   { id: "essays", name: "Essays", createdAt: "2026-12-01T10:00:00.000Z", lastOpenedAt: null },
 ];
+
+/** What the store answers a search of the books' text with. */
+const shelfHits = (hits: unknown[]) => ({
+  hits,
+  searched: 2,
+  withoutText: 0,
+  notReached: 0,
+  truncated: false,
+});
 
 type Calls = { imports: number; folderImports: number };
 
@@ -101,7 +118,7 @@ function heldCommand(title: string) {
   return { item, runs };
 }
 
-const search = () => app.screen.getByRole("combobox", { name: "Search books, collections, commands…" });
+const search = () => app.screen.getByRole("combobox", { name: "Search everything…" });
 /**
  * Whether `element` has focus. Compared, not matched with `toBe`: a failed
  * match prints both elements with React's fibers, which takes seconds.
@@ -173,7 +190,7 @@ test("a query that matches nothing says so instead of listing options, and Enter
   expect(app.screen.queryByRole("listbox")).toBeNull();
   expect(search().getAttribute("aria-expanded")).toBe("false");
   expect(search().hasAttribute("aria-activedescendant")).toBe(false);
-  expect(app.screen.getByText("No matches for “zzzzqx”")).toBeDefined();
+  expect(await app.screen.findByText("No matches for “zzzzqx”")).toBeDefined();
   await app.user.keyboard("{Enter}");
 
   expect(calls).toEqual({ imports: 0, folderImports: 0 });
@@ -271,7 +288,12 @@ test("a disabled option is skipped by the arrows and runs neither by Enter nor b
   const options = app.screen.getAllByRole("option");
   const off = options.find((option) => option.textContent?.includes("Sync highlights"))!;
   expect(off.ariaDisabled).toBe("true");
-  expect(options.map((option) => option.textContent)).toEqual(["Sync notes↵", "Sync highlights", "Set up sync"]);
+  expect(options.map((option) => option.textContent)).toEqual([
+    "Sync notes↵",
+    "Sync highlights",
+    "Set up sync",
+    "Data & SyncSettings",
+  ]);
   expect(highlighted()?.textContent).toContain("Sync notes");
   await app.user.keyboard("{ArrowDown}");
   expect(highlighted()?.textContent).toContain("Set up sync");
@@ -319,7 +341,7 @@ function onPhone(): () => void {
     else Reflect.deleteProperty(app.window.navigator, "userAgent");
   };
 }
-const phoneSearch = () => app.screen.getByRole("combobox", { name: "Search books and notes…" });
+const phoneSearch = () => app.screen.getByRole("combobox", { name: "Search everything…" });
 const optionTexts = () => app.screen.getAllByRole("option").map((option) => option.textContent?.replace("↵", ""));
 
 /** The store's search over the reader's marks, answering what `find` does for a query. */
@@ -400,6 +422,118 @@ test("a phone's search that could not read the notes says so beside what it foun
   } finally {
     restore();
   }
+});
+
+test("one search finds what was noted, bookmarked, said, printed and can be set", async () => {
+  const at = "2026-12-20T10:00:00.000Z";
+  marks((query, kind) =>
+    query === "font" && kind === "note" ? [mark("2", "note", "emma", "", "A font to keep")] : [],
+  );
+  app.native
+    .answer("bookmarks_list", [
+      {
+        id: "b1",
+        bookId: "emma",
+        name: "The baptismal font",
+        kind: "location",
+        target: { contentVersion: "v", fraction: 0.5 },
+        createdAt: at,
+        updatedAt: at,
+      },
+      {
+        id: "b2",
+        bookId: "emma",
+        name: "The ball",
+        kind: "location",
+        target: { contentVersion: "v", fraction: 0.5 },
+        createdAt: at,
+        updatedAt: at,
+      },
+      {
+        id: "b3",
+        bookId: "gone",
+        name: "Font of a book that left",
+        kind: "location",
+        target: { contentVersion: "v", fraction: 0.5 },
+        createdAt: at,
+        updatedAt: at,
+      },
+    ])
+    .answer("ai_chat_search", [
+      { conversationId: "thread-1", messageId: "m1", content: "Any **font** will do", createdAt: at, title: "On type" },
+      { conversationId: "walden", messageId: "m2", content: "Which font is this?", createdAt: at },
+      { conversationId: "gone", messageId: "m3", content: "font", createdAt: at },
+    ])
+    .answer(
+      "book_text_search_shelf",
+      shelfHits([
+        {
+          bookId: "emma",
+          chapterIndex: 2,
+          chapterTitle: "Chapter 3",
+          snippet: "by the font",
+          offset: 7,
+          match: "exact",
+        },
+        { bookId: "emma", chapterIndex: 3, snippet: "a far word", offset: 0, match: "partial" },
+      ]),
+    );
+  await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} />);
+  await openPalette();
+  // Before a word is typed the settings are not among the commands.
+  expect(app.screen.queryByRole("group", { name: "Settings" })).toBeNull();
+  await app.user.type(search(), "font");
+
+  await eventually(() =>
+    expect(optionTexts()).toEqual([
+      "FontSettings · Reading",
+      "Font SizeSettings · Reading",
+      "Font WeightSettings · Reading",
+      "A font to keepEmma",
+      "The baptismal fontEmma",
+      "Any font will doOn type",
+      "Which font is this?Walden",
+      "by the fontEmma · Chapter 3",
+    ]),
+  );
+  for (const name of ["Settings", "Highlights & notes", "Bookmarks", "Chats", "In the books"])
+    expect(app.screen.getByRole("group", { name })).toBeDefined();
+});
+
+test("a setting opens its page, on the tab it is on", async () => {
+  await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} />);
+  await openPalette();
+  await app.user.type(search(), "page color");
+  await app.user.click(app.screen.getByRole("option", { name: /^Page Color/ }));
+  await eventually(() => expect(app.screen.queryByRole("combobox")).toBeNull());
+  expect(getDefaultStore().get(settingsOpenAtom)).toBe(true);
+  expect(getDefaultStore().get(settingsSectionRequestAtom)).toEqual({ page: "reading", tab: "page" });
+});
+
+test("the books are read through for a word, not for the letters it begins with", async () => {
+  const asked: string[][] = [];
+  app.native.answer("book_text_search_shelf", ({ queries }: { queries: string[] }) => {
+    asked.push(queries);
+    return shelfHits([]);
+  });
+  await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} />);
+  await openPalette();
+  await app.user.type(search(), "zq");
+  await app.screen.findByText("No matches for “zq”");
+  expect(asked).toEqual([]);
+  await app.user.type(search(), "x");
+  await app.screen.findByText("No matches for “zqx”");
+  expect(asked).toEqual([["zqx", "Zqx", "ZQX"]]);
+});
+
+test("a search that could not read the conversations says so, never as no matches", async () => {
+  app.native.fail("ai_chat_search", "db/locked", "database is locked");
+  await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} />);
+  await openPalette();
+  await app.user.type(search(), "zzzzqx");
+  const alert = await app.screen.findByRole("alert");
+  expect(alert.textContent).toBe("ReadAware is busy with your library. Try again in a moment.");
+  expect(app.screen.queryByText("No matches for “zzzzqx”")).toBeNull();
 });
 
 /** A plugin's own search, as its registration stands in the palette. */

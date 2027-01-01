@@ -6,7 +6,7 @@ import type { ErrorDescription } from "@/i18n";
 import type { LibraryBook } from "@/features/library";
 import { createLogger } from "@/platform/logger";
 import type { CommandItem } from "../lib/build-commands";
-import { noteSnippet } from "../lib/note-snippet";
+import { foundSnippet } from "../lib/found-snippet";
 import { useSettledSearch } from "./useSettledSearch";
 
 const log = createLogger("command-notes");
@@ -50,9 +50,9 @@ export function useNoteSearchCommands(
       return [
         {
           id: `note-${mark.id}`,
-          kind: "note",
+          kind: "found",
           group: "notes",
-          title: noteSnippet(body, foundFor),
+          title: foundSnippet(body, foundFor),
           subtitle: bookTitle,
           icon: <Glyph size={16} weight="regular" aria-hidden="true" />,
           ...(cfi

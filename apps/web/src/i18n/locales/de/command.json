@@ -1,8 +1,7 @@
 {
   "partial": "Die Einstellung wurde gespeichert, aber ihre Seite ließ sich nicht öffnen",
   "search": {
-    "placeholder": "Bücher, Sammlungen, Befehle suchen…",
-    "libraryPlaceholder": "Bücher und Notizen suchen…"
+    "placeholder": "Alles durchsuchen…"
   },
   "noMatches": "Keine Treffer für „{{query}}“",
   "results_one": "{{count}} Ergebnis",
@@ -18,6 +17,10 @@
     "collections": "Sammlungen",
     "books": "Bücher",
     "notes": "Markierungen & Notizen",
+    "bookmarks": "Lesezeichen",
+    "chats": "Chats",
+    "texts": "In den Büchern",
+    "settings": "Einstellungen",
     "plugins": "Plugins"
   },
   "actions": {

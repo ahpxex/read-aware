@@ -70,6 +70,7 @@
     "title": "Görünüm",
     "display": "Ekran",
     "description": "Uygulamanın görünümü. Kitap sayfalarının rengi <reading>Okuma</reading> bölümünden ayarlanır.",
+    "themeWords": "tema koyu mod karanlık mod açık mod gece modu",
     "themeOptions": {
       "system": "Sistem",
       "light": "Açık",

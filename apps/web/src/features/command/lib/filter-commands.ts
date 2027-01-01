@@ -1,17 +1,19 @@
 import { foldForSearch } from "@read-aware/core";
-import { GROUP_ORDER, type CommandGroupKey, type CommandItem } from "./build-commands";
+import { GROUP_ORDER, type CommandGroupKey, type CommandItem, type CommandKind } from "./build-commands";
 
 /** Books shown under an empty query (most-recent first); the rest on demand. */
 const EMPTY_BOOK_LIMIT = 5;
 /** The same on a phone, where they stand in for the commands. */
 const EMPTY_BOOK_LIMIT_CONTENT_FIRST = 10;
-/** Cap matched books so a large library can't flood the list. */
-const MATCH_BOOK_LIMIT = 30;
+/** Most matches of a kind: a large library, or a word many settings have, can't flood the list. */
+const MATCH_LIMIT: Partial<Record<CommandKind, number>> = { book: 30, setting: 8 };
 
 /** What the reader's own library holds, in the order a phone lists it. */
-const CONTENT_ORDER: readonly CommandGroupKey[] = ["books", "collections", "notes"];
+const CONTENT_ORDER: readonly CommandGroupKey[] = ["books", "collections", "notes", "bookmarks", "chats", "texts"];
 /** A score that is a real match: the words are there, not just their letters in order. */
 const WORD_MATCH = 30;
+/** A setting called so: what the library holds and the commands called so come before it. */
+const SETTING_MATCH = 40;
 
 export type CommandGroup = { group: CommandGroupKey; items: CommandItem[] };
 
@@ -30,9 +32,14 @@ function isSubsequence(needle: string, hay: string): boolean {
  */
 function score(item: CommandItem, q: string): number | null {
   // A search of its own found it, in words the title may cut off.
-  if (item.kind === "note" || item.kind === "found") return WORD_MATCH;
+  if (item.kind === "found") return WORD_MATCH;
   const title = foldForSearch(item.title);
   const idx = title.indexOf(q);
+  // Settings are many, and each names its page: the setting's own names are what is looked for.
+  if (item.kind === "setting") {
+    if (idx >= 0) return SETTING_MATCH - Math.min(idx, 50) * 0.1;
+    return foldForSearch(item.keywords ?? "").includes(q) ? WORD_MATCH : null;
+  }
   if (idx === 0) return 100 - title.length * 0.01;
   if (idx > 0) return 60 - idx * 0.1;
   const hay = foldForSearch(`${title} ${item.subtitle ?? ""} ${item.keywords ?? ""} ${item.group}`);
@@ -81,9 +88,10 @@ function bucket(
 
 /**
  * Filter + group items for the current query. With no query, sections follow the
- * fixed `GROUP_ORDER` and books are limited to the most recent few. With a query,
- * items are scored, sections are ordered by their best match, and matched books
- * are capped.
+ * fixed `GROUP_ORDER`, books are limited to the most recent few, and the
+ * settings wait to be asked for. With a query,
+ * items are scored, sections are ordered by their best match, and the kinds there
+ * are many of are capped.
  *
  * `contentFirst` is the phone's search, opened by a magnifier rather than a
  * command key: with no query it offers the books last read and the
@@ -98,10 +106,11 @@ export function filterCommands(
   const q = foldForSearch(rawQuery.trim());
 
   if (!q) {
-    const content = contentFirst ? items.filter((item) => item.kind !== "action") : [];
+    const content = contentFirst ? items.filter((item) => item.kind !== "action" && item.kind !== "setting") : [];
     const limit = contentFirst ? EMPTY_BOOK_LIMIT_CONTENT_FIRST : EMPTY_BOOK_LIMIT;
     let books = 0;
     const visible = (content.length ? content : items).filter((item) => {
+      if (item.kind === "setting") return false;
       if (item.kind !== "book") return true;
       books += 1;
       return books <= limit;
@@ -115,13 +124,12 @@ export function filterCommands(
     .sort((a, b) => b.value - a.value);
 
   const bestByGroup = new Map<CommandGroupKey, number>();
-  let books = 0;
+  const counts = new Map<CommandKind, number>();
   const visible: CommandItem[] = [];
   for (const { item, value } of scored) {
-    if (item.kind === "book") {
-      books += 1;
-      if (books > MATCH_BOOK_LIMIT) continue;
-    }
+    const count = (counts.get(item.kind) ?? 0) + 1;
+    counts.set(item.kind, count);
+    if (count > (MATCH_LIMIT[item.kind] ?? Infinity)) continue;
     visible.push(item);
     if (!bestByGroup.has(item.group)) bestByGroup.set(item.group, value);
   }

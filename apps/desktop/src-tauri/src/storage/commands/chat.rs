@@ -131,6 +131,22 @@ pub async fn ai_chat_list(app: tauri::AppHandle) -> Result<Vec<AiChatSummary>, C
     .await
 }
 
+/// The conversations in which the reader or the assistant said `query`.
+#[crate::ipc::contract]
+#[tauri::command]
+pub async fn ai_chat_search(
+    query: String,
+    limit: usize,
+    app: tauri::AppHandle,
+) -> Result<Vec<AiChatMatch>, CommandError> {
+    crate::storage::blocking("ai_chat_search", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let conn = db.0.lock()?;
+        ai_chat_search_inner(&conn, &query, limit)
+    })
+    .await
+}
+
 /// The reader's marks on one conversation's answers.
 #[crate::ipc::contract]
 #[tauri::command]

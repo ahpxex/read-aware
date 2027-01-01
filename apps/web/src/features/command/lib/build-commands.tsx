@@ -18,10 +18,12 @@ import type { Collection, LibraryBook } from "@/features/library/lib/library-typ
 import type { ShelfLayout, ShelfView } from "@/features/shelf/lib/shelf-view";
 import type { TopNav } from "@/state/ui";
 
-export type CommandKind = "action" | "collection" | "book" | "note" | "found";
+/** `found`: a search of its own found it, in words its title may not show. */
+export type CommandKind = "action" | "collection" | "book" | "setting" | "found";
 
 /** The app's own sections, named by its copy. */
-export type OwnCommandGroup = "goto" | "shelf" | "collections" | "books" | "notes" | "plugins";
+export type OwnCommandGroup =
+  "goto" | "shelf" | "collections" | "books" | "notes" | "bookmarks" | "chats" | "texts" | "settings" | "plugins";
 /** Stable section identity (kept out of copy so it survives translation). What a plugin found is a section of its source. */
 export type CommandGroupKey = OwnCommandGroup | `found:${string}`;
 
@@ -47,7 +49,7 @@ export type CommandItem = {
 );
 
 /** Fixed section order in the palette. */
-export const GROUP_ORDER: readonly CommandGroupKey[] = ["goto", "shelf", "plugins", "collections", "books", "notes"];
+export const GROUP_ORDER: readonly CommandGroupKey[] = ["goto", "shelf", "plugins", "collections", "books"];
 
 export type CommandActions = {
   importBook: () => void;
@@ -212,7 +214,7 @@ export function buildCommands(ctx: CommandContext, t: TFunction<"command">): Com
       group: "books",
       title: book.title,
       subtitle: book.author,
-      keywords: book.format,
+      keywords: [book.format, book.series, ...(book.tags ?? [])].filter(Boolean).join(" "),
       icon: icon(Books),
       coverUrl: book.coverUrl,
       hostCommand: { id: "open-book", args: { bookId: book.id } },

@@ -358,6 +358,86 @@ pub fn ai_chat_list_inner(conn: &Connection) -> Result<Vec<AiChatSummary>, Comma
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
+/// One conversation with words the reader searches for: the newest of its
+/// messages that has them, and what the thread is called once it has a name.
+#[derive(Debug, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AiChatMatch {
+    pub conversation_id: String,
+    pub message_id: String,
+    pub content: String,
+    pub created_at: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+}
+
+/// Letters as `foldCase` of packages/core/src/search-fold.ts has them: the
+/// Turkish i's are one letter, and case makes no difference.
+fn fold_case(text: &str) -> String {
+    text.replace(['I', 'İ', 'ı'], "i").to_lowercase()
+}
+
+/// The conversations in which `query` was said, or that are called so, the
+/// one it was last said in first. Every transcript is read: there is no index
+/// of them, and a reader's own are few enough not to need one.
+pub fn ai_chat_search_inner(
+    conn: &Connection,
+    query: &str,
+    limit: usize,
+) -> Result<Vec<AiChatMatch>, CommandError> {
+    let needle = fold_case(query.trim());
+    if needle.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut stmt = conn.prepare(
+        "SELECT m.conversation_id, m.id, m.content, m.created_at, c.title
+         FROM ai_messages m
+         JOIN ai_conversations c ON c.id = m.conversation_id
+         LEFT JOIN ai_messages q ON q.id = m.question_id AND q.conversation_id = m.conversation_id
+         WHERE (m.question_id IS NULL OR q.id IS NOT NULL)
+         ORDER BY m.created_at DESC, m.seq DESC, m.id DESC",
+    )?;
+    let mut rows = stmt.query([])?;
+    // Each conversation found, and whether its message has the words: one that is
+    // only called so stands for its newest message until an older one has them.
+    let mut found: Vec<(AiChatMatch, bool)> = Vec::new();
+    let mut places = std::collections::HashMap::<String, usize>::new();
+    while let Some(row) = rows.next()? {
+        let conversation_id: String = row.get(0)?;
+        let place = places.get(&conversation_id).copied();
+        if place.is_some_and(|place| found[place].1) {
+            continue;
+        }
+        let content: String = row.get(2)?;
+        let has = fold_case(&content).contains(&needle);
+        let title: Option<String> = row.get(4)?;
+        let called = || {
+            title
+                .as_deref()
+                .is_some_and(|title| fold_case(title).contains(&needle))
+        };
+        if !has && (place.is_some() || !called()) {
+            continue;
+        }
+        let one = AiChatMatch {
+            conversation_id: conversation_id.clone(),
+            message_id: row.get(1)?,
+            content,
+            created_at: row.get(3)?,
+            title,
+        };
+        match place {
+            Some(place) => found[place] = (one, true),
+            None => {
+                places.insert(conversation_id, found.len());
+                found.push((one, has));
+            }
+        }
+    }
+    found.truncate(limit);
+    Ok(found.into_iter().map(|(one, _)| one).collect())
+}
+
 /// v80: `ai_messages.chapter_href`, with the chapters the log already holds.
 /// A build before v80 that received a newer device's questions applied them
 /// without their `chapterHref`; the rule `apply_event` uses (a message keeps

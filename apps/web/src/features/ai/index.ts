@@ -39,6 +39,9 @@ export { requestAIConsent } from "./lib/ai-consent";
 // The Agent page lists, opens and starts global threads.
 export { activeGlobalThreadAtom } from "./state/global-thread";
 export { newGlobalThreadId } from "./lib/conversation-store";
+// The app's search finds what was said in a conversation, and opens it there.
+export { openConversationAt } from "./lib/open-conversation";
+export { isGlobalThreadId, searchConversations, type ConversationMatch } from "./lib/conversation-store";
 // Deleting a thread drops the unsent draft its composer kept, and undoing that puts it back.
 export { discardComposerDraftAtom, restoreComposerDraftAtom } from "./state/composer-drafts";
 

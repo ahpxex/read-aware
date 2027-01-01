@@ -70,6 +70,7 @@
     "title": "화면",
     "display": "화면",
     "description": "앱의 모습이에요. 책의 페이지 색은 ‘<reading>읽기</reading>’에서 골라요.",
+    "themeWords": "테마 다크 모드 라이트 모드 야간 모드",
     "themeOptions": {
       "system": "시스템",
       "light": "라이트",

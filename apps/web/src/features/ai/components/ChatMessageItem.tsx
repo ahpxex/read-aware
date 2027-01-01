@@ -1,7 +1,7 @@
 import { memo, useState } from "react";
 import type { ChatAssistantPart, ChatMessage, ChatQuoteAttachment } from "../lib/chat-types";
 import type { AnswerMark } from "../lib/conversation-store";
-import { ANSWER_MESSAGE_ATTR, CHAT_WORDS_ATTR } from "../lib/reply-selection";
+import { ANSWER_MESSAGE_ATTR, CHAT_MESSAGE_ATTR, CHAT_WORDS_ATTR } from "../lib/reply-selection";
 import { groupChatActivity } from "../lib/chat-activity";
 import { AttachmentChip } from "./AttachmentChip";
 import { ChatImageAttachment } from "./ChatImageAttachment";
@@ -94,6 +94,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   return (
     <div
       className="group/message flex max-w-full flex-col gap-2"
+      {...{ [CHAT_MESSAGE_ATTR]: message.id }}
       {...(saved ? { [ANSWER_MESSAGE_ATTR]: message.id } : {})}
     >
       {visibleParts.map((part, index) => {
@@ -167,7 +168,7 @@ function UserMessage({
   const hasAttachments = !!message.attachments?.length;
 
   return (
-    <div className="group/message flex flex-col items-end gap-1.5">
+    <div className="group/message flex flex-col items-end gap-1.5" {...{ [CHAT_MESSAGE_ATTR]: message.id }}>
       {message.attachments?.map((attachment, i) =>
         attachment.kind === "image" ? (
           <ChatImageAttachment key={i} attachment={attachment} />

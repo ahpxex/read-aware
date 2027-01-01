@@ -10,12 +10,14 @@ type Settled<T> = { query: string; found: T | null; failure: ErrorDescription | 
  * What `search` finds for `query`, asked once the typing pauses; nothing for
  * an empty one. While `pending`, the answer to the query before this one
  * stays, so the list under the typing does not come and go. `search` is asked
- * again when it changes: keep it stable.
+ * again when it changes: keep it stable. Its signal aborts once the answer is
+ * no longer wanted, and `settleMs` is longer for a search that reads a lot.
  */
 export function useSettledSearch<T>(
   query: string,
-  search: (query: string) => Promise<T>,
+  search: (query: string, signal: AbortSignal) => Promise<T>,
   onFailure: (error: unknown) => void,
+  settleMs = SETTLE_MS,
 ): { found: T | null; foundFor: string; pending: boolean; failure: ErrorDescription | null } {
   const [settled, setSettled] = useState<Settled<T> | null>(null);
   useEffect(() => {
@@ -23,23 +25,24 @@ export function useSettledSearch<T>(
       setSettled(null);
       return;
     }
-    let current = true;
+    const wanted = new AbortController();
     const timer = window.setTimeout(() => {
-      search(query).then(
+      search(query, wanted.signal).then(
         (found) => {
-          if (current) setSettled({ query, found, failure: null });
+          if (!wanted.signal.aborted) setSettled({ query, found, failure: null });
         },
         (error: unknown) => {
+          if (wanted.signal.aborted) return;
           onFailure(error);
-          if (current) setSettled({ query, found: null, failure: describeError(error) });
+          setSettled({ query, found: null, failure: describeError(error) });
         },
       );
-    }, SETTLE_MS);
+    }, settleMs);
     return () => {
-      current = false;
       window.clearTimeout(timer);
+      wanted.abort();
     };
-  }, [query, search, onFailure]);
+  }, [query, search, onFailure, settleMs]);
   return {
     found: settled?.found ?? null,
     foundFor: settled?.query ?? "",

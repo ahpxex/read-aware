@@ -70,6 +70,7 @@
     "title": "外观",
     "display": "显示",
     "description": "应用的样子。书页的颜色在「<reading>阅读</reading>」里选。",
+    "themeWords": "主题 深色模式 浅色模式 夜间模式 暗色 黑夜",
     "themeOptions": {
       "system": "跟随系统",
       "light": "浅色",

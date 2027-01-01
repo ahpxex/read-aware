@@ -2,7 +2,7 @@ import type { ComponentProps, MouseEvent } from "react";
 import { useSetAtom } from "jotai";
 import type { ExtraProps } from "streamdown";
 import { cn } from "@read-aware/ui/cn";
-import { preferredScrollBehavior } from "@/features/settings";
+import { preferredScrollBehavior } from "@/features/settings/runtime";
 import { createLogger } from "@/platform/logger";
 import { MARKDOWN_REPLY_CLASS, fragmentTargetId, isFragmentHref } from "../lib/markdown-fragment";
 import { openingLinkAtom } from "../state/opening-link";

@@ -24,7 +24,7 @@ const NIGHT_SHIFT = rssFeed("Night Shift Notes", [
 /** Opens the subscriptions from the command palette. */
 async function openSubscriptions(app: App) {
   await app.keyboard.press("ControlOrMeta+K");
-  const palette = app.getByRole("dialog", { name: "Search books, collections, commands…" });
+  const palette = app.getByRole("dialog", { name: "Search everything…" });
   await palette.getByRole("combobox").fill("RSS");
   await palette.getByRole("option", { name: "RSS: subscriptions RSS Reader" }).click();
   return app.getByRole("dialog", { name: "RSS Reader" });

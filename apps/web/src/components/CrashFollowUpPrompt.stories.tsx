@@ -22,7 +22,8 @@ type NextLaunchProps = {
 /** Where the prompt's action sends the user, read back from the workspace atoms. */
 function SettingsRequestReadout() {
   const open = useAtomValue(settingsOpenAtom);
-  const section = useAtomValue(settingsSectionRequestAtom);
+  const request = useAtomValue(settingsSectionRequestAtom);
+  const section = typeof request === "string" ? request : request?.page;
   return (
     <p className="text-caption text-fg-muted">
       Settings: {open ? `open, requested section "${section ?? "none"}"` : "closed"}

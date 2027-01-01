@@ -1,8 +1,7 @@
 {
   "partial": "A configuração foi salva, mas a página dela não abriu",
   "search": {
-    "placeholder": "Buscar livros, coleções, comandos…",
-    "libraryPlaceholder": "Buscar livros e notas…"
+    "placeholder": "Buscar em tudo…"
   },
   "noMatches": "Nenhum resultado para “{{query}}”",
   "results_one": "{{count}} resultado",
@@ -19,6 +18,10 @@
     "collections": "Coleções",
     "books": "Livros",
     "notes": "Destaques e notas",
+    "bookmarks": "Marcadores",
+    "chats": "Chats",
+    "texts": "Nos livros",
+    "settings": "Configurações",
     "plugins": "Plugins"
   },
   "actions": {

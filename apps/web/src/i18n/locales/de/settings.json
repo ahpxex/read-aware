@@ -70,6 +70,7 @@
     "title": "Darstellung",
     "display": "Anzeige",
     "description": "So sieht die App aus. Die Seitenfarbe der Bücher wählst du unter „<reading>Lesen</reading>“.",
+    "themeWords": "Design Thema dunkler Modus heller Modus Nachtmodus",
     "themeOptions": {
       "system": "System",
       "light": "Hell",

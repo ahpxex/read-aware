@@ -1,8 +1,7 @@
 {
   "partial": "The setting was saved, but its page didn’t open",
   "search": {
-    "placeholder": "Search books, collections, commands…",
-    "libraryPlaceholder": "Search books and notes…"
+    "placeholder": "Search everything…"
   },
   "noMatches": "No matches for “{{query}}”",
   "results_one": "{{count}} result",
@@ -18,6 +17,10 @@
     "collections": "Collections",
     "books": "Books",
     "notes": "Highlights & notes",
+    "bookmarks": "Bookmarks",
+    "chats": "Chats",
+    "texts": "In the books",
+    "settings": "Settings",
     "plugins": "Plugins"
   },
   "actions": {

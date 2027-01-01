@@ -23,3 +23,16 @@ test("letters in order find a title, and nothing by its keywords", () => {
   expect(found("fowler")).toEqual([]);
   expect(found("mrkdwn")).toEqual([]);
 });
+
+test("settings wait to be asked for, and answer to their own names, not to their page's", () => {
+  const setting = (title: string, keywords?: string) =>
+    ({ id: title, kind: "setting", group: "settings", title, subtitle: "Settings · Reading", keywords }) as CommandItem;
+  const items = [setting("Font size"), setting("Dark", "theme night mode")];
+  const found = (query: string) => filterCommands(items, query).flatMap((group) => group.items);
+  expect(found("")).toEqual([]);
+  expect(found("font")).toEqual([items[0]!]);
+  expect(found("night")).toEqual([items[1]!]);
+  expect(found("reading")).toEqual([]);
+  expect(found("settings")).toEqual([]);
+  expect(found("fsz")).toEqual([]);
+});

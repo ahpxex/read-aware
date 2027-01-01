@@ -2,7 +2,7 @@ import { AppError } from "@read-aware/core";
 import type { PluginManifest, PluginRuntimeTheme, PluginReaderThemeBase } from "@read-aware/plugin-types";
 import { getDefaultStore } from "jotai";
 import { pluginThemesAtom } from "../state/contributions";
-import { BUILTIN_READER_PALETTES } from "@/features/settings";
+import { BUILTIN_READER_PALETTES } from "@/features/settings/runtime";
 import { invoke } from "@/platform/ipc";
 import { i18n } from "@/i18n";
 import type { NativeResource, ResourceOwner } from "@/services/resource-owner";

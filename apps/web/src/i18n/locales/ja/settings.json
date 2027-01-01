@@ -70,6 +70,7 @@
     "title": "外観",
     "display": "表示",
     "description": "アプリの見た目です。本のページの色は「<reading>読書</reading>」で選べます。",
+    "themeWords": "テーマ ダークモード ライトモード 夜間モード",
     "themeOptions": {
       "system": "システム",
       "light": "ライト",

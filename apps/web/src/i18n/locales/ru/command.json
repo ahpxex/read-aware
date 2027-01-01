@@ -1,8 +1,7 @@
 {
   "partial": "Настройка сохранена, но её страница не открылась",
   "search": {
-    "placeholder": "Поиск книг, коллекций, команд…",
-    "libraryPlaceholder": "Поиск книг и заметок…"
+    "placeholder": "Искать везде…"
   },
   "noMatches": "Нет совпадений для «{{query}}»",
   "results_one": "{{count}} результат",
@@ -20,6 +19,10 @@
     "collections": "Коллекции",
     "books": "Книги",
     "notes": "Выделения и заметки",
+    "bookmarks": "Закладки",
+    "chats": "Чаты",
+    "texts": "В тексте книг",
+    "settings": "Настройки",
     "plugins": "Плагины"
   },
   "actions": {

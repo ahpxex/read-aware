@@ -171,7 +171,7 @@ describe("saved questions", () => {
     await goToChapter3(app);
     await selectPassage(app, DILEMMA, "the dilemma");
     await app.keyboard.press("ControlOrMeta+K");
-    const palette = app.getByRole("dialog", { name: "Search books, collections, commands…" });
+    const palette = app.getByRole("dialog", { name: "Search everything…" });
     await palette.getByRole("combobox").fill("one line");
     await palette.getByRole("option", { name: "One line" }).click();
     await expect(chat.getByText("Design and code grow together.")).toBeVisible();

@@ -3,6 +3,7 @@ import { ChatCircleDots } from "@phosphor-icons/react";
 import { EmptyState, InlineError, ScrollArea, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation, type ErrorDescription } from "@/i18n";
+import { useFoundMessage } from "../hooks/useFoundMessage";
 import { useReplyPacing } from "../hooks/useReplyPacing";
 import { useTranscriptAutoScroll } from "../hooks/useTranscriptAutoScroll";
 import type { SelectionActionInput } from "@/features/plugins";
@@ -129,6 +130,8 @@ export function ChatTranscript({
     },
     [containerRef],
   );
+  // After the scroll policy, which goes to the latest turns when a conversation opens.
+  useFoundMessage(viewport, messages);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const { target, anchorRect, targetRange, finish, pointAt } = useReplySelection({
     viewport,

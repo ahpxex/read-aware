@@ -75,7 +75,7 @@ describe("shared content preferences", () => {
     ]);
     expect(resolveContentTypography(getContentTypography(), DEFAULT_READER_PREFERENCES)).toMatchObject({
       fontSize: "1.0625rem",
-      lineHeight: "1.9",
+      lineHeight: "2",
     });
     await settings.commands.update([{ path: "appearance.contentTypography.fontFamily", value: null }]);
     expect(store.get(contentTypographyAtom).fontFamily).toBeNull();

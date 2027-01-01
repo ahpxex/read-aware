@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { enclosingQuotationMarks } from "./quotation-marks";
+import { enclosingQuotationMarks } from "./quotations";
 
 /** The text as shown: without the marks that enclose it. */
 function shown(text: string) {

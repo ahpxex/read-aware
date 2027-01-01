@@ -831,7 +831,7 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
   color: var(--color-fg-subtle);
 }
 /* The pair a model typed around the whole quotation, which the hung mark
-   stands for (quotation-marks.ts): still in the text, not shown twice. */
+   stands for (quotations.ts): still in the text, not shown twice. */
 .ra-typed-quotation-mark {
   display: none;
 }

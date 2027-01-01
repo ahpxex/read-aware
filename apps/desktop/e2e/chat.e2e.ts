@@ -314,6 +314,7 @@ describe("a conversation on the Agent page", () => {
         "The author has just been through a dry year, and then says:",
         "",
         '> "Greed is there every year. What changed is the harvest."',
+        "> — The Price of Bread",
         "",
         "**Where I agree**",
         "- **It is about causes.** A price that moved needs a cause that moved too, and a merchant who would like to earn more is there in the good years just as he is there in the bad ones, when flour is dear.",
@@ -360,7 +361,7 @@ describe("a conversation on the Agent page", () => {
     assert(set.quoteMark).toContain("“");
     assert(set.quoteIsGray).toBe(true);
     assert(set.quoteFrame).toBe("0px");
-    assert(set.quoteShown).toBe("Greed is there every year. What changed is the harvest.");
+    assert(set.quoteShown).toBe("Greed is there every year. What changed is the harvest.\n— The Price of Bread");
   });
 
   test("pictures are chosen or pasted, looked at, taken back, and sent with the question", async () => {

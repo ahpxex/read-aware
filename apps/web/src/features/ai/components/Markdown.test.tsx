@@ -45,6 +45,21 @@ test("marks typed around a whole quotation are set apart from it, and the reader
   }
 });
 
+test("the lines of a quotation end where they were written to end, and only there", async () => {
+  const text = ["> “床前*明月光*，", "> 疑是地上霜。”  ", "> ——李白", "", "One paragraph", "on two lines."].join("\n");
+  for (const settled of [false, true]) {
+    await dom.render(
+      <Markdown key={String(settled)} settled={settled}>
+        {text}
+      </Markdown>,
+    );
+    const quotation = dom.screen.getByRole("blockquote");
+    expect(quotation.textContent!.trim()).toBe("“床前明月光，\n疑是地上霜。”\n——李白");
+    expect(quotation.querySelectorAll("br")).toHaveLength(2);
+    expect(dom.screen.getByText(/One paragraph/).querySelector("br")).toBeNull();
+  }
+});
+
 const show = (key: string, settled: boolean, text: string) =>
   dom.render(
     <ToastProvider>

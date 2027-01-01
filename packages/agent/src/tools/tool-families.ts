@@ -5,8 +5,13 @@ export const TOOL_FAMILIES = [
     name: "query_conversation",
     label: "Read conversation",
     description:
-      "Read conversation history: search exact past wording, retrieve recent turns, or inspect a stored summary. A summary is not a verbatim transcript.",
-    members: { search: "search_conversation", recent: "get_recent_turns", summary: "get_conversation_insights" },
+      "Read conversation history: search exact past wording, retrieve recent turns, list the global conversations, or inspect a stored summary. A summary is not a verbatim transcript.",
+    members: {
+      search: "search_conversation",
+      recent: "get_recent_turns",
+      threads: "list_conversation_threads",
+      summary: "get_conversation_insights",
+    },
   },
   {
     name: "query_reading_stats",

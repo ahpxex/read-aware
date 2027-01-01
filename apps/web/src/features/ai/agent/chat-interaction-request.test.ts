@@ -2,16 +2,7 @@ import { expect, test } from "bun:test";
 import { toChatInteractionRequest } from "./chat-interaction-request";
 import { LOCALES } from "@/i18n/config";
 
-test("graph approval keeps its chapter limit through chat presentation without altering other permissions", () => {
-  const request = {
-    id: "call",
-    threadKey: "book:b",
-    kind: "permission" as const,
-    action: "generate-book-graph" as const,
-    subject: "Book",
-    maxChapters: 3,
-  };
-  expect(toChatInteractionRequest(request)).toEqual(request);
+test("permission requests reach the chat as they were asked", () => {
   const legacy = {
     id: "old",
     threadKey: "book:b",
@@ -36,7 +27,7 @@ test("graph approval keeps its chapter limit through chat presentation without a
   expect(toChatInteractionRequest(profile)).toEqual(profile);
 });
 
-test("all graph approval translations disclose the subject and resolved chapter limit", async () => {
+test("permission copy discloses what is asked for in every language, a saved graph request's chapter limit included", async () => {
   for (const locale of LOCALES) {
     const json = await Bun.file(new URL(`../../../i18n/locales/${locale}/ai.json`, import.meta.url)).json();
     for (const key of ["required", "invalid", "choose"])

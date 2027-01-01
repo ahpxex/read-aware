@@ -13,11 +13,10 @@ import {
 } from "@read-aware/core";
 
 export type ReaderRequest = {
-  type: "open" | "goTo" | "back" | "forward" | "step" | "close" | "reload";
+  type: "open" | "goTo";
   bookId?: string;
   anchor?: string;
   chapterHref?: string;
-  direction?: string;
 };
 
 /** The port, and the one thing the reader does by hand that tests need: selecting text. */
@@ -116,12 +115,6 @@ export function createMemoryReader(
       if (input.active) throw new Error("Fixture has no reader-mode provider");
       return { status: "completed", sessionId: "fixture", mode };
     },
-    returnToMode: async () => {
-      throw new Error("Fixture has no reader-mode position");
-    },
-    stepMode: async () => {
-      throw new Error("Fixture has no reader-mode units");
-    },
     controlPlayback: async (action) => {
       if (action === "start") throw new Error("Fixture has no audio backend");
       return { status: "completed", sessionId: "fixture", playback };
@@ -137,28 +130,6 @@ export function createMemoryReader(
       if (!bookId) throw new Error("No active fixture reader");
       location = { ...target, bookId, contentVersion: target.contentVersion ?? (await contentVersion(bookId)) };
       return receipt();
-    },
-    step: async (direction) => {
-      requests.push({ type: "step", direction });
-      return receipt();
-    },
-    reload: async (signal, guard) => {
-      checkSession(signal, guard);
-      requests.push({ type: "reload" });
-      location = { bookId: location!.bookId, contentVersion: await contentVersion(location!.bookId), fraction: 0 };
-      return receipt();
-    },
-    back: async () => {
-      throw new Error("No fixture navigation history");
-    },
-    forward: async () => {
-      throw new Error("No fixture navigation history");
-    },
-    close: async () => {
-      requests.push({ type: "close" });
-      location = null;
-      selection = null;
-      revision++;
     },
   };
 }

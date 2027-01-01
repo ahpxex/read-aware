@@ -81,6 +81,3 @@ export function createBookGraphTasks(lifetime?: AbortSignal, trackCleanup?: (wor
   }
   return owner;
 }
-
-/** Agent handles survive model configuration changes, not an app restart. */
-export const agentBookGraphTasks = createBookGraphTasks();

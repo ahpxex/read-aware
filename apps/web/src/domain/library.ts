@@ -340,11 +340,6 @@ export type LibraryDomain = {
   };
 };
 
-const agentTextTasks = createBookTextTaskOwner(undefined, "agent");
-/** Host composition only; uses the same Agent task owner as actual preparation. */
-export const agentTextPreparationConditions = (bookId: string, options: BookTextPrepareOptions, signal?: AbortSignal) =>
-  agentTextTasks.conditions(bookId, options, signal);
-
 // Host composition for the Agent; the library surface plugins receive has none of these.
 
 /** Search the texts stored on this device, of the shelf or of the books named, and say what that covered. */
@@ -366,8 +361,7 @@ export function createLibraryDomain(
   trackCleanup?: (work: Promise<void>) => void,
   owners: DomainActorOwners = {},
 ): LibraryDomain {
-  const textTasks = (owners.textTasks ??=
-    actorOrigin(origin) === "agent" ? agentTextTasks : createBookTextTaskOwner(lifetime, origin, trackCleanup));
+  const textTasks = (owners.textTasks ??= createBookTextTaskOwner(lifetime, origin, trackCleanup));
   const textSearch: BookTextSearchSource = {
     search: (bookId, input, signal) => searchBookTextChapters(bookId, input, signal, origin),
     searchShelf: searchShelfTexts,

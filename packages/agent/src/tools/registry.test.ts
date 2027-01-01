@@ -17,12 +17,19 @@ describe("agent tool registry", () => {
       };
       const tools = buildAgentTools(scope, deps);
       const names = tools.map((tool) => tool.name);
-      expect(names).toHaveLength(scope.kind === "book" ? 59 : 72);
+      expect(names).toHaveLength(scope.kind === "book" ? 53 : 64);
       expect(new Set(names).size).toBe(names.length);
       const retired = [
         ...TOOL_FAMILIES.flatMap((f) => Object.values(f.members)),
         "edit_annotation",
         "get_navigation_toc",
+        // The app keeps a book's text and its people and relations itself; pages and turns are the reader's.
+        "get_book_text_status",
+        "prepare_book_text",
+        "manage_book_graph",
+        "get_workspace",
+        "get_conversation_state",
+        "navigate_reading",
       ];
       for (const name of retired) expect(names).not.toContain(name);
       for (const name of [

@@ -11,7 +11,6 @@ export const INTERACTIVE_TOOL_NAMES = [
   "manage_bookmark",
   "manage_memory",
   "classify_book",
-  "manage_book_graph",
   "call_plugin_service",
 ] as const;
 

@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { createInMemoryDeps } from "../testing/fixtures";
+import type { ThreadScope } from "../thread-scope";
 import { buildConversationControlTools } from "./conversation-control-tools";
+import { buildAgentTools } from "./registry";
 
 test("conversation mutation requires explicit approval for clear and refuses its executing thread", async () => {
   const { deps, stores } = createInMemoryDeps(),
@@ -23,30 +25,39 @@ test("conversation mutation requires explicit approval for clear and refuses its
   deps.interactions.request = async () => ({ optionId: "decline" });
   await tool.execute("decline", { action: "clear", target });
   expect(calls).toHaveLength(1);
-  for (const action of ["clear", "stop"])
-    await expect(
-      tool.execute(action, { action, target: { kind: "global", id: "thread-current" } }),
-    ).rejects.toMatchObject({ code: "ui/unavailable" });
+  await expect(
+    tool.execute("self", { action: "clear", target: { kind: "global", id: "thread-current" } }),
+  ).rejects.toMatchObject({ code: "ui/unavailable" });
   await expect(
     tool.execute("bad", { action: "select", target: { kind: "global", id: "book-id" } }),
   ).rejects.toMatchObject({ code: "ui/invalid-target" });
 });
-test("book scope exposes only its own live state and no self-mutating tool", async () => {
+
+test("a book's conversation manages no other", () => {
   const { deps } = createInMemoryDeps();
-  deps.conversationControl.snapshot = async () => ({
-    revision: 3,
-    selectedGlobalThreadId: "thread-private",
-    sessions: [
-      { kind: "global", id: "thread-private", sessionId: "g", loading: false, streaming: true, messageCount: 100 },
-      { kind: "book", id: "book", sessionId: "b", loading: false, streaming: false, messageCount: 2 },
-    ],
+  expect(buildConversationControlTools({ kind: "book", bookId: "book" }, deps)).toEqual([]);
+});
+
+test("the global conversations are listed latest first, with the one asking marked", async () => {
+  const { deps } = createInMemoryDeps();
+  deps.conversationControl.listThreads = async () => [
+    { id: "old", title: "On Seneca", updatedAt: "2026-12-01T00:00:00Z" },
+    { id: "here", title: "What to read next", updatedAt: "2027-01-01T00:00:00Z" },
+  ];
+  const family = (scope: ThreadScope) =>
+    buildAgentTools(scope, deps).find((tool) => tool.name === "query_conversation")!;
+  const answer = await family({ kind: "global", threadId: "here" }).execute("list", {
+    request: { operation: "threads" },
   });
-  const tools = buildConversationControlTools({ kind: "book", bookId: "book" }, deps);
-  expect(tools.map((tool) => tool.name)).toEqual(["get_conversation_state"]);
-  const result = JSON.stringify(await tools[0].execute("state", {}));
-  expect(result).not.toContain("thread-private");
-  expect(result).toContain("book");
-  const abort = new AbortController();
-  abort.abort(Error("cancelled"));
-  await expect(tools[0].execute("cancel", {}, abort.signal)).rejects.toThrow("cancelled");
+  expect(JSON.parse((answer.content[0] as { text: string }).text)).toEqual({
+    threads: [
+      { id: "here", title: "What to read next", updatedAt: "2027-01-01T00:00:00Z", current: true },
+      { id: "old", title: "On Seneca", updatedAt: "2026-12-01T00:00:00Z" },
+    ],
+    total: 2,
+    nextOffset: null,
+  });
+  await expect(
+    family({ kind: "book", bookId: "book" }).execute("list", { request: { operation: "threads" } }),
+  ).rejects.toThrow("Validation failed");
 });

@@ -6,39 +6,18 @@ import { requestUserInteraction } from "./user-interaction";
 import { textResult } from "./tool-result";
 import { obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 
+/** Global only: a book has one conversation, and it cannot clear itself while it is answering. */
 export function buildConversationControlTools(scope: ThreadScope, deps: RuntimeDeps): AgentTool[] {
-  const tools: AgentTool[] = [
-    {
-      name: "get_conversation_state",
-      label: "Conversation state",
-      description:
-        "Read live mounted conversation loading/streaming state and selected global draft identity. Book scope sees only its own session. Global scope also lists up to 100 persisted non-empty threads; empty drafts have no transcript row. Selection does not mean the conversation page is visible. No message text or private settings are returned.",
-      parameters: obj({}),
-      execute: async (_id, _params, signal) => {
-        signal?.throwIfAborted();
-        const state = await deps.conversationControl.snapshot();
-        const threads = scope.kind === "global" ? await deps.conversationControl.listThreads() : [];
-        signal?.throwIfAborted();
-        return textResult({
-          ...state,
-          selectedGlobalThreadId: scope.kind === "global" ? state.selectedGlobalThreadId : null,
-          sessions:
-            scope.kind === "global"
-              ? state.sessions
-              : state.sessions.filter((item) => item.kind === "book" && item.id === scope.bookId),
-          threads: threads.slice(0, 100).map(({ id, updatedAt }) => ({ id, updatedAt })),
-          moreThreads: threads.length > 100,
-        });
-      },
-    },
+  if (scope.kind !== "global") return [];
+  return [
     {
       name: "manage_conversation",
       label: "Manage conversation",
       executionMode: "sequential",
       description:
-        "Create a selected empty global draft, select an existing global thread, stop another live conversation, or clear a transcript after user approval. Creating/selecting changes the saved selection, not app navigation; use navigate_app to show the Context page. This management tool is available only in global scope. Stop/clear of the thread executing this tool is refused to prevent self-cancellation or deadlock; use the host chat controls for that. Clear drains live turns before removal, clears hidden thread state/insights, but does not erase long-term memories, event history, or completed tool effects. Never sends or fabricates a user message.",
+        "Start a new empty global conversation (create), make an existing one the current one (select), or erase a conversation's messages after the reader approves (clear). Ids of global conversations come from query_conversation(operation=threads); a book's conversation is {kind: book, id: its book id}. Create and select do not change the page: call navigate_app with agent to show it. Clear does not erase long-term memories or undo anything a tool did, and is refused for the conversation you are answering in: the reader clears that one from its own menu. Never sends a message.",
       parameters: obj({
-        action: oneOf(["create", "select", "stop", "clear"]),
+        action: oneOf(["create", "select", "clear"]),
         target: opt(
           obj({
             kind: oneOf(["book", "global"]),
@@ -50,23 +29,17 @@ export function buildConversationControlTools(scope: ThreadScope, deps: RuntimeD
         signal?.throwIfAborted();
         const input = params as { action: string; target?: ConversationTarget };
         if (input.action === "create") {
-          if (scope.kind !== "global" || input.target !== undefined)
-            throw new AppError("ui/invalid-target", "Only global threads create drafts without a target");
+          if (input.target !== undefined) throw new AppError("ui/invalid-target", "A new conversation has no target");
           return textResult(await deps.conversationControl.createThread(signal));
         }
         const target = normalizeConversationTarget(input.target!);
-        if (scope.kind === "book" && (target.kind !== "book" || target.id !== scope.bookId))
-          throw new AppError("reader/out-of-scope", "Conversation is outside this book");
         if (input.action === "select") {
-          if (scope.kind !== "global" || target.kind !== "global")
-            throw new AppError("ui/invalid-target", "Select requires a global thread");
+          if (target.kind !== "global") throw new AppError("ui/invalid-target", "Select requires a global thread");
           return textResult(await deps.conversationControl.selectThread(target.id, signal));
         }
-        if (!["stop", "clear"].includes(input.action))
-          throw new AppError("ui/invalid-target", "Unknown conversation action");
+        if (input.action !== "clear") throw new AppError("ui/invalid-target", "Unknown conversation action");
         if (threadScopeKey(scope) === `${target.kind}:${target.id}`)
-          throw new AppError("ui/unavailable", "Use host controls to stop or clear the conversation running this tool");
-        if (input.action === "stop") return textResult(await deps.conversationControl.stop(target, signal));
+          throw new AppError("ui/unavailable", "The conversation running this tool cannot clear itself");
         const { answer, details } = await requestUserInteraction({
           deps,
           toolCallId,
@@ -80,5 +53,4 @@ export function buildConversationControlTools(scope: ThreadScope, deps: RuntimeD
       },
     },
   ];
-  return scope.kind === "book" ? tools.slice(0, 1) : tools;
 }

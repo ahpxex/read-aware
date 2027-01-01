@@ -5,7 +5,6 @@ import { buildAnnotationTools } from "./annotation-tools";
 import { buildBookmarkTools } from "./bookmark-tools";
 import { buildBookTextTools } from "./book-text-tools";
 import { buildGraphTools } from "./graph-tools";
-import { buildBookGraphTaskTool } from "./book-graph-task-tool";
 import { buildConversationTools } from "./conversation-tools";
 import { buildConversationControlTools } from "./conversation-control-tools";
 import { buildInteractionTools } from "./interaction-tools";
@@ -30,7 +29,6 @@ import { buildExportDataTool } from "./export-data-tool";
 import { buildWebTools } from "./web-tools";
 import { buildBookContentTools } from "./book-content-tools";
 import { buildBookMergeTools } from "./book-merge-tools";
-import { buildScheduleTools } from "./schedule-tools";
 import { buildShelfTools } from "./shelf-tools";
 import { buildBookMetadataTools } from "./book-metadata-tools";
 import { buildOnboardingTool } from "./onboarding-tool";
@@ -99,7 +97,6 @@ function buildHostTools(scope: ThreadScope, deps: RuntimeDeps, turnState?: Agent
     ...buildWebTools(deps, turnState),
     ...buildBookContentTools(scope, deps),
     ...buildBookMergeTools(scope, deps),
-    ...buildScheduleTools(scope, deps),
     ...buildThreadTools(scope, deps),
     ...buildShelfTools(scope, deps),
     ...buildBookMetadataTools(scope, deps),
@@ -110,7 +107,6 @@ function buildHostTools(scope: ThreadScope, deps: RuntimeDeps, turnState?: Agent
     ...buildConversationControlTools(scope, deps),
     ...buildBookTextTools(scope, deps, turnState),
     ...buildGraphTools(scope, deps, turnState),
-    buildBookGraphTaskTool(scope, deps),
     ...(scope.kind === "global" ? buildPresentTools(deps, turnState) : []),
     ...buildFigureTools(scope, deps, turnState),
     ...buildReaderTools(scope, deps, turnState),

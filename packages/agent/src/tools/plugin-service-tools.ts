@@ -1,7 +1,6 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import {
   AppError,
-  assertOperationAvailable,
   normalizePluginServiceCall,
   normalizePluginServiceQuery,
   type PluginServiceQuery,
@@ -55,10 +54,6 @@ export function buildPluginServiceTools(scope: ThreadScope, deps: RuntimeDeps): 
           (item) => item.ref.generation === request.service.generation && item.version === request.service.version,
         );
         if (!service) throw new AppError("plugin/service-unavailable", "Service reference changed");
-        if (deps.operationAvailability)
-          assertOperationAvailable(
-            await deps.operationAvailability.check({ operation: "plugins.callService", serviceCall: request }, signal),
-          );
         return textResult(
           await port.call(
             scope,

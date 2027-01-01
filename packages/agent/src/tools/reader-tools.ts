@@ -5,7 +5,7 @@ import type { ThreadScope } from "../thread-scope";
 import { resolveBookId } from "./current-book";
 import { textResult } from "./tool-result";
 import type { AgentTurnState } from "./turn-state";
-import { AppError, type ReadingLocation, type ReadingSessionSnapshot, type ReadingStep } from "@read-aware/core";
+import { AppError, type ReadingLocation, type ReadingSessionSnapshot } from "@read-aware/core";
 import { readingFence } from "./spoiler-access";
 import { bool, int, num, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 
@@ -37,7 +37,7 @@ export function buildReaderTools(scope: ThreadScope, deps: RuntimeDeps, state?: 
     name: "open_book",
     label: "Open book",
     description:
-      "Open a shelf book in the reader. Optionally jump to an annotation, extracted chapter index, CFI anchor, chapter href, fraction (0 to 1), or source sectionIndex. sectionIndex is zero-based original reading order, not TOC ordinal or printed page label; requires contentVersion and no other locator. For PDF/comics each source section is one page. Pass contentVersion when reusing a reported location. bookId defaults to the current book. Returns actual completion.",
+      "Open a shelf book in the reader, or move the one already open: the next or previous chapter is the neighbouring chapterIndex. Optionally jump to an annotation, extracted chapter index, CFI anchor, chapter href, fraction (0 to 1), or source sectionIndex. sectionIndex is zero-based original reading order, not TOC ordinal or printed page label; requires contentVersion and no other locator. For PDF/comics each source section is one page. Pass contentVersion when reusing a reported location. bookId defaults to the current book. Returns actual completion.",
     parameters: obj({
       bookId: opt(str()),
       annotationId: opt(str()),
@@ -193,70 +193,6 @@ export function buildReaderTools(scope: ThreadScope, deps: RuntimeDeps, state?: 
       return textResult(snapshot);
     },
   };
-  const control: AgentTool = requires(
-    {
-      name: "navigate_reading",
-      label: "Navigate reading",
-      description:
-        "Move back/forward through explicit jumps and ordinary in-book links; turn next/previous page; next-chapter/previous-chapter follows flattened TOC targets (including subsections), while next-section/previous-section follows linear source sections; start/end jumps to book boundaries. Chapter steps skip consecutive duplicate targets, stay put at TOC boundaries or without a TOC; an unknown current TOC position uses first/last target. These are not printed chapter numbers. Section steps skip non-linear notes. Chapter/section/start/end jumps enter shared history; ordinary page and unit steps do not. next-unit/previous-unit continues the active text mode, reporting moved/start-of-book/end-of-book; return-to-unit requires get_reading_session.mode.position. close closes reading. reload reopens the current source in a new session and clears selection. Virtual sections preserve a source-verified unchanged location across reorder; changed/missing/legacy locations and file sources restart at the beginning; use only for an explicit refresh request. A virtual provider may fetch new content, but reload does not itself refresh its private cache. Returns the actual completed location, not dispatch acknowledgement or permission to read spoilers. Use open_book for a specific target.",
-      parameters: obj({
-        action: oneOf([
-          "back",
-          "forward",
-          "next",
-          "previous",
-          "next-section",
-          "previous-section",
-          "next-chapter",
-          "previous-chapter",
-          "start",
-          "end",
-          "next-unit",
-          "previous-unit",
-          "return-to-unit",
-          "close",
-          "reload",
-        ]),
-      }),
-      executionMode: "sequential",
-      execute: async (_id, params, signal) => {
-        const current = await deps.reader.getSession();
-        if (scope.kind === "book" && current.bookId !== scope.bookId)
-          throw new Error("This book is not the active reader");
-        const { action } = params as {
-          action:
-            | ReadingStep
-            | "back"
-            | "forward"
-            | "next-unit"
-            | "previous-unit"
-            | "return-to-unit"
-            | "close"
-            | "reload";
-        };
-        const guard = {
-          sessionId: current.sessionId ?? undefined,
-          ...(scope.kind === "book" ? { bookId: scope.bookId } : {}),
-        };
-        if (action === "close") {
-          await deps.reader.close(signal, guard);
-          return textResult({ status: "completed", closed: true });
-        }
-        if (action === "reload") return textResult(await deps.reader.reload(signal, guard));
-        if (action === "return-to-unit") return textResult(await deps.reader.returnToMode(signal, guard));
-        if (action === "next-unit" || action === "previous-unit")
-          return textResult(await deps.reader.stepMode(action === "next-unit" ? "next" : "previous", signal, guard));
-        const result =
-          action === "back"
-            ? await deps.reader.back(signal, guard)
-            : action === "forward"
-              ? await deps.reader.forward(signal, guard)
-              : await deps.reader.step(action, signal, guard);
-        return textResult(result);
-      },
-    },
-    { kind: "reader", whileLoading: true },
-  );
   const playback: AgentTool = requires(
     {
       name: "control_read_aloud",
@@ -307,5 +243,5 @@ export function buildReaderTools(scope: ThreadScope, deps: RuntimeDeps, state?: 
     },
     { kind: "reader", needs: ["modes"] },
   );
-  return [openBook, session, control, playback, mode];
+  return [openBook, session, playback, mode];
 }

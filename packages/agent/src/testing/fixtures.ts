@@ -10,7 +10,6 @@ import { createAnnotationMutationFixture } from "./annotation-mutations";
 import { createMemoryManagementFixture } from "./memory-management";
 import { createBookClassificationFixture } from "./book-classification";
 import { createBookMemoryFixture } from "./book-memory";
-import { BookGraphTaskOwner } from "../memory/book-graph-tasks";
 import { createMemoryMaintenanceFixture } from "./memory-maintenance";
 import {
   AppError,
@@ -51,7 +50,6 @@ import { matchesMemoryQuery } from "../memory/query-match";
 import { pageMemoryRows } from "../memory/query-page";
 import { searchChapters, searchTurnRecords } from "../text/search";
 import { createMemoryBookNavigation } from "./book-navigation";
-import { createMemoryTextPreparation } from "./book-text-preparation";
 import { plainTextLayout } from "./plain-text-layout";
 import { createMemoryReader, type ReaderRequest } from "./reader";
 
@@ -445,12 +443,6 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
     downloadResource: async () => {
       throw new AppError("ui/unavailable", "Attach a download fixture");
     },
-    schedules: {
-      list: async () => ({ schedules: [], total: 0, nextOffset: null }),
-      control: async () => {
-        throw new AppError("ui/unavailable", "Bind a schedule fixture");
-      },
-    },
     maintenance: {
       snapshot: async () => ({
         supported: false,
@@ -488,7 +480,6 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
       },
     },
     conversationControl: {
-      snapshot: async () => ({ revision: 0, selectedGlobalThreadId: "__global__", sessions: [] }),
       listThreads: async () => [],
       createThread: async () => ({
         status: "completed",
@@ -496,7 +487,6 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
         draft: true,
       }),
       selectThread: async (id) => ({ status: "completed", target: { kind: "global", id } }),
-      stop: async (target) => ({ status: "completed", target }),
       clear: async (target) => {
         stores.turns.delete(`${target.kind}:${target.id}`);
         return { status: "completed", target };
@@ -509,12 +499,6 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
       },
       exportFile: async () => false,
     },
-    bookGraphTasks: new BookGraphTaskOwner(
-      async () => {
-        throw new AppError("ai/not-configured", "Attach a graph executor for task tests");
-      },
-      () => {},
-    ),
     bookClassification,
     memoryManagement,
     workspace: createWorkspaceFixture(),
@@ -1000,9 +984,8 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
       readReference: async () => {
         throw new AppError("library/content-unavailable", "Fixture has no book reference documents");
       },
-      preparation: createMemoryTextPreparation(stores.chapters),
       ...bookNavigation,
-      getTextState: async (bookId) => {
+      prepare: async (bookId) => {
         const chapters = stores.chapters.get(bookId);
         return {
           bookId,

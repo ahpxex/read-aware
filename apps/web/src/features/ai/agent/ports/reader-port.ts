@@ -9,14 +9,7 @@ export function createReaderPort(): ReaderPort {
     getSession: queries.session,
     openBook: commands.openBook,
     goTo: commands.goTo,
-    back: commands.back,
-    forward: commands.forward,
-    step: commands.step,
-    reload: commands.reload,
-    close: commands.close,
     configureMode: commands.configureMode,
-    returnToMode: commands.returnToMode,
-    stepMode: commands.stepMode,
     controlPlayback: commands.controlPlayback,
     toolContext: () => {
       const session = readingRuntime.snapshot();

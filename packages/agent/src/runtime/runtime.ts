@@ -249,7 +249,7 @@ export class AgentRuntime {
    * 单次扫描一本书的图谱欠账；失败/无文本不阻塞后章，不在本次反复重试。
    * 宿主在阅读会话开始时调用——只要用户在读这本书，图就在后台建。
    * 欠账正文超过 AUTOMATIC_DIGEST_BACKLOG_CHARS 的书不预热：一章不试，
-   * 报告 backlog-over-budget，留给读者显式发起的图谱任务。
+   * 报告 backlog-over-budget，随读者聊到这本书逐轮补建。
    */
   async digestBookCatchUp(
     bookId: Id,

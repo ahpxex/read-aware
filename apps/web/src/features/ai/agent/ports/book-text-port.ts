@@ -3,7 +3,7 @@ import type { DomainActor } from "@/platform/domain-actor";
 /** Agent-specific chapter hrefs and spoiler bounds over shared library reads. */
 import { type BookTextPort, type ChapterRef } from "@read-aware/agent";
 import { getDigestContentVersion } from "@/domain/book-digest";
-import { getDigestChapterSource } from "@/features/library/lib/book-text-store";
+import { awaitBookText, getDigestChapterSource } from "@/features/library/lib/book-text-store";
 import {
   chapterHrefsThrough,
   createLibraryDomain,
@@ -16,13 +16,9 @@ import { openBookImageResource } from "@/domain/library-book-images";
 import { agentResources } from "@/services/resources";
 
 export function createBookTextPort(origin: DomainActor = "agent"): BookTextPort {
-  const domain = createLibraryDomain(origin);
-  const library = domain.queries.books;
+  const library = createLibraryDomain(origin).queries.books;
   return {
-    preparation: {
-      start: domain.commands.books.prepareText,
-    },
-    getTextState: library.getTextState,
+    prepare: (bookId, { waitMs, signal }) => awaitBookText(String(bookId), waitMs, signal, origin),
     getSourceVersion: (id, signal) => getDigestContentVersion(id, signal, true),
     getDigestChapter: (id, index, version, signal) => getDigestChapterSource(id, index, version, signal, origin),
     getNavigationToc: library.getNavigationToc,
@@ -71,8 +67,6 @@ export function createBookTextPort(origin: DomainActor = "agent"): BookTextPort 
         blocks: chapter.blocks,
         unit: chapter.unit,
       })),
-    // "没字"与"没抽"要说成两回事——纯图扫描版是终局事实（get_toc 会
-    // 触发一次抽取；抽完落定论后这里读到 textless），重试无益。
     getChapterText: async (bookId, chapterIndex) =>
       (await readTextChapter(String(bookId), chapterIndex, { text: true, layout: false }, origin))?.text,
     getChapterLayout: async (bookId, chapterIndex) =>

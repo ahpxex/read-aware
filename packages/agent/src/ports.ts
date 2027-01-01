@@ -271,15 +271,6 @@ export interface ReaderPort {
     signal?: AbortSignal,
     guard?: import("@read-aware/core").ReadingSessionGuard,
   ): Promise<import("@read-aware/core").ReadingModeReceipt>;
-  returnToMode(
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReadingNavigationReceipt>;
-  stepMode(
-    direction: "next" | "previous",
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReadingModeStepReceipt>;
   controlPlayback(
     action: "start" | "stop",
     signal?: AbortSignal,
@@ -293,24 +284,6 @@ export interface ReaderPort {
     target: import("@read-aware/core").ReadingTarget,
     signal?: AbortSignal,
   ): Promise<import("@read-aware/core").ReadingNavigationReceipt>;
-  back(
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReadingNavigationReceipt>;
-  forward(
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReadingNavigationReceipt>;
-  step(
-    direction: import("@read-aware/core").ReadingStep,
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReadingNavigationReceipt>;
-  reload(
-    signal?: AbortSignal,
-    guard?: import("@read-aware/core").ReadingSessionGuard,
-  ): Promise<import("@read-aware/core").ReadingNavigationReceipt>;
-  close(signal?: AbortSignal, guard?: import("@read-aware/core").ReadingSessionGuard): Promise<void>;
 }
 
 /** Library bookmarks: named reading targets (packages/core/src/bookmarks.ts). */
@@ -344,10 +317,8 @@ export const USER_PERMISSION_ACTIONS = [
   "delete-bookmark",
   "manage-memory",
   "classify-book",
-  "generate-book-graph",
   "clear-conversation",
   "sync-now",
-  "manage-schedule",
   "merge-books",
   "plugin-tool",
   "download-resource",
@@ -364,6 +335,8 @@ export const RETIRED_PERMISSION_ACTIONS = [
   "atomic-transaction",
   "manage-job",
   "manage-entity",
+  "generate-book-graph",
+  "manage-schedule",
 ] as const;
 
 export type RetiredPermissionAction = (typeof RETIRED_PERMISSION_ACTIONS)[number];
@@ -391,7 +364,6 @@ export type UserInteractionRequest = UserInteractionBase &
         action: UserPermissionAction;
         /** Human-readable object name; the host localizes the surrounding warning. */
         subject: string;
-        maxChapters?: number;
         onboardingSeeds?: import("@read-aware/core").OnboardingSeed[];
       }
   );
@@ -553,13 +525,15 @@ export type BookTextHit = import("@read-aware/core").BookTextHit;
  * 多查询扫描）；未抽取的书返回空。
  */
 export interface BookTextPort {
-  preparation?: {
-    start(
-      bookId: Id,
-      options?: import("@read-aware/core").BookTextPrepareOptions,
-    ): Promise<import("@read-aware/core").BookTextTaskSnapshot>;
-  };
-  getTextState?(bookId: Id): Promise<import("@read-aware/core").BookTextSnapshot>;
+  /**
+   * The state of a book's text once it can be read. Text that is missing or
+   * unfinished is read into the local index first; after `waitMs` the state is
+   * returned as it stands, and the reading goes on. A reading that fails rejects.
+   */
+  prepare(
+    bookId: Id,
+    options: { waitMs: number; signal?: AbortSignal },
+  ): Promise<import("@read-aware/core").BookTextSnapshot>;
   getNavigationToc(bookId: Id, signal?: AbortSignal): Promise<import("@read-aware/core").BookNavigationToc>;
   listNavigationTargets(
     input: import("@read-aware/core").BookNavigationTargetsQuery,
@@ -708,15 +682,6 @@ export interface RuntimeDeps {
   /** Optional BYOK public web retrieval; credentials stay in the host. */
   web?: import("./web/types").WebPort;
   images?: { read(image: TurnImage, signal?: AbortSignal): Promise<import("@read-aware/core").ModelImageInput> };
-  schedules: {
-    list(
-      query?: import("@read-aware/core").PluginScheduleQuery,
-    ): Promise<import("@read-aware/core").PluginSchedulePage>;
-    control(
-      input: import("@read-aware/core").PluginScheduleControl,
-      signal?: AbortSignal,
-    ): Promise<import("@read-aware/core").PluginScheduleReceipt>;
-  };
   sync: Pick<import("@read-aware/core").HostSyncPort, "snapshot" | "backlog" | "account" | "requestSync">;
   maintenance: Pick<import("@read-aware/core").HostMaintenancePort, "snapshot" | "checkForUpdates">;
   /** Files of one conversation, held by the host until it ends or the tool lets them go. */
@@ -734,7 +699,6 @@ export interface RuntimeDeps {
     input: import("@read-aware/core").ResourceDownloadInput,
     signal?: AbortSignal,
   ): Promise<import("@read-aware/core").ResourceDownloadReceipt>;
-  bookGraphTasks: import("@read-aware/core").BookGraphTaskPort;
   bookClassification: {
     inspect(
       bookId: string,
@@ -765,7 +729,6 @@ export interface RuntimeDeps {
     ): Promise<import("@read-aware/core").EntityPage>;
   };
   identityConsolidation: import("@read-aware/core").IdentityConsolidationPort;
-  operationAvailability?: import("@read-aware/core").OperationAvailabilityPort;
   pluginServices?: {
     list(
       scope: import("./thread-scope").ThreadScope,
@@ -783,16 +746,11 @@ export interface RuntimeDeps {
     >;
   };
   conversationControl: {
-    snapshot(): Promise<import("@read-aware/core").ConversationRuntimeSnapshot>;
     listThreads(): Promise<import("@read-aware/core").ThreadSummary[]>;
     createThread(
       signal?: AbortSignal,
     ): Promise<import("@read-aware/core").ConversationControlReceipt & { draft: true }>;
     selectThread(id: string, signal?: AbortSignal): Promise<import("@read-aware/core").ConversationControlReceipt>;
-    stop(
-      target: import("@read-aware/core").ConversationTarget,
-      signal?: AbortSignal,
-    ): Promise<import("@read-aware/core").ConversationControlReceipt>;
     clear(
       target: import("@read-aware/core").ConversationTarget,
       signal?: AbortSignal,
@@ -806,10 +764,8 @@ export interface RuntimeDeps {
     exportFile(file: import("@read-aware/core").HostExportFile, signal?: AbortSignal): Promise<boolean>;
   };
   workspace: {
-    snapshot(query?: import("@read-aware/core").WorkspaceQuery): Promise<import("@read-aware/core").WorkspaceSnapshot>;
     navigate(
       target: import("@read-aware/core").WorkspaceTarget,
-      expectedRevision?: number,
       signal?: AbortSignal,
     ): Promise<import("@read-aware/core").WorkspaceReceipt>;
   };

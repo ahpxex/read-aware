@@ -19,36 +19,6 @@ function fixture() {
   return { deps, stores, tool };
 }
 
-test("reload is available in both scopes and forwards cancellation, guards and the completed source", async () => {
-  const { deps } = fixture();
-  const abort = new AbortController();
-  let calls = 0;
-  deps.reader.reload = async (signal, guard) => {
-    expect(signal).toBe(abort.signal);
-    expect(guard?.sessionId).toBe("fixture");
-    if (calls++ === 0) expect(guard?.bookId).toBe(bookId);
-    else expect(guard?.bookId).toBeUndefined();
-    return { ...receipt, sessionId: "reloaded", location: { bookId, contentVersion: "new", fraction: 0 } };
-  };
-  for (const scope of [{ kind: "book", bookId } as const, { kind: "global", threadId: "reload" } as const]) {
-    const tool = buildReaderTools(scope, deps).find((tool) => tool.name === "navigate_reading")!;
-    const result = await tool.execute("reload", { action: "reload" }, abort.signal);
-    expect(result.content[0]).toMatchObject({ type: "text" });
-    if (result.content[0]?.type === "text")
-      expect(JSON.parse(result.content[0].text)).toMatchObject({
-        sessionId: "reloaded",
-        location: { contentVersion: "new", fraction: 0 },
-      });
-  }
-  await deps.reader.openBook("other" as Id);
-  await expect(
-    buildReaderTools({ kind: "book", bookId }, deps)
-      .find((t) => t.name === "navigate_reading")!
-      .execute("reload", { action: "reload" }),
-  ).rejects.toThrow("not the active reader");
-  expect(calls).toBe(2);
-});
-
 test("session selection is versioned and withheld with spoilers and another book", async () => {
   const { deps } = fixture();
   await deps.reader.openBook(bookId);
@@ -178,10 +148,10 @@ test("versioned fraction targets and cancellation reach the reader port unchange
   expect(passedTarget).toMatchObject({ bookId, fraction: 0.4, contentVersion: "sha256:fixture" });
 });
 
-test("source sections and book boundaries use shared navigation with unchanged version, signal and guards", async () => {
+test("source sections use shared navigation with unchanged version and signal", async () => {
   const { deps, tool } = fixture(),
     abort = new AbortController();
-  let target: unknown, passed: unknown;
+  let target: unknown;
   deps.reader.goTo = async (value, signal) => {
     target = value;
     expect(signal).toBe(abort.signal);
@@ -196,31 +166,6 @@ test("source sections and book boundaries use shared navigation with unchanged v
   ]) {
     await expect(tool("open_book").execute("bad", input)).rejects.toMatchObject({ code: "reader/invalid-target" });
   }
-  const session = await deps.reader.getSession();
-  deps.reader.step = async (...args) => {
-    passed = args;
-    return receipt;
-  };
-  for (const action of ["next-section", "previous-section", "next-chapter", "previous-chapter", "start", "end"]) {
-    await tool("navigate_reading").execute("step", { action }, abort.signal);
-    expect(passed).toEqual([action, abort.signal, { sessionId: session.sessionId, bookId }]);
-  }
-});
-
-test("book-scoped controls pass both session and book guards to the host", async () => {
-  const { deps, tool } = fixture();
-  const abort = new AbortController();
-  const snapshot = await deps.reader.getSession();
-  let passedGuard: unknown;
-  let passedSignal: AbortSignal | undefined;
-  deps.reader.back = async (signal, guard) => {
-    passedGuard = guard;
-    passedSignal = signal;
-    return receipt;
-  };
-  await tool("navigate_reading").execute("test", { action: "back" }, abort.signal);
-  expect(passedGuard).toEqual({ sessionId: snapshot.sessionId, bookId });
-  expect(passedSignal).toBe(abort.signal);
 });
 
 test("another book's viewport is neither exposed nor controlled by a book-scoped turn", async () => {
@@ -230,7 +175,6 @@ test("another book's viewport is neither exposed nor controlled by a book-scoped
   const result = await tool("get_reading_session").execute("test", {});
   if (result.content[0]?.type !== "text") throw new Error("Expected text");
   expect(JSON.parse(result.content[0].text)).toEqual({ status: "not-active", bookId });
-  await expect(tool("navigate_reading").execute("test", { action: "next" })).rejects.toThrow("not the active reader");
   await expect(tool("control_read_aloud").execute("test", { action: "stop" })).rejects.toThrow("not the active reader");
   await expect(tool("configure_reading_mode").execute("test", { active: false })).rejects.toThrow(
     "not the active reader",
@@ -314,32 +258,6 @@ test("mode tool passes declared unit, provider, session scope and signal and wai
   expect(JSON.parse(result.content[0].text)).toMatchObject({ status: "completed", mode: { status: "ready" } });
 });
 
-test("return-to-unit forwards the session scope and never reports dispatch as completion", async () => {
-  const { deps, tool } = fixture();
-  const abort = new AbortController();
-  let observed: unknown;
-  let finish!: () => void;
-  deps.reader.returnToMode = async (signal, guard) => {
-    observed = { signal, guard };
-    await new Promise<void>((resolve) => {
-      finish = resolve;
-    });
-    return receipt;
-  };
-  let settled = false;
-  const work = tool("navigate_reading")
-    .execute("test", { action: "return-to-unit" }, abort.signal)
-    .then((value) => {
-      settled = true;
-      return value;
-    });
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(settled).toBe(false);
-  expect(observed).toEqual({ signal: abort.signal, guard: { sessionId: "fixture", bookId } });
-  finish();
-  await work;
-});
-
 test("an exact annotation lookup cannot navigate a different target book", async () => {
   const { deps, stores, tool } = fixture();
   deps.annotations.getAnnotation = async () => ({
@@ -353,22 +271,4 @@ test("an exact annotation lookup cannot navigate a different target book", async
   });
   await expect(tool("open_book").execute("test", { annotationId: "note" })).rejects.toThrow("annotation not found");
   expect(stores.readerRequests).toHaveLength(0);
-});
-
-test("unit navigation forwards cancellation and scope and preserves boundary outcomes", async () => {
-  const { deps, tool } = fixture();
-  const abort = new AbortController();
-  const observed: unknown[] = [];
-  deps.reader.stepMode = async (direction, signal, guard) => {
-    observed.push({ direction, signal, guard });
-    return {
-      status: "completed",
-      sessionId: "fixture",
-      outcome: "end-of-book",
-      mode: (await deps.reader.getSession()).mode,
-    };
-  };
-  const result = await tool("navigate_reading").execute("test", { action: "next-unit" }, abort.signal);
-  expect(JSON.stringify(result)).toContain("end-of-book");
-  expect(observed).toEqual([{ direction: "next", signal: abort.signal, guard: { sessionId: "fixture", bookId } }]);
 });

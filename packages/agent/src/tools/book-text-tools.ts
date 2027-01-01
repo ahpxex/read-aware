@@ -27,8 +27,15 @@ import { pageOf } from "./paging";
 import { textResult } from "./tool-result";
 import type { AgentTurnState } from "./turn-state";
 import { BEYOND_READER_POSITION, readingFence } from "./spoiler-access";
-import { buildPrepareBookTextTool } from "./prepare-book-text-tool";
 import { arr, num, obj, int, oneOf, opt, str } from "@earendil-works/pi-schema";
+
+/**
+ * How long a tool waits for a book's text that is still being read into the
+ * index. Most books take a second or two; a long PDF goes on after it.
+ */
+const TEXT_WAIT_MS = 20_000;
+const TEXT_STILL_BEING_READ =
+  "The app is still reading this book's text, and goes on by itself. Nothing was looked up, so this says nothing about what the book contains. Tell the reader how far it is (textState.progress) and that they can ask again in a while; do not retry in this reply.";
 
 /** The most text one read_chapter call returns. */
 const READ_BUDGET_CHARS = 12000;
@@ -155,7 +162,7 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
     name: "get_toc",
     label: "Table of contents",
     description:
-      "Read table of contents. view=navigation returns the original hierarchical TOC with versioned locations for open_book; ordinal is TOC order, never a read_chapter coordinate. Null locations are non-navigable headings. Default view=chapters returns the indexed table of contents. Each entry carries chapterIndex (an internal tool coordinate, NOT a printed chapter number) and the original title. Match the reader's chapter number/name against the title, including any part/volume; copy its chapterIndex without arithmetic. Front matter and unnumbered sections also have indices. In replies cite the title; never invent a chapter number from the index. chars = text length; blocks = how many paragraphs read_chapter can address in the chapter (pages when unit is page); one read returns up to 12000 chars. A TOC does not prove whether a topic appears in the prose: if the reader asks you to check coverage, continue with search_book_text or read_chapter in this same turn instead of offering to look later. Empty results carry textState. Only ready plus textless proves every required section was read successfully with no extractable text; available text can have no indexed chapters. Preparing, unsupported and unavailable are not textless. Partial or failed preparation returns an error. Use get_book_text_status for a read-only check without starting extraction. A long table of contents (a collected works can have tens of thousands of entries) comes in pages: the result then carries total and next; pass from=next for the following page, or titleQuery to find entries by title instead of paging. bookId defaults to the current book.",
+      "Read table of contents. view=navigation returns the original hierarchical TOC with versioned locations for open_book; ordinal is TOC order, never a read_chapter coordinate. Null locations are non-navigable headings. Default view=chapters returns the indexed table of contents. Each entry carries chapterIndex (an internal tool coordinate, NOT a printed chapter number) and the original title. Match the reader's chapter number/name against the title, including any part/volume; copy its chapterIndex without arithmetic. Front matter and unnumbered sections also have indices. In replies cite the title; never invent a chapter number from the index. chars = text length; blocks = how many paragraphs read_chapter can address in the chapter (pages when unit is page); one read returns up to 12000 chars. A TOC does not prove whether a topic appears in the prose: if the reader asks you to check coverage, continue with search_book_text or read_chapter in this same turn instead of offering to look later. Empty results carry textState. Only ready plus textless proves every required section was read successfully with no extractable text; available text can have no indexed chapters. Preparing, unsupported and unavailable are not textless. A long table of contents (a collected works can have tens of thousands of entries) comes in pages: the result then carries total and next; pass from=next for the following page, or titleQuery to find entries by title instead of paging. bookId defaults to the current book.",
     parameters: obj({
       bookId: opt(str()),
       view: opt(
@@ -222,23 +229,24 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
         );
       }
       if (view !== "chapters") throw new AppError("reader/invalid-target", "Unknown table of contents view");
+      const textState = await deps.bookText.prepare(target, { waitMs: TEXT_WAIT_MS, signal });
+      signal?.throwIfAborted();
       const toc = await deps.bookText.getToc(target);
-      if (toc.length === 0 && deps.bookText.getTextState) {
-        const state = await deps.bookText.getTextState(target);
-        if (state.status === "error" || state.status === "partial")
+      if (toc.length === 0) {
+        if (textState.status === "error" || textState.status === "partial")
           throw new AppError(
-            state.errorCode ?? "library/text-extraction-failed",
-            "Book text preparation failed or is incomplete",
+            textState.errorCode ?? "library/text-extraction-failed",
+            "The book's text could not be read, or only in part",
           );
         return textResult({
           chapters: [],
-          textState: state,
+          textState,
           note:
-            state.status === "preparing"
-              ? "Text preparation is running. Do not repeatedly retry in this turn."
-              : state.text === "textless"
+            textState.status === "preparing"
+              ? TEXT_STILL_BEING_READ
+              : textState.text === "textless"
                 ? "All required sections were read successfully and contain no extractable text. Do not retry the same extraction."
-                : state.text === "available"
+                : textState.text === "available"
                   ? "Text exists, but no chapters meet the current chapter indexing policy. Exact location search uses a separate source."
                   : "Derived text is not available. This is not evidence that the book has no text layer.",
         });
@@ -297,7 +305,7 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
       ),
       bookId: opt(str()),
     }),
-    execute: async (_id, params) => {
+    execute: async (_id, params, signal) => {
       const raw = params as {
         chapterIndex?: unknown;
         paragraph?: unknown;
@@ -345,6 +353,9 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
             `chapterIndex ${chapterIndex} (reader chapter index ${fence.readerChapterIndex ?? fence.throughChapterIndex}) is ${BEYOND_READER_POSITION}`,
           );
       }
+      const textState = await deps.bookText.prepare(target, { waitMs: TEXT_WAIT_MS, signal });
+      signal?.throwIfAborted();
+      if (textState.status === "preparing") return textResult({ textState, note: TEXT_STILL_BEING_READ });
       const [text, toc] = await Promise.all([
         deps.bookText.getChapterText(target, chapterIndex),
         deps.bookText.getToc(target),
@@ -489,6 +500,11 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
       if (fence) {
         throughChapterIndex = Math.min(throughChapterIndex ?? fence.throughChapterIndex, fence.throughChapterIndex);
       }
+      if (target) {
+        const textState = await deps.bookText.prepare(target, { waitMs: TEXT_WAIT_MS, signal });
+        signal?.throwIfAborted();
+        if (textState.status === "preparing") return textResult({ textState, note: TEXT_STILL_BEING_READ });
+      }
       // One hit more than shown tells whether there are more.
       const found = target
         ? await deps.bookText.searchText(
@@ -557,20 +573,5 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
     },
   };
 
-  const getTextState: AgentTool = {
-    name: "get_book_text_status",
-    label: "Book text status",
-    description:
-      "Read the local derived-text preparation state without starting extraction or downloading the book. Reports preparing, partial, unsupported, unavailable, error, or ready separately from actual text presence and indexed chapter count. Progress counts source sections, not chapters; available text may have no indexed chapters. bookId defaults to the current book. This status does not describe live location search or the book's knowledge graph.",
-    parameters: obj({ bookId: opt(str()) }),
-    execute: async (_id, params) =>
-      textResult(await deps.bookText.getTextState!(resolveBookId((params as { bookId?: string }).bookId))),
-  };
-  return [
-    ...(deps.bookText.getTextState ? [getTextState] : []),
-    getToc,
-    readChapter,
-    searchBookText,
-    ...buildPrepareBookTextTool(scope, deps),
-  ];
+  return [getToc, readChapter, searchBookText];
 }

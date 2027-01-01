@@ -63,7 +63,8 @@ test("save_bookmark captures the open reader position", async () => {
 
 test("save_bookmark refuses when no book is open", async () => {
   const { deps, tool } = fixture({ kind: "global", threadId: "global" });
-  await deps.reader.close();
+  const session = await deps.reader.getSession();
+  deps.reader.getSession = async () => ({ ...session, sessionId: null, bookId: null, location: null, status: "idle" });
   await expect(tool("save_bookmark").execute("s", { kind: "location" })).rejects.toMatchObject({
     code: "reader/no-session",
   });

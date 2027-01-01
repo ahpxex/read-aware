@@ -91,11 +91,6 @@ export const TOOL_DISCOVERY_HINTS: Readonly<Record<string, ToolDiscoveryHint>> =
     keywords: ["statistics", "duration", "hours", "minutes", "streak", "history", "how long", "time spent"],
   },
   get_reading_session: { keywords: ["position", "cursor", "selection", "current page", "where am"] },
-  get_book_text_status: { keywords: ["extraction", "indexed", "prepared"] },
-  prepare_book_text: {
-    keywords: ["extract", "index", "rebuild", "re-extract"],
-    companions: ["get_book_text_status"],
-  },
 
   // Annotations and bookmarks
   create_annotation: {
@@ -111,8 +106,7 @@ export const TOOL_DISCOVERY_HINTS: Readonly<Record<string, ToolDiscoveryHint>> =
   manage_bookmark: { keywords: ["saved place", "jump"], companions: ["list_bookmarks"] },
 
   // Book content beyond the core reading tools
-  // Its result reports the book's text status; an "unsearched" answer sends the model to check it.
-  find_book_locations: { keywords: ["locate", "exact text", "range", "where"], companions: ["get_book_text_status"] },
+  find_book_locations: { keywords: ["locate", "exact text", "range", "where"] },
   list_book_navigation_targets: { keywords: ["page list", "landmarks", "toc"] },
   draw_figure: { keywords: ["mind map", "timeline", "diagram", "chart", "graph", "draw", "visualize"] },
   list_book_images: {
@@ -125,10 +119,8 @@ export const TOOL_DISCOVERY_HINTS: Readonly<Record<string, ToolDiscoveryHint>> =
   },
   read_book_image: { keywords: ["picture", "figure", "look at", "describe"], companions: ["list_book_images"] },
   query_book_references: { keywords: ["footnote", "endnote", "citation"] },
-  manage_book_graph: { keywords: ["characters", "knowledge graph", "relationships", "digest"] },
 
   // Reader
-  navigate_reading: { keywords: ["next page", "previous page", "turn page", "go back", "close book", "chapter"] },
   control_read_aloud: { keywords: ["tts", "speech", "voice", "listen", "narrate", "audio"] },
   configure_reading_mode: { keywords: ["sentence mode", "focus mode", "scroll", "paged"] },
   reset_reading_settings: { keywords: ["defaults", "restore", "font", "theme"] },
@@ -138,7 +130,7 @@ export const TOOL_DISCOVERY_HINTS: Readonly<Record<string, ToolDiscoveryHint>> =
   update_user_profile: { keywords: ["about me", "edit profile"] },
 
   // Conversation
-  manage_conversation: { keywords: ["clear chat", "new thread", "rename chat", "history"] },
+  manage_conversation: { keywords: ["clear chat", "new thread", "switch conversation"] },
   ask_user_form: { keywords: ["several questions", "inputs"] },
 
   // Files
@@ -150,11 +142,7 @@ export const TOOL_DISCOVERY_HINTS: Readonly<Record<string, ToolDiscoveryHint>> =
   copy_to_clipboard: { keywords: ["copy", "paste"] },
 
   // App surface
-  get_workspace: { keywords: ["current screen", "selected books", "what is open"] },
-  navigate_app: {
-    keywords: ["go to", "open settings", "shelf", "statistics page", "notes page"],
-    companions: ["get_workspace"],
-  },
+  navigate_app: { keywords: ["go to", "open settings", "shelf", "statistics page", "notes page"] },
 
   // Sync and updates
   get_sync_status: { keywords: ["cloud", "devices", "last synced", "quota"] },
@@ -165,6 +153,4 @@ export const TOOL_DISCOVERY_HINTS: Readonly<Record<string, ToolDiscoveryHint>> =
   list_installed_plugins: { keywords: ["extensions", "addons"] },
   list_plugin_services: { keywords: ["plugin api"] },
   call_plugin_service: { keywords: ["plugin api"], companions: ["list_plugin_services"] },
-  list_plugin_schedules: { keywords: ["scheduled", "recurring", "automation"] },
-  manage_plugin_schedule: { keywords: ["scheduled", "recurring", "run now"], companions: ["list_plugin_schedules"] },
 };

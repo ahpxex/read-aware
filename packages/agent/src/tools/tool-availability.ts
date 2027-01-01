@@ -25,9 +25,7 @@ type ToolReadiness =
   | { kind: "image-input" }
   | {
       kind: "reader";
-      needs?: readonly ReaderNeed[];
-      /** Navigation also owns close and reload, so it stays available while the reader loads or fails. */
-      whileLoading?: boolean;
+      needs: readonly ReaderNeed[];
     };
 
 const readiness = new WeakMap<AgentTool, ToolReadiness>();
@@ -74,13 +72,12 @@ function check(
   if (context === null) return unavailable("host-readiness-failed");
   if (!context.session || !context.bookId) return unavailable("no-reader-session");
   if (scope.kind === "book" && context.bookId !== scope.bookId) return unavailable("scope-not-active");
-  if (need.whileLoading) return available;
   if (!context.ready) return unavailable("reader-not-ready");
   const missing: Record<ReaderNeed, string> = {
     modes: "no-reading-mode",
     playback: "read-aloud-unavailable",
   };
-  for (const item of need.needs ?? []) if (!context[item]) return unavailable(missing[item]);
+  for (const item of need.needs) if (!context[item]) return unavailable(missing[item]);
   return available;
 }
 

@@ -1,30 +1,26 @@
 import { describe, expect, test } from "bun:test";
-import type { Id } from "@read-aware/core";
+import type { BookTextSnapshot, Id } from "@read-aware/core";
 import { createInMemoryDeps } from "../testing/fixtures";
 import { buildBookTextTools } from "./book-text-tools";
 
 const BOOK = "status-book" as Id;
 
-type TextState = Awaited<
-  ReturnType<NonNullable<ReturnType<typeof createInMemoryDeps>["deps"]["bookText"]["getTextState"]>>
->;
+type TextState = BookTextSnapshot;
 
-function getTocWith(state: Pick<TextState, "status" | "text"> | undefined) {
+function getTocWith(state: Pick<TextState, "status" | "text">) {
   const { deps } = createInMemoryDeps({
     books: [{ id: BOOK, title: "Scanned Thing", status: "reading" }],
     chapters: { [BOOK]: [] },
   });
   const bookText = {
     ...deps.bookText,
-    getTextState: state
-      ? async (): Promise<TextState> => ({
-          bookId: BOOK,
-          contentVersion: "sha256:test",
-          chapterCount: 0,
-          progress: { total: 1, completed: 1, failed: 0, unsupported: 0 },
-          ...state,
-        })
-      : undefined,
+    prepare: async (): Promise<TextState> => ({
+      bookId: BOOK,
+      contentVersion: "sha256:test",
+      chapterCount: 0,
+      progress: { total: 1, completed: 1, failed: 0, unsupported: 0 },
+      ...state,
+    }),
   };
   const built = buildBookTextTools({ kind: "book", bookId: BOOK }, { ...deps, bookText });
   return built.find((tool) => tool.name === "get_toc")!;
@@ -44,48 +40,65 @@ describe("get_toc text-state honesty", () => {
   test("a book still being prepared reports it", async () => {
     const payload = JSON.parse(text(await getTocWith({ status: "preparing", text: "unknown" }).execute("t2", {})));
     expect(payload.textState.status).toBe("preparing");
-    expect(payload.note).toContain("Text preparation is running");
-  });
-
-  test("hosts without the text-state seam keep the bare empty list", async () => {
-    const payload = JSON.parse(text(await getTocWith(undefined).execute("t3", {})));
-    expect(Array.isArray(payload)).toBe(true);
-    expect(payload).toHaveLength(0);
+    expect(payload.note).toContain("still reading this book's text");
   });
 });
 
-test("the explicit status tool works in both scopes and never triggers extraction", async () => {
-  const { deps } = createInMemoryDeps();
-  let statusReads = 0;
-  const state = {
-    bookId: BOOK,
-    contentVersion: "sha256:test",
-    status: "preparing" as const,
-    text: "unknown" as const,
-    chapterCount: 0,
-    progress: { total: 9, completed: 2, failed: 1, unsupported: 0 },
-  };
-  const bookText = {
-    ...deps.bookText,
-    getToc: async () => {
-      throw Error("must not extract");
-    },
-    getTextState: async (id: Id) => {
-      expect(id).toBe(BOOK);
-      statusReads++;
-      return state;
-    },
-  };
+test("asking for a book's text waits for it, and a book still being read is never answered as an empty one", async () => {
   for (const scope of [
     { kind: "book" as const, bookId: BOOK },
     { kind: "global" as const, threadId: "status-test" },
   ]) {
-    const tool = buildBookTextTools(scope, { ...deps, bookText }).find((tool) => tool.name === "get_book_text_status")!;
-    expect(JSON.parse(text(await tool.execute("status", scope.kind === "book" ? {} : { bookId: BOOK })))).toEqual(
-      state,
-    );
+    const { deps } = createInMemoryDeps({
+      books: [{ id: BOOK, title: "Long PDF", status: "reading" }],
+      chapters: { [BOOK]: [{ title: "One", text: "The lighthouse keeper waited." }] },
+    });
+    const ready = deps.bookText.prepare;
+    const asked: Array<{ id: Id; waitMs: number }> = [];
+    let finished = false;
+    deps.bookText.prepare = async (id, options) => {
+      asked.push({ id, waitMs: options.waitMs });
+      if (finished) return ready(id, options);
+      return {
+        bookId: id,
+        contentVersion: "sha256:test",
+        status: "preparing",
+        text: "unknown",
+        chapterCount: 0,
+        progress: { total: 900, completed: 120, failed: 0, unsupported: 0 },
+      };
+    };
+    const listed = deps.bookText.getToc;
+    deps.bookText.getToc = async (id) => (finished ? listed(id) : []);
+    const calls = [
+      ["get_toc", {}],
+      ["read_chapter", { chapterIndex: 0 }],
+      ["search_book_text", { queries: ["lighthouse"] }],
+    ] as const;
+    const run = async () =>
+      Promise.all(
+        calls.map(async ([name, input]) =>
+          text(
+            await buildBookTextTools(scope, deps)
+              .find((tool) => tool.name === name)!
+              .execute(name, { ...input, bookId: BOOK }),
+          ),
+        ),
+      );
+    for (const answer of await run()) {
+      const { textState, note, hits } = JSON.parse(answer);
+      expect(textState.progress).toEqual({ total: 900, completed: 120, failed: 0, unsupported: 0 });
+      expect(note).toContain("says nothing about what the book contains");
+      expect(hits).toBeUndefined();
+    }
+    expect(asked).toHaveLength(3);
+    expect(asked.every(({ id, waitMs }) => id === BOOK && waitMs > 0)).toBe(true);
+    finished = true;
+    const [toc, chapter, found] = await run();
+    expect(toc).toContain('"One"');
+    expect(chapter).toContain("lighthouse keeper");
+    expect(JSON.parse(found!).hits).toHaveLength(1);
   }
-  expect(statusReads).toBe(2);
 });
 
 test("empty TOC preserves failed, unsupported, short-text and preparing distinctions", async () => {
@@ -104,7 +117,7 @@ test("empty TOC preserves failed, unsupported, short-text and preparing distinct
         bookText: {
           ...deps.bookText,
           getToc: async () => [],
-          getTextState: async () => ({
+          prepare: async () => ({
             bookId: BOOK,
             contentVersion: "v",
             status,
@@ -132,7 +145,7 @@ test("a status read failure is not converted into an empty TOC", async () => {
       bookText: {
         ...deps.bookText,
         getToc: async () => [],
-        getTextState: async () => {
+        prepare: async () => {
           throw error;
         },
       },

@@ -21,7 +21,6 @@ test("host discovery filters ambient failures, preserves recovery/queries and ex
   let tools = buildAgentTools(scope, deps),
     names = tools.map((tool) => tool.name);
   expect(names).not.toContain("control_read_aloud");
-  expect(names).toContain("navigate_reading");
   expect(names).toContain("get_reading_session");
   expect(names).toContain("open_book");
   const result = await tools
@@ -38,7 +37,7 @@ test("host discovery filters ambient failures, preserves recovery/queries and ex
   context = { ...ready(), bookId: "foreign" };
   tools = buildAgentTools(scope, deps);
   names = tools.map((tool) => tool.name);
-  expect(names).not.toContain("navigate_reading");
+  expect(names).not.toContain("control_read_aloud");
   context = ready();
   expect(buildAgentTools(scope, deps).some((tool) => tool.name === "control_read_aloud")).toBe(true);
 });

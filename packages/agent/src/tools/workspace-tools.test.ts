@@ -1,14 +1,15 @@
 import { expect, test } from "bun:test";
-import { AppError, type WorkspaceSnapshot } from "@read-aware/core";
+import { AppError } from "@read-aware/core";
 import { createInMemoryDeps } from "../testing/fixtures";
 import { buildAgentTools } from "./registry";
-import { workspaceToolSnapshot } from "./workspace-tools";
 
-test("both agent scopes use the shared workspace port with cancellation, guards and original failures", async () => {
-  for (const scope of [
-    { kind: "global", threadId: "global" },
-    { kind: "book", bookId: "book" },
-  ] as const) {
+const SCOPES = [
+  { kind: "global", threadId: "global" },
+  { kind: "book", bookId: "book" },
+] as const;
+
+test("both agent scopes open a page through the shared workspace port, with cancellation and original failures", async () => {
+  for (const scope of SCOPES) {
     const { deps } = createInMemoryDeps(),
       calls: unknown[] = [],
       error = new AppError("ui/superseded", "stale");
@@ -16,35 +17,29 @@ test("both agent scopes use the shared workspace port with cancellation, guards 
       calls.push(args);
       throw error;
     };
-    const tools = buildAgentTools(scope, deps),
-      tool = tools.find((t) => t.name === "navigate_app")!;
-    expect(tools.some((t) => t.name === "get_workspace")).toBe(true);
+    const tool = buildAgentTools(scope, deps).find((t) => t.name === "navigate_app")!;
     const abort = new AbortController();
-    expect(
-      await tool.execute("test", { target: { surface: "stats" }, expectedRevision: 2 }, abort.signal).catch((e) => e),
-    ).toBe(error);
-    expect(calls).toEqual([[{ surface: "stats" }, 2, abort.signal]]);
+    expect(await tool.execute("test", { target: { surface: "stats" } }, abort.signal).catch((e) => e)).toBe(error);
+    expect(calls).toEqual([[{ surface: "stats" }, abort.signal]]);
     abort.abort(error);
     await expect(tool.execute("test", { target: { surface: "stats" } }, abort.signal)).rejects.toBe(error);
     expect(calls.length).toBe(1);
   }
 });
-test("maximal JSON-escaped fields fit the model budget without losing selection continuation", () => {
-  const ids = Array.from({ length: 100 }, (_, n) => `${n}`.padStart(3, "0") + "\u0001".repeat(253));
-  const snapshot: WorkspaceSnapshot = {
-    revision: 10,
+
+test("a page is opened, never worked: selecting books and the command search are not offered", async () => {
+  const { deps } = createInMemoryDeps();
+  const tool = buildAgentTools(SCOPES[0], deps).find((t) => t.name === "navigate_app")!;
+  const answer = await tool.execute("go", { target: { surface: "settings", section: "dataSync" } });
+  expect(JSON.parse((answer.content[0] as { text: string }).text)).toEqual({
+    status: "completed",
     surface: "shelf",
-    collectionId: "\u0001".repeat(256),
-    settings: { open: true, section: `plugin:${"\u0001".repeat(256)}` },
-    search: { open: true, query: "\u0001".repeat(4096) },
-    selection: { active: true, total: 100, bookIds: ids, nextCursor: null },
-  };
-  const result = workspaceToolSnapshot(snapshot);
-  expect(JSON.stringify({ status: "completed", snapshot: result }).length).toBeLessThan(16_000);
-  expect(result.selection.bookIds.length).toBeGreaterThan(0);
-  expect(result.selection.bookIds.length).toBeLessThan(100);
-  expect(result.selection.nextCursor).toBe(result.selection.bookIds[result.selection.bookIds.length - 1]);
-  expect(result.selection.total).toBe(100);
-  expect(result.search.queryTruncated).toBe(true);
-  expect(snapshot.selection.bookIds.length).toBe(100);
+    collectionId: null,
+    settingsSection: "dataSync",
+  });
+  for (const target of [
+    { surface: "search", query: "x" },
+    { surface: "shelf", selection: { active: true, bookIds: ["b"] } },
+  ])
+    await expect(tool.execute("ui", { target })).rejects.toThrow("Validation failed");
 });

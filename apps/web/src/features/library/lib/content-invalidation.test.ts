@@ -8,7 +8,7 @@ import { buildVirtualFoliateBook } from "@/features/reader/lib/virtual-book";
 import { registerActiveBookContent, virtualContentVersion, withBookContent } from "./book-content-source";
 import { contentInvalidationRevision } from "./content-invalidation";
 import { readingRuntime } from "@/domain/reading-runtime";
-import { createReaderPort } from "@/features/ai/agent/ports/reader-port";
+import { createReadingDomain } from "@/domain/reading";
 
 test("formal plugin invalidation bypasses stale active content and rejects a read invalidated in flight", async () => {
   const bookId = "invalidation-book",
@@ -161,9 +161,10 @@ test("plugin reload and the Agent port share the current reader and enforce reti
     const receipt = await plugin.context.domains.reading!.commands!.reload({ sessionId: id });
     expect(receipt.location.contentVersion).toBe("new-1");
     expect(receipt.sessionId).not.toBe(id);
-    expect((await createReaderPort().reload(undefined, { sessionId: receipt.sessionId })).location.contentVersion).toBe(
-      "new-2",
-    );
+    expect(
+      (await createReadingDomain("agent").commands.reload(undefined, { sessionId: receipt.sessionId })).location
+        .contentVersion,
+    ).toBe("new-2");
     plugin.lifecycle.stop();
     expect(() => plugin.context.domains.reading!.commands!.reload()).toThrow();
   } finally {

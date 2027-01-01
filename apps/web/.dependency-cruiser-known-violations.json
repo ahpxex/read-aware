@@ -155,23 +155,6 @@
   {
     "type": "dependency",
     "from": "src/features/ai/agent/ports/index.ts",
-    "to": "src/features/plugins/runtime/plugin-scheduler.ts",
-    "unresolvedTo": "@/features/plugins/runtime/plugin-scheduler",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/ai/agent/ports/index.ts",
     "to": "src/features/plugins/runtime/plugin-services.ts",
     "unresolvedTo": "@/features/plugins/runtime/plugin-services",
     "dependencyTypes": [
@@ -6207,46 +6190,6 @@
   {
     "type": "cycle",
     "from": "src/domain/book-graph-tasks.ts",
-    "to": "src/features/ai/agent/agent-runtime.ts",
-    "unresolvedTo": "../features/ai/agent/agent-runtime",
-    "dependencyTypes": [
-      "local",
-      "dynamic-import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/features/ai/agent/agent-runtime.ts",
-        "dependencyTypes": [
-          "local",
-          "dynamic-import"
-        ]
-      },
-      {
-        "name": "src/features/ai/agent/ports/index.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/domain/book-graph-tasks.ts",
-        "dependencyTypes": [
-          "aliased",
-          "aliased-tsconfig",
-          "aliased-tsconfig-paths",
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
-    "from": "src/domain/book-graph-tasks.ts",
     "to": "src/services/operation-availability.ts",
     "unresolvedTo": "../services/operation-availability",
     "dependencyTypes": [
@@ -6509,56 +6452,6 @@
         "dependencyTypes": [
           "local",
           "type-only",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
-    "from": "src/features/ai/agent/ports/index.ts",
-    "to": "src/services/operation-availability.ts",
-    "unresolvedTo": "@/services/operation-availability",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/services/operation-availability.ts",
-        "dependencyTypes": [
-          "aliased",
-          "aliased-tsconfig",
-          "aliased-tsconfig-paths",
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/domain/book-graph-tasks.ts",
-        "dependencyTypes": [
-          "local",
-          "dynamic-import"
-        ]
-      },
-      {
-        "name": "src/features/ai/agent/agent-runtime.ts",
-        "dependencyTypes": [
-          "local",
-          "dynamic-import"
-        ]
-      },
-      {
-        "name": "src/features/ai/agent/ports/index.ts",
-        "dependencyTypes": [
-          "local",
           "import"
         ]
       }

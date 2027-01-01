@@ -31,7 +31,7 @@ export function unavailableDigestReport(reason: "boundary-unknown" | "no-toc"): 
  * pending chapter, so the check covers the whole backlog through the boundary, not the
  * chapters of one pass. Four million characters covers a long novel read to its end
  * (War and Peace is about 3.2M); a backlog past it, such as a collected works opened deep
- * inside, is left to the reader's explicit request.
+ * inside, gets its chapters a couple at a time as the reader asks about it in chat.
  */
 export const AUTOMATIC_DIGEST_BACKLOG_CHARS = 4_000_000;
 
@@ -65,7 +65,7 @@ export interface DigestMissingChaptersInput {
   /**
    * Automatic passes only: when the pending chapters would send more text than this,
    * the pass attempts nothing and reports `backlog-over-budget`. Targeted and rebuild
-   * passes are explicit requests and ignore it.
+   * passes are asked for and ignore it.
    */
   backlogChars?: number;
 }

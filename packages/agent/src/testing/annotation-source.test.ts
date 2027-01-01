@@ -124,7 +124,7 @@ test("reader session and navigation share the seeded book content version", asyn
     books: [{ id: "book", title: "Book", progressPercent: 0, status: "reading" }],
     chapters: { book: [{ text: "Selected sentence?" }] },
   });
-  for (const action of [async () => {}, () => deps.reader.openBook("book"), () => deps.reader.reload()]) {
+  for (const action of [async () => {}, () => deps.reader.openBook("book")]) {
     await action();
     const session = await deps.reader.getSession();
     const result = await deps.bookText.searchLocations({

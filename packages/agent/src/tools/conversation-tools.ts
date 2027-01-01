@@ -2,6 +2,7 @@
  * 会话工具（doc §6）：
  * - search_conversation：历史对话原话检索 ——「你上次怎么说的」必须靠原文，
  *   search_memory 只有提炼后的记忆点。
+ * - list_conversation_threads：全局对话的清单（id、标题、时间），供摘要与对话管理取 id。
  * - get_conversation_insights：某书线程的滚动摘要 —— 全局线程"问某本书聊过
  *   什么"的接口，而不是把子线程转录塞进上下文。
  */
@@ -11,8 +12,9 @@ import type { RuntimeDeps } from "../ports";
 import { turnsForModel } from "../runtime/history";
 import { threadScopeKey, type ThreadScope } from "../thread-scope";
 import { normalizeBookIdParam } from "./current-book";
+import { pageOf } from "./paging";
 import { textResult } from "./tool-result";
-import { arr, bool, num, obj, opt, str } from "@earendil-works/pi-schema";
+import { arr, bool, int, num, obj, opt, str } from "@earendil-works/pi-schema";
 
 export function buildConversationTools(scope: ThreadScope, deps: RuntimeDeps): AgentTool[] {
   const searchConversation: AgentTool = {
@@ -73,7 +75,7 @@ export function buildConversationTools(scope: ThreadScope, deps: RuntimeDeps): A
       "Read a stored rolling conversation summary, not verbatim history or a freshly generated summary. Choose bookId or threadId (global thread id), never both; omit both for this conversation. null means no stored summary, not no conversation. Summaries can lag recent turns. Available in global scope only; book scopes already receive their own rolling context.",
     parameters: obj({
       bookId: opt(str({ minLength: 1, maxLength: 256, description: "Book id" })),
-      threadId: opt(str({ minLength: 1, maxLength: 256, description: "Global thread id from get_conversation_state" })),
+      threadId: opt(str({ minLength: 1, maxLength: 256, description: "Global thread id from operation=threads" })),
     }),
     execute: async (_id, params, signal) => {
       signal?.throwIfAborted();
@@ -98,7 +100,32 @@ export function buildConversationTools(scope: ThreadScope, deps: RuntimeDeps): A
     },
   };
 
+  const listThreads: AgentTool = {
+    name: "list_conversation_threads",
+    label: "Conversations",
+    description:
+      "List the reader's global conversations, latest first: id, title, when it was last used, and which one this is (current). Conversations about a book are not in it: each book has one, under the book's id.",
+    parameters: obj({ offset: opt(int({ minimum: 0 })) }),
+    execute: async (_id, params, signal) => {
+      signal?.throwIfAborted();
+      const { offset = 0 } = params as { offset?: number };
+      const all = await deps.conversationControl.listThreads();
+      signal?.throwIfAborted();
+      const latest = [...all].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+      const { page, nextOffset } = pageOf(
+        latest.map(({ id, title, updatedAt }) => ({
+          id,
+          title: title?.slice(0, 200),
+          updatedAt,
+          ...(scope.kind === "global" && scope.threadId === id ? { current: true } : {}),
+        })),
+        { offset: Math.min(offset, all.length), chars: 12_000 },
+      );
+      return textResult({ threads: page, total: all.length, nextOffset });
+    },
+  };
+
   return scope.kind === "book"
     ? [searchConversation, getRecentTurns]
-    : [searchConversation, getRecentTurns, getConversationInsights];
+    : [searchConversation, getRecentTurns, listThreads, getConversationInsights];
 }

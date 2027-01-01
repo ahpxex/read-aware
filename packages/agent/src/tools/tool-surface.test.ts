@@ -104,7 +104,6 @@ const SURFACE_CASES: Record<string, Record<string, unknown>> = {
   present_web_images: { images: [{ id: "unavailable-image", caption: "Source image" }] },
   web_search: { query: "example" },
   web_fetch: { url: "https://example.com/" },
-  get_conversation_state: {},
   get_sync_status: {},
   get_software_update: {},
   sync_now: {},
@@ -114,8 +113,6 @@ const SURFACE_CASES: Record<string, Record<string, unknown>> = {
   check_book_files: {},
   list_duplicate_books: {},
   merge_duplicate_books: { bookId: BOOK_ID },
-  list_plugin_schedules: {},
-  manage_plugin_schedule: { action: "pause", pluginId: "fixture", id: "refresh" },
   manage_conversation: { action: "create" },
   list_installed_plugins: {},
   copy_to_clipboard: { text: "Requested text" },
@@ -127,7 +124,6 @@ const SURFACE_CASES: Record<string, Record<string, unknown>> = {
     image: { bookId: BOOK_ID, contentVersion: "v1", sectionIndex: 0, index: 0 },
     caption: "The house",
   },
-  get_workspace: {},
   navigate_app: { target: { surface: "stats" } },
   list_books: {},
   get_book_overview: { bookId: BOOK_ID },
@@ -159,14 +155,12 @@ const SURFACE_CASES: Record<string, Record<string, unknown>> = {
   manage_memory: { action: "inspect", memoryId: "surface-memory" },
   classify_book: { action: "inspect", bookId: BOOK_ID },
   set_spoiler_protection: { enabled: true },
-  manage_book_graph: { action: "list", bookId: BOOK_ID },
   remember: { content: "The reader enjoys locked-room mysteries.", scope: "user", kind: "preference" },
   search_conversation: { queries: ["clue"] },
   get_recent_turns: {},
+  list_conversation_threads: {},
   get_conversation_insights: { bookId: BOOK_ID },
   get_toc: { bookId: BOOK_ID },
-  get_book_text_status: { bookId: BOOK_ID },
-  prepare_book_text: { bookId: BOOK_ID },
   get_navigation_toc: { bookId: BOOK_ID },
   list_book_navigation_targets: { bookId: BOOK_ID, contentVersion: "v1", kind: "pages" },
   find_book_locations: { bookId: BOOK_ID, query: "Victor" },
@@ -184,7 +178,6 @@ const SURFACE_CASES: Record<string, Record<string, unknown>> = {
   },
   open_book: { bookId: BOOK_ID },
   get_reading_session: {},
-  navigate_reading: { action: "next" },
   control_read_aloud: { action: "stop" },
   configure_reading_mode: { active: false },
   ask_user_form: { title: "Reading plan", fields: [{ id: "pace", kind: "text", label: "Pages per day" }] },
@@ -261,8 +254,8 @@ describe("tool surface contract", () => {
       )) {
         if (
           scope.kind === "book" &&
-          // Only the global form of this family reads a stored summary.
-          name === "get_conversation_insights"
+          // Only the global form of this family reads a stored summary or lists the conversations.
+          ["get_conversation_insights", "list_conversation_threads"].includes(name)
         )
           continue;
         const params = structuredClone(SURFACE_CASES[name]);
@@ -388,23 +381,6 @@ describe("tool surface contract", () => {
         deps.sync.requestSync = async () => ({ status: "completed", snapshot: await deps.sync.snapshot() });
         deps.library.startImportResource = async () => importTask;
         deps.library.getImportTask = async () => importTask;
-        if (name === "manage_plugin_schedule") {
-          const schedule = {
-            pluginId: "fixture",
-            id: "refresh",
-            label: "Refresh",
-            everyMinutes: 60,
-            paused: false,
-            running: false,
-            lastStartedAt: null,
-            lastFinishedAt: null,
-            lastSuccessAt: null,
-            lastOutcome: null,
-            lastErrorCode: null,
-          };
-          deps.schedules.list = async () => ({ schedules: [schedule], total: 1, nextOffset: null });
-          deps.schedules.control = async () => ({ status: "completed", schedule: { ...schedule, paused: true } });
-        }
         if (name === "manage_memory")
           params.memoryId = (
             await deps.memory.saveMemory({

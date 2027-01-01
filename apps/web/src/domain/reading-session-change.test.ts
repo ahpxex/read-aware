@@ -119,8 +119,8 @@ test("granted plugin and Agent use the same attributed state; callers cannot sup
     await reading.commands!.goTo({ cfi: "plugin", origin: "user" } as never);
     expect((await reading.queries.session()).change).toEqual({ origin: "plugin:session-change", reason: "navigate" });
     const agent = createReaderPort();
-    await agent.step("next");
-    expect((await agent.getSession()).change).toEqual({ origin: "agent", reason: "step" });
+    await agent.goTo({ cfi: "agent" });
+    expect((await agent.getSession()).change).toEqual({ origin: "agent", reason: "navigate" });
     await createReadingDomain("user").commands.back();
     expect((await agent.getSession()).change).toEqual({ origin: "user", reason: "back" });
     await Bun.sleep(0);

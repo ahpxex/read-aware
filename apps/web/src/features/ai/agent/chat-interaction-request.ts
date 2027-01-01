@@ -23,7 +23,6 @@ export function toChatInteractionRequest(request: UserInteractionRequest): ChatI
         kind: "permission",
         action: request.action,
         subject: request.subject,
-        ...(request.maxChapters === undefined ? {} : { maxChapters: request.maxChapters }),
         ...(request.onboardingSeeds === undefined ? {} : { onboardingSeeds: structuredClone(request.onboardingSeeds) }),
       };
 }

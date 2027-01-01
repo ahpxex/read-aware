@@ -2,6 +2,7 @@ import { expect, mock, test } from "bun:test";
 import { act, StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
+import type { ReaderStyles } from "@/features/settings/lib/reader-css";
 import type { ReaderSettings } from "@/features/settings/lib/reader-settings";
 import type { FoliateRenderer, FoliateView } from "../lib/foliate-engine";
 import { actorCause, causalActor, eventCause, stampEventCause } from "@/platform/domain-actor";
@@ -66,8 +67,8 @@ if (process.env.READER_TYPOGRAPHY_CASE === "1") {
       layouts: object[] = [],
       pageColors: object[] = [];
     const renderer = {
-      setStyles(css: string, context: object) {
-        rendered.push({ css, context });
+      setStyles({ fontFaces, rules }: ReaderStyles, context: object) {
+        rendered.push({ css: fontFaces + rules, context });
       },
       getContents() {
         return [];

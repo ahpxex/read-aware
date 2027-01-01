@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import { getDefaultStore, useAtomValue } from "jotai";
 import {
-  buildReaderContentCss,
+  buildReaderStyles,
   readerFontWeightsNeeded,
   readerPageLayout,
   type ReaderPageLayout,
@@ -192,7 +192,7 @@ export function useReaderTypography({
       const palette = resolveReaderPalette(settings.theme, pluginThemes, display);
       const apply = (fontFaceCss: string) => {
         renderer.setStyles(
-          buildReaderContentCss(settings, {
+          buildReaderStyles(settings, {
             palette,
             fontFaceCss,
             pluginFont,

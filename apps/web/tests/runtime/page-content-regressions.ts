@@ -12,7 +12,7 @@ import type {
   PluginPageRequest,
   RegisteredPageContent,
 } from "@/features/plugins/lib/plugin-types";
-import { buildReaderContentCss, readerPageLayout } from "@/features/settings/lib/reader-css";
+import { buildReaderStyles, readerPageLayout } from "@/features/settings/lib/reader-css";
 import { DEFAULT_READER_SETTINGS, type ReaderSettings } from "@/features/settings/lib/reader-settings";
 import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 import { rendererOf } from "./runtime-assertions";
@@ -125,7 +125,7 @@ export async function runPageContentRegressions(ViewClass: typeof View, only: st
       return layout;
     };
     lay(null);
-    renderer.setStyles(buildReaderContentCss(settings, { palette: BUILTIN_READER_PALETTES.warm }));
+    renderer.setStyles(buildReaderStyles(settings, { palette: BUILTIN_READER_PALETTES.warm }));
     view.addEventListener("load", (event) => controller.sectionLoaded((event as CustomEvent<LoadDetail>).detail.doc));
     view.addEventListener("create-overlay", () => controller.overlayReady());
     view.addEventListener("relocate", () => controller.relocated());

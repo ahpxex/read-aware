@@ -19,11 +19,7 @@ import type { Highlight, Note } from "@/features/annotations";
 import type { FoliateView } from "@/features/reader/lib/foliate-engine";
 import { reconcileAnnotationMarks, registerHighlightDrawing } from "@/features/reader/lib/highlight-renderer";
 import { markReaderScript } from "@/features/reader/lib/reader-document-layout";
-import {
-  buildReaderContentCss,
-  layoutForReadingMode,
-  readerLayoutAttributes,
-} from "@/features/settings/lib/reader-css";
+import { buildReaderStyles, layoutForReadingMode, readerLayoutAttributes } from "@/features/settings/lib/reader-css";
 import type { ReaderSettings } from "@/features/settings/lib/reader-settings";
 import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 import {
@@ -155,7 +151,7 @@ async function checkPage(ViewClass: typeof View, input: Page): Promise<void> {
       ...readerLayoutAttributes(settings, "paginated-single", 900, 1, 1000),
     }))
       renderer.setAttribute(name, value);
-    renderer.setStyles(buildReaderContentCss(settings, { palette: BUILTIN_READER_PALETTES.warm }));
+    renderer.setStyles(buildReaderStyles(settings, { palette: BUILTIN_READER_PALETTES.warm }));
     await view.goTo(0);
     const { doc, overlayer } = renderer.getContents()[0]!;
     await doc.fonts.ready;

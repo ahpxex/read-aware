@@ -842,6 +842,37 @@ export async function runPaginatorRegressions(PaginatorClass: typeof Paginator):
         dispose(renderer, urls);
       }
     });
+    await check(`${flow} new rules leave the faces loaded, though their address no longer answers`, async () => {
+      const fontUrl = URL.createObjectURL(
+        new Blob(
+          [await (await fetch("/foliate-js/vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf")).arrayBuffer()],
+          { type: "font/ttf" },
+        ),
+      );
+      const fontFaces = `@font-face{font-family:"RA Kept Test";src:url("${fontUrl}") format("truetype")}`;
+      const rules = (color: string) =>
+        `body{color:${color} !important;font-family:"RA Kept Test", monospace !important}`;
+      const urls = [page("First ".repeat(50))];
+      const renderer = mount();
+      try {
+        renderer.setAttribute("flow", flow);
+        renderer.setStyles({ fontFaces, rules: rules("rgb(10, 20, 30)") });
+        renderer.open({ sections: urls.map((url, id) => ({ id, size: 1000, load: () => url })) });
+        await renderer.goTo({ index: 0 });
+        const { doc } = renderer.getContents()[0]!;
+        const faces = [...doc.fonts];
+        equal(faces.map((face) => face.status).join(), "loaded");
+        // The process that held the bytes is gone.
+        URL.revokeObjectURL(fontUrl);
+        renderer.setStyles({ fontFaces, rules: rules("rgb(40, 50, 60)") });
+        equal(getComputedStyle(doc.body).color, "rgb(40, 50, 60)");
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        if ([...doc.fonts][0] !== faces[0]) throw new Error("The face was loaded again for a change of color");
+        equal(faces[0]?.status, "loaded");
+      } finally {
+        dispose(renderer, urls);
+      }
+    });
     await check(`${flow} a font set that reports loading with no face loading lays the section out once`, async () => {
       const urls = [page("First ".repeat(200))];
       const renderer = mount();

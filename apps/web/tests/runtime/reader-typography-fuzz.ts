@@ -10,6 +10,7 @@ import fc from "fast-check";
 import type { Paginator } from "@foliate/paginator";
 import {
   buildReaderContentCss,
+  buildReaderStyles,
   layoutForReadingMode,
   readerLayoutAttributes,
   readerTextMargins,
@@ -181,8 +182,7 @@ async function show(PaginatorClass: typeof Paginator, { settings, width, height,
     renderer.addEventListener("load", (event) =>
       markReaderScript((event as CustomEvent<{ doc: Document }>).detail.doc),
     );
-    const sheet = buildReaderContentCss(settings, { palette: BUILTIN_READER_PALETTES.warm });
-    renderer.setStyles(sheet);
+    renderer.setStyles(buildReaderStyles(settings, { palette: BUILTIN_READER_PALETTES.warm }));
     renderer.open({ sections: [{ id: 0, size: 100, load: () => url }] });
     await renderer.goTo({ index: 0 });
     const doc = renderer.getContents()[0]!.doc;

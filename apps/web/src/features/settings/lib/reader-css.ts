@@ -625,9 +625,9 @@ function textIndentCss(indent: string | null): string {
 
 /**
  * Everything registry-dependent a reader stylesheet needs, resolved by the
- * caller: the palette behind the (possibly plugin-contributed) theme, any
- * `@font-face` rules to inline (curated download blobs or plugin folder
- * URLs), and the registered plugin font behind a `plugin:` font selection.
+ * caller: the palette behind the (possibly plugin-contributed) theme, the
+ * `@font-face` rules of the font chosen (empty for a system font), and the
+ * registered plugin font behind a `plugin:` font selection.
  */
 export type ReaderContentAssets = {
   palette: ReaderPalette;
@@ -674,16 +674,26 @@ const flowMargins = (before: string, after: string, ends = "0") =>
     .map(([side, size]) => `margin-${side}: ${size} !important;`)
     .join(" ");
 
+/** The two stylesheets a book's page is set with, as the engine takes them (`setStyles`). */
+export type ReaderStyles = { fontFaces: string; rules: string };
+
 /**
- * Build the stylesheet injected into the foliate section iframe.
- *
- * `assets.fontFaceCss` carries the `@font-face` rules for the active webfont
- * (curated fonts with their on-demand blob URLs, plugin fonts with their
- * folder URLs) so the book renders in it; it's empty for system fonts, which
- * need no @font-face. See `curated-font-loader` / `plugin-theme`.
+ * What the foliate section iframes are styled with. The `@font-face` rules
+ * (see `curated-font-loader` / `plugin-theme`) are a stylesheet of their own:
+ * a document whose stylesheet is rewritten loads every face in it again, so
+ * beside the colors they would be loaded anew for each theme tried, the text
+ * standing in the fallback font meanwhile, and for good if a face's address
+ * no longer answers.
  */
+export function buildReaderStyles(settings: ReaderSettings, assets: ReaderContentAssets): ReaderStyles {
+  return {
+    fontFaces: `${assets.fontFaceCss ?? ""}${hanPunctuation(settings.fontFamily)?.css ?? ""}`,
+    rules: buildReaderContentCss(settings, assets),
+  };
+}
+
+/** The rules a book's page is set by, without the faces they name (see `buildReaderStyles`). */
 export function buildReaderContentCss(settings: ReaderSettings, assets: ReaderContentAssets): string {
-  const fontFaceCss = assets.fontFaceCss ?? "";
   const fontFamily = resolveReaderFontStack(settings.fontFamily, assets.pluginFont);
   const typography = resolveReaderTypography(settings);
   const fontSize = inBookPx(typography.fontSize);
@@ -704,7 +714,6 @@ export function buildReaderContentCss(settings: ReaderSettings, assets: ReaderCo
   // (body, p, …) matching every namespace, as they do today.
   return `
     @namespace epub url("http://www.idpf.org/2007/ops");
-    ${fontFaceCss}${punctuation?.css ?? ""}
     html {
       background: ${theme.background ? "transparent" : theme.bg} !important;
       /* As the app around the page, so the same face at the same weight looks

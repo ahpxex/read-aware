@@ -1,6 +1,6 @@
 import type { Paginator } from "@foliate/paginator";
 import {
-  buildReaderContentCss,
+  buildReaderStyles,
   layoutForReadingMode,
   readerLayoutAttributes,
   resolveReaderFontStack,
@@ -57,7 +57,7 @@ export async function runCustomTypographyRegressions(PaginatorClass: typeof Pagi
         "max-column-count": String(maxColumnCount),
         ...readerLayoutAttributes(settings, mode, width, width > height ? maxColumnCount : 1, height),
       });
-      renderer.setStyles(buildReaderContentCss(settings, { palette: BUILTIN_READER_PALETTES.warm }));
+      renderer.setStyles(buildReaderStyles(settings, { palette: BUILTIN_READER_PALETTES.warm }));
       renderer.open({ sections: [{ id: 0, size: 100, load: () => url }] });
       await renderer.goTo({ index: 0 });
       const doc = renderer.getContents()[0]!.doc;

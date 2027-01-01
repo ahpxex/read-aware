@@ -3,7 +3,7 @@ import { buildChapterMap } from "@foliate/chapter-map";
 import type { View } from "@foliate/view";
 import type { LoadDetail } from "@foliate/renderer";
 import { markReaderChapterStarts, readerChapterStarts } from "@/features/reader/lib/reader-document-layout";
-import { buildReaderContentCss } from "@/features/settings/lib/reader-css";
+import { buildReaderStyles } from "@/features/settings/lib/reader-css";
 import { DEFAULT_READER_SETTINGS } from "@/features/settings/lib/reader-settings";
 import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 import { readingVisibleText } from "@/features/reader/lib/reading-visible-text";
@@ -76,7 +76,7 @@ export async function runChapterRegressions(ViewClass: typeof View): Promise<Res
           "max-inline-size": "700px",
         });
         renderer.setStyles(
-          buildReaderContentCss(
+          buildReaderStyles(
             { ...DEFAULT_READER_SETTINGS, fontFamily: "system:serif", readingMode: mode },
             { palette: BUILTIN_READER_PALETTES.warm },
           ),

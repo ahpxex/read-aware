@@ -9,6 +9,7 @@ import {
 import { BUILTIN_READER_PALETTES } from "./reader-theme";
 import {
   buildReaderContentCss,
+  buildReaderStyles,
   getReaderPreviewStyle,
   type ReaderSide,
   readerLayoutAttributes,
@@ -19,19 +20,27 @@ import {
 } from "./reader-css";
 
 describe("buildReaderContentCss", () => {
-  const build = (fontFaceCss?: string) =>
-    buildReaderContentCss(DEFAULT_READER_SETTINGS, {
-      palette: BUILTIN_READER_PALETTES.dark,
-      fontFaceCss,
-    });
+  const build = () => buildReaderContentCss(DEFAULT_READER_SETTINGS, { palette: BUILTIN_READER_PALETTES.dark });
 
-  test("declares the epub namespace before any rule, even with @font-face", () => {
-    const css = build("@font-face { font-family: X; src: url(x.woff2); }");
-    const namespaceAt = css.indexOf("@namespace");
+  test("declares the epub namespace before any rule", () => {
+    expect(build().trimStart()).toStartWith("@namespace");
+  });
 
-    expect(namespaceAt).toBeGreaterThanOrEqual(0);
-    expect(namespaceAt).toBeLessThan(css.indexOf("@font-face"));
-    expect(namespaceAt).toBeLessThan(css.indexOf("html {"));
+  test("no choice but the font's touches the stylesheet that loads the faces", () => {
+    const face = "@font-face { font-family: X; src: url(x.woff2); }";
+    const styles = (settings: Partial<ReaderSettings>, palette = BUILTIN_READER_PALETTES.warm) =>
+      buildReaderStyles({ ...DEFAULT_READER_SETTINGS, ...settings }, { palette, fontFaceCss: face });
+    const before = styles({});
+    expect(before.fontFaces).toContain(face);
+    for (const after of [
+      styles({}, BUILTIN_READER_PALETTES.dark),
+      styles({ fontSize: "large" }),
+      styles({ lineSpacing: "compact", textAlign: "justify" }),
+    ]) {
+      expect(after.rules).not.toBe(before.rules);
+      expect(after.rules).not.toContain("@font-face");
+      expect(after.fontFaces).toBe(before.fontFaces);
+    }
   });
 
   test("forces the theme color onto every element, so a pinned near-black loses", () => {

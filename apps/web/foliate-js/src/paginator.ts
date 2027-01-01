@@ -27,7 +27,9 @@ import type {
   NativeInputBridge,
 } from "./renderer.js";
 
-type Styles = string | [string, string] | null | undefined;
+/** The host's stylesheet for every section, or that and the `@font-face` rules
+ * it names, kept apart (see `#applyStyles`). */
+type Styles = string | { fontFaces: string; rules: string } | null | undefined;
 
 /** A one-finger page drag: the last finger position, the page it started on,
  * and its travel samples for {@link swipePageStep}. */
@@ -185,7 +187,7 @@ export class Paginator extends HTMLElement {
   #styles: Styles;
   #styleRevision = 0;
   #layoutValues = new Map<string, string | null>();
-  #styleMap = new WeakMap<Document, [HTMLStyleElement, HTMLStyleElement]>();
+  #styleMap = new WeakMap<Document, { fontFaces: HTMLStyleElement; rules: HTMLStyleElement }>();
   #mediaQuery = matchMedia("(prefers-color-scheme: dark)");
   #mediaQueryListener;
   #scrollBounds: [number, number, number] = [0, 0, 0];
@@ -1561,11 +1563,11 @@ export class Paginator extends HTMLElement {
         (doc) => {
           if (!live()) return;
           if (doc.head) {
-            const before = doc.createElement("style"),
-              after = doc.createElement("style");
-            doc.head.prepend(before);
-            doc.head.append(after);
-            this.#styleMap.set(doc, [before, after]);
+            const fontFaces = doc.createElement("style"),
+              rules = doc.createElement("style");
+            // After the publisher's, whose face of the same name would win.
+            doc.head.append(fontFaces, rules);
+            this.#styleMap.set(doc, { fontFaces, rules });
           }
           this.#applyStyles(view);
           this.dispatchEvent(new CustomEvent("load", { detail: { doc, index, context } }));
@@ -2209,14 +2211,17 @@ export class Paginator extends HTMLElement {
   #applyStyles(view: SectionView) {
     const doc = view.document;
     if (!doc) return;
-    const $$styles = this.#styleMap.get(doc);
-    if (!$$styles) return;
-    const [$beforeStyle, $style] = $$styles;
-    const [before, after] = Array.isArray(this.#styles) ? this.#styles : ["", this.#styles ?? ""];
-    if ($beforeStyle.textContent === before && $style.textContent === after) return;
+    const elements = this.#styleMap.get(doc);
+    if (!elements) return;
+    const { fontFaces, rules } =
+      typeof this.#styles === "object" && this.#styles ? this.#styles : { fontFaces: "", rules: this.#styles ?? "" };
+    const facesChanged = elements.fontFaces.textContent !== fontFaces;
+    if (!facesChanged && elements.rules.textContent === rules) return;
     const revision = this.#styleRevision;
-    $beforeStyle.textContent = before;
-    $style.textContent = after;
+    // Written only when they change: rewriting a stylesheet loads its faces
+    // again, and the text would leave its font for as long as that takes.
+    if (facesChanged) elements.fontFaces.textContent = fontFaces;
+    elements.rules.textContent = rules;
     // A section still loading is laid out with these styles in its first pass.
     if (!view.ready) return;
     // Once per frame, whatever the number of stylesheets set in it. The pass

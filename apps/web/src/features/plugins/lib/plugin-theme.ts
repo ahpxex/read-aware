@@ -405,7 +405,7 @@ html[data-theme][data-skin="${ref}"] body {
  * `@font-face` rules for one plugin font, served straight from the plugin
  * folder over `raplugin://` (allowed by the desktop CSP's font-src). The same
  * string is injected into the app document (picker/preview) and the reader
- * section iframes (via `buildReaderContentCss`'s fontFaceCss slot).
+ * section iframes (via `buildReaderStyles`'s fontFaceCss slot).
  */
 export function buildPluginFontFaceCss(
   font: { family: string; files: PluginFontFile[] },

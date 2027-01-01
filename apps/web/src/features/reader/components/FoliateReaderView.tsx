@@ -149,6 +149,7 @@ import {
   markReaderInlineMedia,
   markReaderJustified,
   markReaderScript,
+  markReaderHangingLines,
   normalizeReaderTextSizes,
 } from "../lib/reader-document-layout";
 import {
@@ -2397,7 +2398,10 @@ export function FoliateReaderView({
             openingActor,
             resetPosition ? null : initialProgress?.readingMode,
           );
-        if (view.renderer) view.renderer.inputBridge = readingNativeInput;
+        if (view.renderer) {
+          view.renderer.inputBridge = readingNativeInput;
+          view.renderer.unreadableText = t("unreadablePart");
+        }
         if (view.renderer && "setChapterStarts" in view.renderer) view.renderer.setChapterStarts(chapterStarts);
 
         const book = view.book;
@@ -2606,6 +2610,7 @@ export function FoliateReaderView({
           const { doc, content } = (event as CustomEvent<FoliateEnterLayoutDetail>).detail;
           markReaderJustified(doc);
           normalizeReaderTextSizes(doc, content);
+          markReaderHangingLines(doc, content);
         };
 
         const onCreateOverlay = (event: Event) => {

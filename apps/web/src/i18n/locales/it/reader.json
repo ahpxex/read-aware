@@ -285,6 +285,7 @@
     "deleteFailed": "Impossibile eliminare l’annotazione"
   },
   "openErrorTitle": "Impossibile aprire questo libro",
+  "unreadablePart": "Il file di questa parte manca o è danneggiato e non può essere mostrato. Puoi continuare a leggere dalla pagina successiva.",
   "navigationErrorTitle": "Impossibile andare a quel punto",
   "continueReading": "Continua a leggere",
   "headerFooter": {

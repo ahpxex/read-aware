@@ -5,7 +5,10 @@ import { getMetadata } from "./epub-metadata.js";
 import { getDisplayOptions, getHTMLFragment, getPageSpread, parseNav, parseNCX } from "./epub-navigation.js";
 import { Encryption, Resources } from "./epub-resources.js";
 import type { Archive, ManifestItem, SHA1 } from "./epub-resources.js";
+import { parseContentDocument, parsePackageDocument, picturePage } from "./epub-document.js";
 import { Loader } from "./epub-loader.js";
+import { entryFinder } from "./entry-names.js";
+import { BookParseError } from "./errors.js";
 import { MediaOverlay } from "./media-overlay.js";
 
 export class EPUB implements Book {
@@ -13,7 +16,6 @@ export class EPUB implements Book {
   readonly loadBlob: Archive["loadBlob"];
   readonly getSize: Archive["getSize"];
   readonly #resourceURL: Archive["resourceURL"];
-  readonly parser = new DOMParser();
   sections: BookSection[] = [];
   metadata: BookMetadata = {};
   rendition: Rendition = {};
@@ -27,15 +29,18 @@ export class EPUB implements Book {
   #loader: Loader | undefined;
   #encryption: Encryption;
   #overlays = new Set<MediaOverlay>();
+  readonly #picturePages = new Map<string, ManifestItem>();
   /** READAWARE: section index by its id, so resolving a TOC of tens of thousands of hrefs stays linear. */
   #sectionIndexById: { sections: BookSection[]; byId: Map<string, number> } | null = null;
   #closed = false;
 
-  constructor({ loadText, loadBlob, getSize, resourceURL, sha1 }: Archive & { sha1?: SHA1 }) {
-    this.loadText = loadText;
-    this.loadBlob = loadBlob;
-    this.getSize = getSize;
-    this.#resourceURL = resourceURL;
+  constructor({ entries, loadText, loadBlob, getSize, resourceURL, sha1 }: Archive & { sha1?: SHA1 }) {
+    const find = entries && entryFinder(entries.map(({ filename }) => filename));
+    const entry = (name: string) => find?.(name) ?? name;
+    this.loadText = (name) => loadText(entry(name));
+    this.loadBlob = (name) => loadBlob(entry(name));
+    this.getSize = (name) => getSize(entry(name));
+    this.#resourceURL = resourceURL && ((name) => resourceURL(entry(name)));
     this.#encryption = new Encryption(sha1);
   }
   get resources(): Resources {
@@ -44,11 +49,7 @@ export class EPUB implements Book {
   }
   async #loadXML(uri: string): Promise<Document | null> {
     const text = await this.loadText(uri);
-    if (text == null) return null;
-    const doc = this.parser.parseFromString(text, MIME.XML);
-    const error = doc.querySelector("parsererror");
-    if (error) throw new Error(`XML parsing error: ${uri}\n${error.textContent}`);
-    return doc;
+    return text == null ? null : parsePackageDocument(text, uri);
   }
   async init(): Promise<this> {
     try {
@@ -74,7 +75,10 @@ export class EPUB implements Book {
     this.#resources = new Resources(opf, (href) => resolveURL(href, opfPath));
     const loader = new Loader(
       {
-        loadText: this.loadText,
+        loadText: (href) => {
+          const picture = this.#picturePages.get(href);
+          return picture ? this.#picturePage(picture) : this.loadText(href);
+        },
         loadBlob: async (href) => {
           const blob = await this.loadBlob(href);
           return blob ? this.#encryption.decode(href, blob) : null;
@@ -91,18 +95,21 @@ export class EPUB implements Book {
     );
     this.#loader = loader;
     this.transformTarget = loader.eventTarget;
+    // Some converters mark every file as not of the reading order. Then the
+    // mark says nothing, and the files are read in the order they stand in.
+    const ordered = this.resources.spine.some(({ linear }) => linear !== "no");
     this.sections = this.resources.spine.map(({ item, linear, properties, cfi }) => ({
       id: item.href,
-      linear,
+      linear: ordered ? linear : null,
       cfi,
       size: this.getSize(item.href) ?? 0,
       pageSpread: getPageSpread(properties),
       load: async () => {
-        const url = await loader.loadItem(item);
-        if (!url) throw new Error(`EPUB section was not loaded: ${item.href}`);
+        const url = await loader.loadItem(this.#pageOf(item));
+        if (!url) throw new BookParseError(`EPUB section is not in the archive: ${item.href}`);
         return url;
       },
-      unload: () => loader.unloadItem(item),
+      unload: () => loader.unloadItem(this.#pageOf(item)),
       createDocument: () => this.loadDocument(item),
       getImageStyles: async (doc, signal) => {
         const sheets: { text: string; resolveHref: (href: string) => string }[] = [];
@@ -181,10 +188,7 @@ export class EPUB implements Book {
     this.rendition = rendition;
     this.media = media;
     this.dir = this.resources.pageProgressionDirection;
-    const display = getDisplayOptions(
-      (await this.#loadXML("META-INF/com.apple.ibooks.display-options.xml")) ??
-        (await this.#loadXML("META-INF/com.kobobooks.display-options.xml")),
-    );
+    const display = await this.#displayOptions();
     if (display?.fixedLayout === "true") this.rendition.layout ??= "pre-paginated";
     const firstLinear = this.sections.find((section) => section.linear !== "no");
     if (display?.openToSpread === "false" && firstLinear)
@@ -192,16 +196,39 @@ export class EPUB implements Book {
     if (this.#closed) throw new Error("EPUB was closed");
     return this;
   }
-  async loadDocument(item: ManifestItem): Promise<Document> {
-    const text = await this.loadText(item.href);
-    if (text == null) throw new Error(`Missing EPUB document: ${item.href}`);
-    const type = item.mediaType === MIME.SVG ? MIME.SVG : item.mediaType === MIME.HTML ? MIME.HTML : MIME.XHTML;
-    const doc = this.parser.parseFromString(text, type);
-    if (type === MIME.XHTML && (doc.querySelector("parsererror") || !doc.documentElement.namespaceURI)) {
-      console.warn(`Parsing invalid EPUB XHTML as HTML: ${item.href}`);
-      return this.parser.parseFromString(text, MIME.HTML);
+  /** What another reading system was told about the layout; a book is read without it. */
+  async #displayOptions() {
+    try {
+      return getDisplayOptions(
+        (await this.#loadXML("META-INF/com.apple.ibooks.display-options.xml")) ??
+          (await this.#loadXML("META-INF/com.kobobooks.display-options.xml")),
+      );
+    } catch (error) {
+      console.warn("Could not read EPUB display options", error);
+      return undefined;
     }
-    return doc;
+  }
+  /**
+   * READAWARE: the page to lay out for an item of the reading order. A
+   * picture by itself is no document the columns can be built in, so it gets
+   * a page around it; a fixed-layout page is shown as it is.
+   */
+  #pageOf(item: ManifestItem): ManifestItem {
+    if (!item.mediaType.startsWith("image/") || this.rendition.layout === "pre-paginated") return item;
+    const href = `${item.href}#page`;
+    this.#picturePages.set(href, item);
+    return { ...item, href, mediaType: MIME.XHTML };
+  }
+  async #picturePage(item: ManifestItem): Promise<string | null> {
+    if (item.mediaType !== MIME.SVG) return picturePage(item.href);
+    const svg = await this.loadText(item.href);
+    return svg == null ? null : picturePage(item.href, svg);
+  }
+  async loadDocument(item: ManifestItem): Promise<Document> {
+    const page = this.#pageOf(item);
+    const text = await (page === item ? this.loadText(item.href) : this.#picturePage(item));
+    if (text == null) throw new BookParseError(`EPUB document is not in the archive: ${item.href}`);
+    return parseContentDocument(text, page.mediaType, item.href).doc;
   }
   getMediaOverlay(): MediaOverlay {
     const overlay = new MediaOverlay(this, (href) => this.#loadXML(href));

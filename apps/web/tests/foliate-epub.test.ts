@@ -275,7 +275,7 @@ test("EPUB missing optional resources degrade, but missing chapter documents fai
       if (typeof src !== "string") throw new Error("Unexpected page source");
       expect(await (await fetch(src)).text()).toContain("Hello");
       fixture.files.delete("OPS/two.xhtml");
-      await expect(Promise.resolve(book.sections[1].load())).rejects.toThrow("section was not loaded");
+      await expect(Promise.resolve(book.sections[1].load())).rejects.toMatchObject({ code: "book/parse-failed" });
     } finally {
       book.destroy();
     }

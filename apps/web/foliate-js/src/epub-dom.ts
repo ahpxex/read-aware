@@ -28,8 +28,9 @@ export const getElementText = (element?: Element | null) =>
   (element?.textContent ?? "").replace(/[\t\n\f\r ]+/g, " ").replace(/^ | $/g, "");
 
 export const childGetter = (doc: Document, ns: string) => {
-  // Some older publications omit namespaces altogether.
-  const useNS = doc.lookupNamespaceURI(null) === ns || !!doc.lookupPrefix(ns);
+  // Some older publications omit namespaces altogether, or name this one only
+  // for a prefix they put on attributes.
+  const useNS = doc.documentElement.namespaceURI === ns;
   const matches = (element: Element, name: string) =>
     element.localName === name && (!useNS || element.namespaceURI === ns);
   return {

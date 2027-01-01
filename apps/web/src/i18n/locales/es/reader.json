@@ -285,6 +285,7 @@
     "deleteFailed": "No se pudo eliminar la anotación"
   },
   "openErrorTitle": "No se pudo abrir este libro",
+  "unreadablePart": "El archivo de esta parte falta o está dañado y no se puede mostrar. Puedes seguir leyendo en la página siguiente.",
   "navigationErrorTitle": "No se pudo ir a esa ubicación",
   "continueReading": "Continuar leyendo",
   "headerFooter": {

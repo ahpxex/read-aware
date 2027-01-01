@@ -1,11 +1,7 @@
 export interface ZipEntry {
   filename: string;
   uncompressedSize: number;
-  getData<T>(writer: T): Promise<T extends TextWriter ? string : Blob>;
-}
-
-export class TextWriter {
-  private readonly writerType: 'text';
+  getData(writer: BlobWriter): Promise<Blob>;
 }
 
 export class BlobWriter {

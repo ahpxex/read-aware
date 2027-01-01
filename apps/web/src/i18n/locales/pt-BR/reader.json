@@ -285,6 +285,7 @@
     "deleteFailed": "Não foi possível excluir a anotação"
   },
   "openErrorTitle": "Não foi possível abrir este livro",
+  "unreadablePart": "O arquivo desta parte está ausente ou danificado e não pode ser exibido. Você pode continuar lendo na próxima página.",
   "navigationErrorTitle": "Não foi possível ir para essa posição",
   "continueReading": "Continuar lendo",
   "headerFooter": {

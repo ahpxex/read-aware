@@ -84,6 +84,23 @@ test("a section past the content query budget is still searched, to its last hit
     expect(result.textStatus).toBe("available");
   }));
 
+test("a chapter that cannot be read is passed over, and the book is searched to its end", () =>
+  withDom(async () => {
+    document.body.innerHTML = "<p>a needle</p>";
+    const damaged = async () => {
+      throw Object.assign(new Error("Entry is unreadable"), { code: "book/parse-failed" });
+    };
+    const section = { id: "one", size: 100, load: () => "", createDocument: () => document };
+    const result = await search({ sections: [section, { ...section, createDocument: damaged }, section] });
+    expect(result.hits.map((hit) => hit.sectionIndex)).toEqual([0, 2]);
+    expect(result).toMatchObject({ scannedSections: 3, nextCursor: null, textStatus: "available" });
+    // What may be there the next time is no reason to say that nothing was found.
+    const unreached = async () => {
+      throw new Error("The file is not on this device yet");
+    };
+    expect(search({ sections: [section, { ...section, createDocument: unreached }] })).rejects.toThrow("not on this");
+  }));
+
 test("PDF text hits carry no block text", async () => {
   const result = await search(pdfBook("needle"));
   expect(result.hits).toHaveLength(1);

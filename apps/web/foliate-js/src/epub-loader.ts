@@ -1,9 +1,10 @@
 import type { MaybePromise, ResourceTransformDetail } from "./book.js";
 import type { Archive, ManifestItem, Resources } from "./epub-resources.js";
 import { NS, MIME, isExternal, resolveURL } from "./epub-dom.js";
+import { parseContentDocument } from "./epub-document.js";
+import { BookParseError, isParseFailure } from "./errors.js";
 
 export type ResourceLoadDetail = { type: string; isScript: boolean; allow: MaybePromise<boolean> };
-class MissingResourceError extends Error {}
 
 // RegExp match records retain capture groups and offsets without the loosely
 // typed variadic callback used by String.replace.
@@ -59,7 +60,7 @@ export class Loader {
     parent?: string,
   ): Promise<string | null> {
     const originalData = Promise.resolve(data).then((value) => {
-      if (value == null) throw new MissingResourceError(`Missing EPUB resource: ${href}`);
+      if (value == null) throw new BookParseError(`Missing EPUB resource: ${href}`);
       return value;
     });
     // A listener can replace the promise; otherwise the awaited data below
@@ -72,10 +73,11 @@ export class Loader {
     try {
       transformed = await Promise.all([detail.data, detail.type]);
     } catch (error) {
-      // A missing illustration must not hide the rest of the chapter.
-      // Section loaders separately require their own document URL.
-      if (!(error instanceof MissingResourceError)) throw error;
-      console.warn(error.message);
+      // A missing illustration or a damaged stylesheet must not hide the
+      // rest of the chapter. Section loaders separately require their own
+      // document URL.
+      if (!isParseFailure(error)) throw error;
+      console.warn(`EPUB resource is left out: ${href}`, error);
       return null;
     }
     const [newData, newType] = transformed;
@@ -166,13 +168,7 @@ export class Loader {
     }
     if (text == null) return this.createURL(href, text, mediaType, parent);
     if (isDocumentType(mediaType)) {
-      let doc = new DOMParser().parseFromString(text, mediaType);
-      let type = mediaType;
-      if (mediaType === MIME.XHTML && (doc.querySelector("parsererror") || !doc.documentElement.namespaceURI)) {
-        console.warn(doc.querySelector("parsererror")?.textContent ?? "Invalid XHTML");
-        type = MIME.HTML;
-        doc = new DOMParser().parseFromString(text, type);
-      }
+      const { doc, type } = parseContentDocument(text, mediaType, href);
       for (const node of Array.from(doc.childNodes)) {
         if (node.nodeType !== Node.PROCESSING_INSTRUCTION_NODE) continue;
         const data = node.nodeValue ?? "";
@@ -208,16 +204,29 @@ export class Loader {
           ),
         );
       for (const element of doc.querySelectorAll("style"))
-        if (element.textContent) element.textContent = await this.#replaceCSS(element.textContent, href, parents);
+        if (element.textContent) element.textContent = await this.#replaceInlineCSS(element.textContent, href, parents);
       for (const element of doc.querySelectorAll("[style]"))
-        element.setAttribute("style", await this.#replaceCSS(element.getAttribute("style") ?? "", href, parents));
-      return this.createURL(href, new XMLSerializer().serializeToString(doc), type, parent);
+        element.setAttribute("style", await this.#replaceInlineCSS(element.getAttribute("style") ?? "", href, parents));
+      // Without a doctype HTML is laid out as browsers of 1998 did, and XHTML never is.
+      const doctype = type === MIME.HTML && !doc.doctype ? "<!DOCTYPE html>" : "";
+      return this.createURL(href, doctype + new XMLSerializer().serializeToString(doc), type, parent);
     }
     const result =
       mediaType === MIME.CSS
         ? await this.#replaceCSS(text, href, parents)
         : await this.#replaceString(text, href, parents);
     return this.createURL(href, result, mediaType, parent);
+  }
+  /** Styles written in a document are the book's stylesheet as much as a file of them is, and whoever adapts one adapts the other. */
+  async #replaceInlineCSS(text: string, href: string, parents: string[]): Promise<string> {
+    const detail: ResourceTransformDetail = {
+      name: href,
+      type: MIME.CSS,
+      data: await this.#replaceCSS(text, href, parents),
+    };
+    this.eventTarget.dispatchEvent(new CustomEvent<ResourceTransformDetail>("data", { detail }));
+    const data = await detail.data;
+    return typeof data === "string" ? data : data.text();
   }
   async #replaceCSS(text: string, href: string, parents: string[]) {
     const urls = await replaceSeries(

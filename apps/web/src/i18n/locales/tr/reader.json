@@ -283,6 +283,7 @@
     "deleteFailed": "İşaret silinemedi"
   },
   "openErrorTitle": "Bu kitap açılamadı",
+  "unreadablePart": "Bu bölümün dosyası eksik ya da bozuk olduğu için gösterilemiyor. Okumaya sonraki sayfadan devam edebilirsiniz.",
   "navigationErrorTitle": "O konuma gidilemedi",
   "continueReading": "Okumaya devam et",
   "headerFooter": {

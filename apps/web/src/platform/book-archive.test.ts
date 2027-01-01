@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { AppError } from "@read-aware/core";
 import { openBookArchive, type BookArchivePort } from "./book-archive";
 
 function fixture(overrides: Partial<BookArchivePort> = {}) {
@@ -46,6 +47,19 @@ test("the package documents are fetched together once; other documents are asked
   expect(archive.getSize("OEBPS/content.opf")).toBe(10);
   expect(archive.getSize("absent")).toBe(0);
   expect(archive.entries).toContainEqual({ filename: "OEBPS/Text/one.xhtml" });
+});
+
+test("a damaged package document does not keep the sound ones from being read", async () => {
+  const { port } = fixture();
+  const { texts } = port;
+  port.texts = async (bookId, version, names) => {
+    if (names.includes("OEBPS/toc.ncx")) throw new AppError("book/parse-failed", "Entry is unreadable");
+    return texts(bookId, version, names);
+  };
+  const archive = (await openBookArchive("book-1", "book.epub", "application/epub+zip", port))!;
+  expect(await archive.loadText("META-INF/container.xml")).toBe("<container/>");
+  expect(await archive.loadText("OEBPS/content.opf")).toBe("<package/>");
+  await expect((async () => archive.loadText("OEBPS/toc.ncx"))()).rejects.toMatchObject({ code: "book/parse-failed" });
 });
 
 test("a resource is named by a URL pinned to the content, with the entry as one encoded segment", async () => {

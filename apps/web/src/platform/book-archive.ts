@@ -60,7 +60,11 @@ export async function openBookArchive(
   if (ahead.length) {
     const texts = port.texts(bookId, contentVersion, ahead);
     ahead.forEach((entry, index) => {
-      const text = texts.then((values) => values[index] ?? null);
+      const text = texts.then(
+        (values) => values[index] ?? null,
+        // One damaged document fails them all; each then answers for itself.
+        async () => (await port.texts(bookId, contentVersion, [entry]))[0] ?? null,
+      );
       // A failure belongs to whoever reads the document; one nobody reads is not a failure to report.
       text.catch(() => {});
       sentAhead.set(entry, text);

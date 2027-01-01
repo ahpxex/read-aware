@@ -10,6 +10,8 @@ import {
 } from "./paginator-geometry.js";
 import type { Anchor, Book, BookSection, MaybePromise, ResolvedNavigation, ResourceTransformDetail } from "./book.js";
 
+import { MIME } from "./epub-dom.js";
+import { loadSection } from "./unreadable-section.js";
 import type { Overlayer } from "./overlayer.js";
 import type { Dimensions } from "./viewport.js";
 import { discreteSwipeStep, swipePageStep, type SwipeSample } from "./page-swipe.js";
@@ -35,7 +37,27 @@ type Styles = string | { fontFaces: string; rules: string } | null | undefined;
  * and its travel samples for {@link swipePageStep}. */
 type TouchState = { x: number; y: number; page: number; samples: SwipeSample[]; pinched?: boolean };
 
-type SectionEntry = { index: number; view: SectionView; release: () => void };
+/** A change to the resident window under way (see `#stableViewport`). */
+type HeldPlace = {
+  /** Where the surface was scrolled, less what moved it since other than the reader. */
+  start: number;
+  /** Where the text the reader is looking at was on the surface. */
+  offset: number;
+  /** The scroll position last accounted for. */
+  seen: number;
+  /** The reader has moved since. */
+  moved: boolean;
+  surfaceOffset: () => number;
+};
+
+type SectionEntry = {
+  index: number;
+  view: SectionView;
+  release: () => void;
+  /** On the scroll surface to be looked at: whether it belongs to the strip is not decided yet (see `#extend`). */
+  joining?: boolean;
+};
+const isThere = ({ view, joining }: SectionEntry) => view.ready && !joining;
 
 /** A layout batch that holds the thread longer than this waits for the reader to pause for `READER_PAUSE_MS`. */
 const LONG_BATCH_MS = 32;
@@ -93,6 +115,8 @@ const animate = (
 // NOTE: everything here assumes the so-called "negative scroll type" for RTL
 export class Paginator extends HTMLElement {
   inputBridge?: NativeInputBridge;
+  /** What the page in the place of an unreadable section says (see `loadSection`). */
+  unreadableText = "";
   #inputRevision = 0;
   #focusRequest: object | undefined;
   bookDir: string | null | undefined;
@@ -154,6 +178,7 @@ export class Paginator extends HTMLElement {
   #scrolledAt = 0;
   #maintainAgain = false;
   #windowing = 0;
+  readonly #held = new Set<HeldPlace>();
   #layingOut = false;
   #deferredLayout = false;
   /** A container size reported while a build or a paused scroll layer held the
@@ -406,6 +431,7 @@ export class Paginator extends HTMLElement {
       "scroll",
       () => {
         this.#scrolledAt = performance.now();
+        this.#followReader();
         if (!this.scrolled || this.#windowing || this.#maintainFrame !== undefined) return;
         this.#maintainFrame = requestAnimationFrame(() => {
           this.#maintainFrame = undefined;
@@ -637,7 +663,7 @@ export class Paginator extends HTMLElement {
       "data",
       (event) => {
         const { detail } = event as CustomEvent<ResourceTransformDetail>;
-        if (detail.type !== "text/css") return;
+        if (detail.type !== MIME.CSS) return;
         // A book's `vw` means the reading column it is laid out in, which side
         // panels can make narrower than the window; `vh` stays the window's.
         const w = this.getBoundingClientRect().width || innerWidth;
@@ -647,7 +673,7 @@ export class Paginator extends HTMLElement {
             ? data
             : data
                 // unprefix as most of the props are (only) supported unprefixed
-                .replace(/([{\s;])-epub-/gi, "$1")
+                .replace(/(^|[{\s;])-epub-/gi, "$1")
                 // replace vw and vh as they cause problems with layout
                 .replace(/(\d*\.?\d+)vw/gi, (_: string, d: string) => (parseFloat(d) * w) / 100 + "px")
                 .replace(/(\d*\.?\d+)vh/gi, (_: string, d: string) => (parseFloat(d) * h) / 100 + "px")
@@ -677,6 +703,7 @@ export class Paginator extends HTMLElement {
     this.#cancelIdleLayout?.();
     this.#cancelIdleLayout = undefined;
     for (const entry of this.#entries) if (entry !== keep) this.#dropEntry(entry);
+    if (keep) keep.joining = false;
     this.#chapterToken++;
     this.#chapterEdges = {};
     this.#extensionFailed = {};
@@ -771,21 +798,24 @@ export class Paginator extends HTMLElement {
    * document to lay out, or the chapter's next source file to load. */
   hasPendingContent(dir: -1 | 1): boolean {
     if (!this.scrolled) return false;
-    const edge = dir < 0 ? this.#entries[0] : this.#entries.at(-1);
-    return (!!edge && edge.view.ready && edge.view.hasDeferred(dir)) || this.#hasPendingSource(dir);
+    const edge = this.#edge(dir);
+    return (!!edge && edge.view.hasDeferred(dir)) || this.#hasPendingSource(dir);
+  }
+  /**
+   * The outermost section in `dir` that is there to be read. One still loading
+   * is nowhere yet, nor is one that may be left out again: taken for the edge,
+   * its neighbour was the next page, and a reader who turned before it had
+   * arrived never saw it.
+   */
+  #edge(dir: -1 | 1): SectionEntry | undefined {
+    return dir < 0 ? this.#entries.find(isThere) : this.#entries.findLast(isThere);
   }
   /** Whether the chapter continues in a source file beyond its resident edge in `dir`. */
   #hasPendingSource(dir: -1 | 1): boolean {
     if (!this.scrolled || !this.#chapterStarts.size) return false;
-    const edge = dir < 0 ? this.#entries[0] : this.#entries.at(-1);
-    // An edge still loading has no chapter knowledge yet; it is not pending.
-    // Neither is one whose own document is not laid out to its end.
-    return (
-      !!edge &&
-      edge.view.ready &&
-      !edge.view.hasDeferred(dir) &&
-      !(dir < 0 ? this.#isChapterStart(edge) : this.#isChapterEnd(edge))
-    );
+    const edge = this.#edge(dir);
+    // One whose own document is not laid out to its end goes on in itself first.
+    return !!edge && !edge.view.hasDeferred(dir) && !(dir < 0 ? this.#isChapterStart(edge) : this.#isChapterEnd(edge));
   }
   /** Make the part under the viewport start the active document. */
   #activateVisible(context: object = {}) {
@@ -793,9 +823,8 @@ export class Paginator extends HTMLElement {
     const position = this.start + this.#margin;
     const entry =
       this.#entries.find(
-        ({ view }) =>
-          view.ready && this.#viewOffset(view) + view.element.getBoundingClientRect()[this.sideProp] > position,
-      ) ?? this.#entries.findLast(({ view }) => view.ready);
+        (entry) => isThere(entry) && this.#viewOffset(entry.view) + this.#extentOf(entry) > position,
+      ) ?? this.#entries.findLast(isThere);
     if (entry) this.#activate(entry, context);
   }
   /** Begin a change to the resident window. Returns the function that ends
@@ -813,32 +842,50 @@ export class Paginator extends HTMLElement {
     // scroll-surface coordinates, so a browser clamp of the scroll offset
     // during the change (a surface that briefly shrinks) cannot mislead.
     const frame = this.#view?.document?.defaultView?.frameElement;
-    const axis = this.#vertical ? "left" : "top";
-    const sign = this.#vertical ? -1 : 1;
+    const vertical = this.#vertical;
+    const sign = vertical ? -1 : 1;
     // Content of the document itself may join before what is laid out (see
     // LayoutWindow). The frame does not move for it; the first block that was
     // already there does, and with it everything the reader is looking at.
     const block = this.#view?.windowStart;
-    const surfaceOffset = () =>
-      frame
-        ? frame.getBoundingClientRect()[axis] +
-          (block?.isConnected ? block.getBoundingClientRect()[axis] : 0) +
-          sign * this.start
-        : 0;
-    const startBefore = this.start,
-      offsetBefore = surfaceOffset();
+    // Vertical text begins at the right, and what joins it comes in at the
+    // left: everything is measured from the right edge, which stays.
+    const surfaceOffset = () => {
+      if (!frame) return 0;
+      const surface = frame.getBoundingClientRect();
+      const first = block?.isConnected ? block.getBoundingClientRect() : null;
+      const origin = vertical
+        ? surface.right + (first ? first.right - surface.width : 0)
+        : surface.top + (first ? first.top : 0);
+      return origin + sign * this.start;
+    };
+    const held: HeldPlace = {
+      start: this.start,
+      offset: surfaceOffset(),
+      seen: this.start,
+      moved: false,
+      surfaceOffset,
+    };
     // Whether the reader is still where they were last anchored: their
     // anchor then names this place better than whatever is on screen at the
     // moment (a chapter opened at its start, above a picture still loading).
-    const anchored = Math.abs(startBefore - this.#anchoredScroll) <= 1;
+    const anchored = Math.abs(held.start - this.#anchoredScroll) <= 1;
     this.#windowing++;
+    this.#held.add(held);
+    // The displacement is measured here; an engine that corrects for it by
+    // itself would have it corrected twice.
+    this.#container.style.setProperty("overflow-anchor", "none");
     let ended = false;
     return () => {
       if (ended) return;
       ended = true;
       this.#windowing--;
+      this.#followReader();
+      this.#held.delete(held);
+      if (!this.#held.size) this.#container.style.removeProperty("overflow-anchor");
       if (!frame || !frame.isConnected) return;
-      const start = Math.max(0, startBefore + sign * (surfaceOffset() - offsetBefore));
+      const startBefore = held.start;
+      const start = Math.max(0, startBefore + sign * (surfaceOffset() - held.offset));
       const last = this.#entries.at(-1);
       // Keep the surface long enough to hold the position (see setScrollExtent).
       if (last) last.view.setScrollExtent(start + this.size - this.#viewOffset(last.view));
@@ -848,7 +895,7 @@ export class Paginator extends HTMLElement {
       }
       // The same content is on screen, where it was: the reading anchor
       // still names it, however far the surface moved under it.
-      if (sameContent || anchored) {
+      if (sameContent || (anchored && !held.moved)) {
         this.#anchoredScroll += this.start - startBefore;
         return;
       }
@@ -863,6 +910,37 @@ export class Paginator extends HTMLElement {
         this.#anchoredScroll = this.start;
       }
     };
+  }
+  /**
+   * The surface was scrolled while its window is changing. A source file takes
+   * a while to join, and the reader reads on meanwhile: what they moved is
+   * theirs to keep, and putting the surface back where it was when the load
+   * began took their page turn back. A surface that shrank under them leaves
+   * the scroller at its very end; that is the browser's doing and is undone.
+   */
+  #followReader() {
+    if (!this.#held.size) return;
+    const now = this.start;
+    const clamped = now >= this.#scrollLimit - 1;
+    for (const held of this.#held) {
+      const moved = now - held.seen;
+      held.seen = now;
+      if (Math.abs(moved) < 1 || (moved < 0 && clamped)) continue;
+      held.start += moved;
+      held.moved = true;
+    }
+  }
+  /** The surface was put where it belongs while its window is changing: hold that place from here on. */
+  #holdFromHere() {
+    for (const held of this.#held) {
+      held.start = held.seen = this.start;
+      held.offset = held.surfaceOffset();
+    }
+  }
+  /** How far the surface can be scrolled. */
+  get #scrollLimit() {
+    const { scrollHeight, clientHeight, scrollWidth, clientWidth } = this.#container;
+    return this.#vertical ? scrollWidth - clientWidth : scrollHeight - clientHeight;
   }
   #withStableViewport<T>(mutate: () => T): T {
     const end = this.#stableViewport();
@@ -1391,6 +1469,7 @@ export class Paginator extends HTMLElement {
     if ((reason === "snap" || smooth) && this.hasAttribute("animated"))
       return animate(element[scrollProp], offset, 300, easeOutQuad, (x) => {
         element[scrollProp] = x;
+        this.#followReader();
         this.#scrollFeedback = { position: element[scrollProp], context };
         this.#moved();
       }).then(() => {
@@ -1399,6 +1478,9 @@ export class Paginator extends HTMLElement {
       });
     else {
       element[scrollProp] = offset;
+      // A turn moves the reader on; anything else here says where they are.
+      if (reason === null) this.#followReader();
+      else this.#holdFromHere();
       this.#scrollFeedback = { position: element[scrollProp], context };
       this.#scrollBounds = [offset, this.atStart ? 0 : size, this.atEnd ? 0 : size];
       this.#afterScroll(reason, context);
@@ -1454,6 +1536,11 @@ export class Paginator extends HTMLElement {
     const newPage = Math.round(anchor * (textPages - 1));
     await this.#scrollToPage(newPage + 1, reason, false, context);
   }
+  /** The page shown, as the fraction `#scrollToAnchor` finds it by. */
+  #pagePlace(): number {
+    const last = this.pages - 3;
+    return last > 0 ? Math.max(0, Math.min(1, (this.page - 1) / last)) : 0;
+  }
   /** What shows of the section now, or `step` pages on (paginated flow). */
   #getVisibleRange(step = 0) {
     const doc = this.#view?.document;
@@ -1498,7 +1585,10 @@ export class Paginator extends HTMLElement {
     }
     // don't set new anchor if relocation was to scroll to anchor
     if (reason !== "selection" && reason !== "navigation" && reason !== "anchor") {
-      this.#anchor = range;
+      // A page with nothing on it has no text to hold on to, and the range
+      // found for it is the section's start: a layout settling just after the
+      // turn would take the reader back there, every time they turned.
+      this.#anchor = !this.scrolled && range.collapsed ? this.#pagePlace() : range;
       this.#anchorIndex = this.#index;
       this.#anchorContext = context;
     } else this.#justAnchored = true;
@@ -1535,12 +1625,12 @@ export class Paginator extends HTMLElement {
     openAt?: (doc: Document) => Anchor | undefined,
   ): Promise<SectionEntry | undefined> {
     const section = this.sections[index];
-    const src = await section.load();
+    const { src, release: unload } = await loadSection(section, this.unreadableText);
     let released = false;
     const release = () => {
       if (!released) {
         released = true;
-        section.unload?.();
+        unload();
       }
     };
     if (!live()) {
@@ -1560,6 +1650,12 @@ export class Paginator extends HTMLElement {
     // arranges the host differently, is still measured then.
     let measured: (Dimensions & { vertical: boolean }) | undefined;
     const { view } = entry;
+    // Joining others, it takes no room until it has something to put there:
+    // the reader would scroll into an empty screen.
+    if (!replace) {
+      entry.joining = true;
+      view.element.style.display = "none";
+    }
     if (!this.#view) this.#activate(entry);
     try {
       await view.load(
@@ -1582,6 +1678,7 @@ export class Paginator extends HTMLElement {
         () => {
           const { width, height } = this.readingArea;
           measured = { width, height, vertical: this.#vertical };
+          view.element.style.display = "flex";
         },
       );
       if (!live()) {
@@ -1717,7 +1814,7 @@ export class Paginator extends HTMLElement {
   }
   /** Lay out one more batch at the resident edge in `dir`, when that edge's document has one waiting. */
   #growEdge(dir: -1 | 1): boolean {
-    const edge = dir < 0 ? this.#entries[0] : this.#entries.at(-1);
+    const edge = this.#edge(dir);
     if (!edge?.view.hasDeferred(dir)) return false;
     const settle = this.#stableViewport({ sameContent: true });
     try {
@@ -1865,6 +1962,14 @@ export class Paginator extends HTMLElement {
     this.#runIdleMaintenance = run;
     this.#cancelIdleMaintenance = this.#whenIdle(run);
   }
+  #extentOf({ view }: SectionEntry): number {
+    return view.element.getBoundingClientRect()[this.sideProp];
+  }
+  /** What is joining at that end of the strip takes up. It may be left out again, so a turn stops short of it. */
+  #joiningExtent(dir: -1 | 1): number {
+    const outermost = this.#entries.at(dir < 0 ? 0 : -1);
+    return outermost?.joining ? this.#extentOf(outermost) : 0;
+  }
   /** Load the chapter's next source in `dir` onto the resident edge.
    * Resolves true when a source was added. */
   #extend(dir: -1 | 1, context: object = {}): Promise<boolean> {
@@ -1873,7 +1978,7 @@ export class Paginator extends HTMLElement {
     const run = (async () => {
       const token = this.#chapterToken;
       const live = () => token === this.#chapterToken && this.scrolled;
-      const edge = dir < 0 ? this.#entries[0] : this.#entries.at(-1);
+      const edge = this.#edge(dir);
       if (!edge || !this.#hasPendingSource(dir)) return false;
       const index = this.#adjacentIndex(dir, edge.index);
       if (index === undefined) return false;
@@ -1895,12 +2000,16 @@ export class Paginator extends HTMLElement {
         }
         if (!next || !live()) return false;
         next.view.selectChapter(dir < 0 ? 1 : 0);
-        if (dir > 0 && next.view.startsChapter) {
+        // Nor does a strip turn a corner: lines that run the other way (the
+        // colophon of a book set vertically) scroll the other way too.
+        const turnsCorner = next.view.vertical !== edge.view.vertical;
+        if (turnsCorner || (dir > 0 && next.view.startsChapter)) {
           this.#dropEntry(next);
-          this.#chapterEdges.last = edge.index;
+          this.#chapterEdges[dir > 0 ? "last" : "first"] = edge.index;
           this.#updateChapterEdges();
           return false;
         }
+        next.joining = false;
         if (dir < 0 && next.view.startsChapter) this.#chapterEdges.first = next.index;
         this.#updateChapterEdges();
         return true;
@@ -2020,8 +2129,9 @@ export class Paginator extends HTMLElement {
   async #scrollPrev(distance: number | undefined, context: object): Promise<boolean | undefined> {
     if (!this.#view) return true;
     if (this.scrolled) {
-      if (this.start > 0)
-        return this.#scrollTo(Math.max(0, this.start - (distance ?? this.#screenful)), null, true, context).then(
+      const top = this.#joiningExtent(-1);
+      if (this.start > top)
+        return this.#scrollTo(Math.max(top, this.start - (distance ?? this.#screenful)), null, true, context).then(
           () => false,
         );
       // The chapter continues above but is not resident yet: bring it
@@ -2041,17 +2151,32 @@ export class Paginator extends HTMLElement {
   async #scrollNext(distance: number | undefined, context: object): Promise<boolean | undefined> {
     if (!this.#view) return true;
     if (this.scrolled) {
-      if (this.viewSize - this.end > 2)
+      const extent = this.viewSize - this.#joiningExtent(1);
+      if (extent - this.end > 2)
         return this.#scrollTo(
-          Math.min(this.viewSize, this.start + (distance || this.#screenful)),
+          Math.min(extent === this.viewSize ? extent : extent - this.size, this.start + (distance || this.#screenful)),
           null,
           true,
           context,
         ).then(() => false);
-      if (this.#growEdge(1)) return this.#scrollNext(distance, context);
+      // What was on the screen before more comes in below it. Going on by a
+      // whole screen from a short end would pass over what came in under it.
+      const seen = Math.min(this.size, extent - this.start) - (this.size - this.#screenful);
+      const goOn = () => {
+        const step = Math.min(distance || this.#screenful, seen);
+        if (this.viewSize - this.end > 2 && step > this.size / 8) return this.#scrollNext(step, context);
+        this.#afterScroll(null, context);
+        return false;
+      };
+      if (this.#growEdge(1)) return goOn();
       if (this.#hasPendingSource(1)) {
         delete this.#extensionFailed[1];
-        if (await this.#extend(1, context)) return this.#scrollNext(distance, context);
+        if (await this.#extend(1, context)) {
+          // A source with nothing to show is no page to turn to.
+          if (this.viewSize - this.end <= 2 && !this.#entries.at(-1)?.view.showsAnything)
+            return this.#scrollNext(distance, context);
+          return goOn();
+        }
       }
       return true;
     }
@@ -2064,7 +2189,7 @@ export class Paginator extends HTMLElement {
   }
   get atStart() {
     if (this.scrolled) {
-      const first = this.#entries[0];
+      const first = this.#edge(-1);
       return (
         !!first &&
         !first.view.hasChapter(-1) &&
@@ -2077,7 +2202,7 @@ export class Paginator extends HTMLElement {
   }
   get atEnd() {
     if (this.scrolled) {
-      const last = this.#entries.at(-1);
+      const last = this.#edge(1);
       return (
         !!last &&
         !last.view.hasChapter(1) &&
@@ -2121,11 +2246,7 @@ export class Paginator extends HTMLElement {
     return !!shouldGo;
   }
   async #goToAdjacent(dir: -1 | 1, context: object = {}) {
-    const edge = this.scrolled
-      ? dir < 0
-        ? this.#entries[0]
-        : this.#entries.at(-1)
-      : this.#entries.find((entry) => entry.view === this.#view);
+    const edge = this.scrolled ? this.#edge(dir) : this.#entries.find((entry) => entry.view === this.#view);
     // The edge is only as far as this section is laid out: lay the rest out
     // and stay, rather than skip it for the next section.
     if (edge?.view.hasDeferred(dir)) {

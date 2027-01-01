@@ -281,6 +281,7 @@
     "deleteFailed": "주석을 삭제하지 못했어요"
   },
   "openErrorTitle": "이 책을 열지 못했어요",
+  "unreadablePart": "이 부분의 파일이 없거나 손상되어 표시할 수 없어요. 다음 페이지부터 이어서 읽을 수 있어요.",
   "navigationErrorTitle": "해당 위치로 이동하지 못했어요",
   "continueReading": "계속 읽기",
   "headerFooter": {

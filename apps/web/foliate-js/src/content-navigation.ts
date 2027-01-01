@@ -1,5 +1,6 @@
 import { checkContentText } from "./content-budget.js";
 import type { Book } from "./book.js";
+import { sectionDocument } from "./unreadable-section.js";
 import * as CFI from "./epubcfi.js";
 import {
   foldSearchIndex,
@@ -72,8 +73,12 @@ export async function* searchContentSection(
     // matches in cooperative steps, and returns hits a page at a time, so its
     // cost follows the section the reader renders rather than a bound on what
     // a query materializes. A section past that budget is still searched.
-    const doc = await section.createDocument();
+    const doc = await sectionDocument(section);
     signal?.throwIfAborted();
+    if (!doc) {
+      yield { textLength: 0 };
+      return;
+    }
     const { strings, makeRange } = await collectTextAsync(doc, options.acceptNode, signal);
     yield { textLength: strings.join("").trim().length };
     const shortBlockText = shortBlockReader();

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { AppError } from "@read-aware/core";
 import { JSDOM } from "jsdom";
 import type { FoliateBook } from "@/features/reader/lib/foliate-engine";
 import { parseNavigation } from "./book-text-record";
@@ -70,13 +71,39 @@ test("href-less volume names disambiguate repeated numbering; nested TOC entries
   expect(record.chapters[0]!.text).not.toContain("下卷内容");
 });
 
-test("missing chapter anchors fail preparation instead of publishing a false whole-file chapter", async () => {
+test("a contents entry whose place is missing begins with its file, or stays with the entry before it", async () => {
   const record = await extract(
-    book(["<p>正文存在，但目录锚点不存在。</p>"], [{ href: "s0.html#missing", label: "第1章" }]),
+    book(
+      ["<p>第一章正文。</p>", '<h1 id="two">第2章</h1><p>第二章正文。</p><h1>第3章</h1><p>第三章正文。</p>'],
+      [
+        { href: "s0.html#gone", label: "第1章" },
+        { href: "s1.html#two", label: "第2章" },
+        { href: "s1.html#gone", label: "第3章" },
+      ],
+    ),
   );
-  expect(record.finalized).toBe(false);
-  expect(record.chapters).toEqual([]);
-  expect(record.failures).toEqual([{ sectionIndex: 0, code: "library/text-extraction-failed" }]);
+  expect(record.finalized).toBe(true);
+  expect(record.failures).toEqual([]);
+  expect(record.chapters.map(({ title, text }) => [title, text])).toEqual([
+    ["第1章", "第一章正文。"],
+    ["第2章", "第2章第二章正文。第3章第三章正文。"],
+  ]);
+  // Going there still finds the chapter that holds its text.
+  expect(record.chapters[1]!.hrefs).toContain("s1.html#gone");
+});
+
+test("a chapter whose file is damaged has no words, and the other chapters keep theirs", async () => {
+  const source = book(
+    ["<p>第一章正文。</p>", "", "<p>第三章正文。</p>"],
+    [0, 1, 2].map((index) => ({ href: `s${index}.html`, label: `第${index + 1}章` })),
+  );
+  source.sections![1]!.createDocument = async () => {
+    throw new AppError("book/parse-failed", "Book archive entry s1.html is unreadable");
+  };
+  const record = await extract(source);
+  expect(record.finalized).toBe(true);
+  expect(record.failures).toEqual([]);
+  expect(record.chapters.map((chapter) => chapter.text).join("")).toBe("第一章正文。第三章正文。");
 });
 
 test("chapter boundaries use the heading block and preserve offsets through whitespace", async () => {

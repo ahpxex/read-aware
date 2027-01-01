@@ -13,6 +13,7 @@ import { anchorElement, anchorRange, anchorValue, isRange } from "./navigation.j
 import type { Overlayer } from "./overlayer.js";
 import type { Content, EdgeDetail, NativeInputBridge, RelocateDetail, RelocateReason } from "./renderer.js";
 import { RendererResizeObserver } from "./resize-observer.js";
+import { loadSection } from "./unreadable-section.js";
 import { getViewport, parseViewport, type Dimensions } from "./viewport.js";
 import {
   DEFAULT_FIXED_LAYOUT_ZOOM,
@@ -169,6 +170,8 @@ type StackEntry = {
 
 export class FixedLayout extends HTMLElement {
   inputBridge?: NativeInputBridge;
+  /** What the page in the place of an unreadable section says (see `loadSection`). */
+  unreadableText = "";
   book: Book | undefined;
   rtl = false;
 
@@ -352,13 +355,13 @@ export class FixedLayout extends HTMLElement {
     context: object,
   ): Promise<FixedFrame> {
     const index = section && this.book ? this.book.sections.indexOf(section) : -1;
-    const src = await section?.load?.();
+    const { src, release } = section ? await loadSection(section, this.unreadableText) : {};
     try {
       const frame = await this.#createFrame({ index, src }, parent, context);
-      frame.unload = () => section?.unload?.();
+      frame.unload = release;
       return frame;
     } catch (error) {
-      section?.unload?.();
+      release?.();
       throw error;
     }
   }

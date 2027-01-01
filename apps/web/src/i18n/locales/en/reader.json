@@ -283,6 +283,7 @@
     "deleteFailed": "Couldn’t delete the annotation"
   },
   "openErrorTitle": "Could not open this book",
+  "unreadablePart": "This part’s file is missing or damaged, so it can’t be shown. You can keep reading from the next page.",
   "navigationErrorTitle": "Could not go to that location",
   "continueReading": "Continue reading",
   "headerFooter": {

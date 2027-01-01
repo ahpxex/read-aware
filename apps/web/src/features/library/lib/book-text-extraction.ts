@@ -5,6 +5,7 @@ import { readerChapterBlock, readSectionBlocks } from "@/features/reader/lib/rea
 import { collapseText, pageTextBlocks } from "./book-text-layout";
 import { navigationFromOutlines, navigationState, readSectionOutline } from "@/features/reader/runtime";
 import { buildChapterMap } from "@foliate/chapter-map";
+import { sectionDocument } from "@foliate/unreadable-section";
 import { documentSearchIndex, plainSearchIndex } from "@foliate/content-navigation";
 import type { ResolvedNavigation, TOCItem } from "@foliate/book";
 import {
@@ -160,7 +161,9 @@ export async function extractBookText(book: FoliateBook, options: ExtractionOpti
         const read = async () => {
           // Keep source text offsets until all anchor ranges have been measured.
           // Normalizing first would move every boundary after whitespace runs.
-          const doc = !section.getText && section.createDocument ? await section.createDocument() : undefined;
+          // A chapter whose file is missing or damaged is read: it has no words, and
+          // never will. The other chapters are not kept from the reader for it.
+          const doc = section.getText ? undefined : ((await sectionDocument(section)) ?? undefined);
           const raw = doc?.body?.textContent ?? (section.getText ? await section.getText(signal) : "");
           if (doc?.body) {
             const { blocks, headings } = readSectionBlocks(doc.body);
@@ -174,8 +177,9 @@ export async function extractBookText(book: FoliateBook, options: ExtractionOpti
           if (doc && deferredNavigation) piece.outline = readSectionOutline(doc);
           try {
             // The branch `searchContentSection` takes: a section's document when it has one.
-            piece.searchIndex = section.createDocument
-              ? await documentSearchIndex(doc ?? (await section.createDocument()), signal)
+            const source = doc ?? (section.getText && section.createDocument ? await sectionDocument(section) : null);
+            piece.searchIndex = source
+              ? await documentSearchIndex(source, signal)
               : await plainSearchIndex(raw, signal);
           } catch (error) {
             // Without its index the section is searched like any other; only the skip is lost.
@@ -183,7 +187,7 @@ export async function extractBookText(book: FoliateBook, options: ExtractionOpti
             options.warn("Folding a section for search failed", error);
           }
           const points = targets.get(index) ?? [];
-          const offsets = doc?.body ? anchorOffsets(doc, points) : points.map(() => 0);
+          const offsets = doc?.body ? anchorOffsets(doc, points, options.warn) : points.map(() => 0);
           for (const [position, point] of points.entries()) {
             const at = { offset: offsets[position]!, href: point.href };
             cuts.anchors.push(at);
@@ -247,12 +251,19 @@ export async function extractBookText(book: FoliateBook, options: ExtractionOpti
  * text before it, as `Range.toString()` of the body up to it would count. A
  * target that opens a chapter counts from the start of its chapter block. One
  * walk of the document measures every target.
+ *
+ * Contents that point to a place the file does not have are common, and tell
+ * nothing of where the chapter begins: the reader goes to the start of the
+ * file for it. Its text stays with the entry before it in the same file, or,
+ * without one, begins with the file.
  */
 function anchorOffsets(
   doc: Document,
   points: readonly { href: string; start: boolean; target: ResolvedNavigation }[],
+  warn: ExtractionOptions["warn"],
 ): number[] {
   const body = doc.body!;
+  const missing: number[] = [];
   const offsets = points.map(() => 0);
   // What to measure, by node: before it, at an offset into its text, or at its end.
   const before = new Map<Node, number[]>();
@@ -265,8 +276,7 @@ function anchorOffsets(
   };
   for (const [id, point] of points.entries()) {
     const anchor = typeof point.target.anchor === "function" ? point.target.anchor(doc) : point.target.anchor;
-    if (anchor == null && point.href.includes("#"))
-      throw new AppError("library/text-extraction-failed", "Chapter anchor is missing from its source document");
+    if (anchor == null && point.href.includes("#")) missing.push(id);
     if (!anchor || typeof anchor === "number" || anchor === body || anchor === doc.documentElement) continue;
     const node = "startContainer" in anchor ? anchor.startContainer : (anchor as Node);
     const block = point.start ? readerChapterBlock(node) : null;
@@ -279,7 +289,16 @@ function anchorOffsets(
       else add(after, node, id);
     }
   }
-  if (!before.size && !within.size && !after.size) return offsets;
+  const settle = () => {
+    for (const id of missing) offsets[id] = offsets[id - 1] ?? 0;
+    if (missing.length)
+      warn(
+        "Contents name places their file does not have",
+        new Error(missing.map((id) => points[id]!.href).join(", ")),
+      );
+    return offsets;
+  };
+  if (!before.size && !within.size && !after.size) return settle();
   // Depth-first over the body in document order, counting text as `Range.toString` does.
   let length = 0;
   let node: Node | null = body;
@@ -309,7 +328,7 @@ function anchorOffsets(
     }
     node = next;
   }
-  return offsets;
+  return settle();
 }
 
 /** The serializable part of a navigation tree. */

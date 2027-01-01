@@ -15,6 +15,7 @@ import { CursorAutohider } from "./cursor-autohider.js";
 import { anchorRange, anchorValue, eventElement, languageInfo, type LanguageInfo } from "./navigation.js";
 import { ViewMedia } from "./view-media.js";
 import { searchBook, type SearchHit } from "./book-search.js";
+import { sectionDocument } from "./unreadable-section.js";
 
 export { makeBook, ResponseError, NotFoundError, UnsupportedTypeError } from "./book-loader.js";
 export type Renderer = Paginator | FixedLayout;
@@ -450,7 +451,7 @@ export class View extends HTMLElement {
       generation = this.#generation;
     const resolved = await this.resolveNavigation(target);
     if (!resolved) return;
-    const doc = await book.sections[resolved.index].createDocument?.();
+    const doc = await sectionDocument(book.sections[resolved.index]);
     if (generation !== this.#generation) return;
     const range = doc ? anchorRange(doc, anchorValue(doc, resolved.anchor)) : null;
     return this.#tocProgress?.getProgress(resolved.index, range);

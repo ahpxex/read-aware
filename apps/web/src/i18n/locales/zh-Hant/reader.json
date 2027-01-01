@@ -281,6 +281,7 @@
     "deleteFailed": "無法刪除標註"
   },
   "openErrorTitle": "暫時無法開啟這本書",
+  "unreadablePart": "這一部分的檔案缺失或已損壞，沒辦法顯示。後面的內容可以接著讀。",
   "navigationErrorTitle": "無法跳轉到該位置",
   "continueReading": "繼續閱讀",
   "headerFooter": {

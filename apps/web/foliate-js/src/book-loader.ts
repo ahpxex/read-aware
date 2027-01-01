@@ -2,6 +2,8 @@ import type { Book, BookFile } from "./book.js";
 import type { ComicArchiveLoader } from "./comic-book.js";
 import type { Archive } from "./epub-resources.js";
 import type { PalmRecords } from "./mobi.js";
+import { decodeEntryText } from "./entry-text.js";
+import { BookParseError } from "./errors.js";
 
 /**
  * READAWARE: a ZIP container (EPUB, CBZ) opened outside the engine — the
@@ -29,8 +31,11 @@ const hasExtension = (file: { readonly name?: string }, ...extensions: string[])
 const isComicBook = (file: { readonly name?: string; readonly type: string }) =>
   file.type === "application/vnd.comicbook+zip" || hasExtension(file, ".cbz");
 
+const textOf = async (file: Blob | null | undefined) =>
+  file ? decodeEntryText(new Uint8Array(await file.arrayBuffer())) : null;
+
 const makeZipLoader = async (file: BookFile) => {
-  const [{ configure, ZipReader, BlobReader, TextWriter, BlobWriter }, { RawInflateStream }] = await Promise.all([
+  const [{ configure, ZipReader, BlobReader, BlobWriter }, { RawInflateStream }] = await Promise.all([
     import("./vendor/zip.js"),
     import("./inflate-stream.js"),
   ]);
@@ -38,13 +43,37 @@ const makeZipLoader = async (file: BookFile) => {
   // The reader asks for ranges (`slice().arrayBuffer()`), so a file kept
   // outside the webview is read where the archive is read: its directory,
   // then the entries wanted. Copying it into a Blob first read all of it.
-  const reader = new ZipReader(new BlobReader(file));
+  const unreached = new WeakSet<object>();
+  const reach = async (bytes: Promise<ArrayBuffer>) => {
+    try {
+      return await bytes;
+    } catch (error) {
+      if (typeof error === "object" && error) unreached.add(error);
+      throw error;
+    }
+  };
+  const reader = new ZipReader(
+    new BlobReader({
+      size: file.size,
+      slice: (start, end) => ({ arrayBuffer: () => reach(file.slice(start, end).arrayBuffer()) }),
+      arrayBuffer: () => reach(file.arrayBuffer()),
+    }),
+  );
   const entries = await reader.getEntries();
   const map = new Map(entries.map((entry) => [entry.filename, entry]));
+  const loadBlob = async (name: string, type?: string) => {
+    try {
+      return (await map.get(name)?.getData(new BlobWriter(type))) ?? null;
+    } catch (error) {
+      // What was read and does not unpack never will; what could not be reached may be the next time.
+      if (typeof error === "object" && error && unreached.has(error)) throw error;
+      throw new BookParseError(`Entry ${name} of the archive cannot be unpacked: ${String(error)}`);
+    }
+  };
   return {
     entries,
-    loadText: (name: string) => map.get(name)?.getData(new TextWriter()) ?? null,
-    loadBlob: (name: string, type?: string) => map.get(name)?.getData(new BlobWriter(type)) ?? null,
+    loadText: async (name: string) => textOf(await loadBlob(name)),
+    loadBlob,
     getSize: (name: string) => map.get(name)?.uncompressedSize ?? 0,
   };
 };
@@ -76,7 +105,8 @@ const makeDirectoryLoader = async (entry: FileSystemDirectoryEntry) => {
   );
   const map = new Map(files);
   return {
-    loadText: (name: string) => map.get(name)?.text() ?? null,
+    entries: files.map(([filename]) => ({ filename })),
+    loadText: (name: string) => textOf(map.get(name)),
     loadBlob: (name: string) => map.get(name) ?? null,
     getSize: (name: string) => map.get(name)?.size ?? 0,
   };

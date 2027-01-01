@@ -281,6 +281,7 @@
     "deleteFailed": "注釈を削除できませんでした"
   },
   "openErrorTitle": "この本を開けませんでした",
+  "unreadablePart": "この部分のファイルがないか壊れているため、表示できません。続きは次のページから読めます。",
   "navigationErrorTitle": "指定した位置へ移動できませんでした",
   "continueReading": "読書を続ける",
   "headerFooter": {

@@ -18,6 +18,10 @@ export class BookParseError extends Error {
   }
 }
 
+/** What an error says by its code, whichever side of the app it comes from: the file is damaged, and asking again changes nothing. */
+export const isParseFailure = (error: unknown): boolean =>
+  (error as { code?: unknown } | null)?.code === "book/parse-failed";
+
 /** A page was waited for, and the reader went on to another before it was drawn. */
 export class PageReplacedError extends Error {
   constructor(message: string) {

@@ -283,6 +283,7 @@
     "deleteFailed": "Anmerkung konnte nicht gelöscht werden"
   },
   "openErrorTitle": "Dieses Buch konnte nicht geöffnet werden",
+  "unreadablePart": "Die Datei zu diesem Teil fehlt oder ist beschädigt und lässt sich nicht anzeigen. Auf der nächsten Seite geht es weiter.",
   "navigationErrorTitle": "Diese Stelle konnte nicht geöffnet werden",
   "continueReading": "Weiterlesen",
   "headerFooter": {

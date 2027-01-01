@@ -4,6 +4,8 @@ import { NS, MIME, childGetter, getElementText, getIdentifier } from "./epub-dom
 import { UnsupportedEncryptionError } from "./errors.js";
 
 export type Archive = {
+  /** READAWARE: what the archive holds, when it can tell: a name the book spells differently is found in it. */
+  readonly entries?: readonly { readonly filename: string }[];
   loadText: (href: string) => MaybePromise<string | null | undefined>;
   loadBlob: (href: string) => MaybePromise<Blob | null | undefined>;
   getSize: (href: string) => number | undefined;
@@ -88,6 +90,11 @@ export class Resources {
         console.warn(`Could not find item with ID "${idref}" in EPUB manifest`);
         continue;
       }
+      // READAWARE: whatever a package calls it (text/x-oeb1-document, a
+      // misspelling), what it puts in the reading order is a page or a picture.
+      const { mediaType } = item;
+      if (mediaType !== MIME.XHTML && mediaType !== MIME.HTML && !mediaType.startsWith("image/"))
+        item.mediaType = MIME.XHTML;
       if (!this.#spineIndexByIdref.has(idref)) this.#spineIndexByIdref.set(idref, this.spine.length);
       this.spine.push({
         idref,

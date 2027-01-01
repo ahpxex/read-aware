@@ -324,5 +324,14 @@
     "bookEnd": "Après la dernière page d’un livre",
     "agent": "Sur la page de l’Agent",
     "stats": "Au-dessus des statistiques"
+  },
+  "deletion": {
+    "asks": "C’est {{plugin}} qui le demande.",
+    "marksTitle_one": "Supprimer {{count}} surlignage ou note ?",
+    "marksTitle_many": "Supprimer {{count}} de surlignages et de notes ?",
+    "marksTitle_other": "Supprimer {{count}} surlignages et notes ?",
+    "marksBody": "La suppression vaut aussi pour vos appareils synchronisés. Cette action est irréversible.",
+    "marksKeep": "Garder",
+    "marksConfirm": "Supprimer"
   }
 }

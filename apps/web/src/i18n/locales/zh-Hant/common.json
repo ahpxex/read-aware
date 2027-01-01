@@ -275,7 +275,8 @@
     "appStoreUnconfirmed": "App Store 裡有你的訂閱，但 ReadAware 未能確認它。請更新 ReadAware，然後點「恢復購買」。",
     "signInSheetFailed": "登入未完成，請重試。",
     "aiConsentRequired": "向你的 AI 服務傳送文字前，ReadAware 需要你的許可。請重試並選擇「允許」。",
-    "pluginWithdrawn": "此外掛已從市集下架，ReadAware 不再執行它。"
+    "pluginWithdrawn": "此外掛已從市集下架，ReadAware 不再執行它。",
+    "pluginDeclined": "沒有刪除任何內容。"
   },
   "crashPrompt": {
     "title": "ReadAware 上次執行發生了問題",

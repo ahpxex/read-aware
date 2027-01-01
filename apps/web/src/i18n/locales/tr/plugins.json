@@ -322,5 +322,13 @@
     "bookEnd": "Kitabın son sayfasından sonra",
     "agent": "Asistan sayfasında",
     "stats": "İstatistiklerin üstünde"
+  },
+  "deletion": {
+    "asks": "Bunu {{plugin}} istiyor.",
+    "marksTitle_one": "{{count}} vurgu veya not silinsin mi?",
+    "marksTitle_other": "{{count}} vurgu ve not silinsin mi?",
+    "marksBody": "Eşitlenen cihazlarınızdan da silinirler. Bu işlem geri alınamaz.",
+    "marksKeep": "Tut",
+    "marksConfirm": "Sil"
   }
 }

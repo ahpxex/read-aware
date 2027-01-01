@@ -320,5 +320,12 @@
     "bookEnd": "读完一本书之后",
     "agent": "伴读页面",
     "stats": "统计的上方"
+  },
+  "deletion": {
+    "asks": "这是「{{plugin}}」插件提出的。",
+    "marksTitle_other": "删除 {{count}} 条高亮和笔记？",
+    "marksBody": "已同步的设备上也会删除。此操作无法撤销。",
+    "marksKeep": "保留",
+    "marksConfirm": "删除"
   }
 }

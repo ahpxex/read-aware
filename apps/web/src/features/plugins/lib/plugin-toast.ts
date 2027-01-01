@@ -12,7 +12,7 @@
  *   site, never in the toast.
  */
 import { createLogger } from "@/platform/logger";
-import { AppError, errorCode } from "@read-aware/core";
+import { AppError, ERR_PLUGIN_DECLINED, errorCode } from "@read-aware/core";
 import type { PluginText, PluginToast } from "./plugin-types";
 import { contributionText } from "@/i18n/plugin-text";
 import { describeErrorCode } from "@/i18n/describe-error";
@@ -145,6 +145,8 @@ export function showPluginToast(input: PluginToast, lifetime?: AbortSignal): voi
 
 /** A plugin failed. Log the raw error where it was caught; this only notifies. */
 export function showPluginFailureToast(pluginName?: PluginText, error?: unknown): void {
+  // The reader has just said no themselves: that is not news to them.
+  if (errorCode(error) === ERR_PLUGIN_DECLINED) return;
   if (handler) handler({ kind: "failure", pluginName, code: errorCode(error) });
   else log.warn("failure toast dropped (no handler)", pluginName === undefined ? "" : contributionText(pluginName));
 }

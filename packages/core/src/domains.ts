@@ -1,8 +1,8 @@
 /** Canonical roster of product domains that may be exposed programmatically. */
 export const DOMAIN_CATALOG = {
-  library: { version: "1.40.0", pluginAccess: ["read", "write"] },
+  library: { version: "1.41.0", pluginAccess: ["read", "write"] },
   reading: { version: "2.25.0", pluginAccess: ["read", "write"] },
-  annotations: { version: "2.3.0", pluginAccess: ["read", "write"] },
+  annotations: { version: "2.4.0", pluginAccess: ["read", "write"] },
   conversations: { version: "1.10.0", pluginAccess: ["read", "write"] },
   settings: { version: "1.13.0", pluginAccess: [] },
   memory: { version: "2.9.0", pluginAccess: ["read", "write"] },

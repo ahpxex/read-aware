@@ -35,6 +35,7 @@ export function installLibraryDomain(
     scopedCommand,
     resources,
     operationActor,
+    confirmDeletion,
     track,
     trackedOn,
   } = kit;
@@ -116,7 +117,17 @@ export function installLibraryDomain(
       observeInvalidation: (handler) => track(() => ({ dispose: library.events.observeInvalidation(handler) })),
     },
   };
+  /** Books that are not there need no question: the command says so itself. */
+  const confirmBooks = async (bookIds: readonly string[]): Promise<void> => {
+    if (!Array.isArray(bookIds)) return;
+    const ids = new Set(bookIds);
+    const books = (await library.queries.books.list()).filter(({ id }) => ids.has(id));
+    if (books.length)
+      await confirmDeletion({ kind: "books", count: books.length, names: books.map(({ title }) => title) });
+    lifecycle.assertActive("library.commands.books.remove");
+  };
   if (library.commands) {
+    const { remove, removeMany } = library.commands.books;
     const commands = {
       books: {
         prepareText: (
@@ -136,8 +147,14 @@ export function installLibraryDomain(
           chooseBookCoverResource(resources, bookId, resourceId, operationActor, lifecycle.signal),
         resetCover: library.commands.books.resetCover,
         setStarred: library.commands.books.setStarred,
-        remove: library.commands.books.remove,
-        removeMany: library.commands.books.removeMany,
+        remove: async (bookId: string) => {
+          await confirmBooks([bookId]);
+          return remove(bookId);
+        },
+        removeMany: async (bookIds: string[]) => {
+          await confirmBooks(bookIds);
+          return removeMany(bookIds);
+        },
         addVirtualBook: async (
           input: Parameters<
             NonNullable<NonNullable<PluginContext["domains"]["library"]>["commands"]>["books"]["addVirtualBook"]
@@ -352,7 +369,16 @@ export function installLibraryDomain(
             ),
           ),
           remove: restricted.command((bookId) =>
-            scopedCommand(bookId, "library.commands.books.remove", () => commandBooks.remove(bookId), undefined, false),
+            scopedCommand(
+              bookId,
+              "library.commands.books.remove",
+              async () => {
+                await confirmBooks([bookId]);
+                return commandBooks.remove(bookId);
+              },
+              undefined,
+              false,
+            ),
           ),
           removeMany: restricted.deny,
           addVirtualBook: restricted.deny,

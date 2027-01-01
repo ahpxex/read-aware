@@ -322,5 +322,13 @@
     "bookEnd": "Nach der letzten Seite eines Buchs",
     "agent": "Auf der Agent-Seite",
     "stats": "Über der Statistik"
+  },
+  "deletion": {
+    "asks": "Angefragt von {{plugin}}.",
+    "marksTitle_one": "{{count}} Markierung oder Notiz löschen?",
+    "marksTitle_other": "{{count}} Markierungen und Notizen löschen?",
+    "marksBody": "Sie werden auch auf deinen synchronisierten Geräten gelöscht. Das lässt sich nicht rückgängig machen.",
+    "marksKeep": "Behalten",
+    "marksConfirm": "Löschen"
   }
 }

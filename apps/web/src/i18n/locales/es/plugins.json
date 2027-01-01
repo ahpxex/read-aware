@@ -324,5 +324,14 @@
     "bookEnd": "Después de la última página de un libro",
     "agent": "En la página del Agente",
     "stats": "Encima de las estadísticas"
+  },
+  "deletion": {
+    "asks": "Lo pide {{plugin}}.",
+    "marksTitle_one": "¿Eliminar {{count}} resaltado o nota?",
+    "marksTitle_many": "¿Eliminar {{count}} de resaltados y notas?",
+    "marksTitle_other": "¿Eliminar {{count}} resaltados y notas?",
+    "marksBody": "También se eliminarán en tus dispositivos sincronizados. No se puede deshacer.",
+    "marksKeep": "Conservar",
+    "marksConfirm": "Eliminar"
   }
 }

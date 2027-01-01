@@ -1,0 +1,15 @@
+{
+  "id": "clearing",
+  "name": "Clear Out",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.8.0",
+  "description": "Removes books, which the reader is asked about first.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": ["library:read", "library:write"],
+  "requires": {
+    "domains": { "library": "^1.0.0" },
+    "contributions": { "commands": "^1.0.0" }
+  }
+}

@@ -324,5 +324,14 @@
     "bookEnd": "Depois da última página de um livro",
     "agent": "Na página do Agente",
     "stats": "Acima das estatísticas"
+  },
+  "deletion": {
+    "asks": "{{plugin}} está pedindo isso.",
+    "marksTitle_one": "Excluir {{count}} destaque ou nota?",
+    "marksTitle_many": "Excluir {{count}} de destaques e notas?",
+    "marksTitle_other": "Excluir {{count}} destaques e notas?",
+    "marksBody": "Eles também serão excluídos nos seus dispositivos sincronizados. Esta ação não pode ser desfeita.",
+    "marksKeep": "Manter",
+    "marksConfirm": "Excluir"
   }
 }

@@ -275,7 +275,8 @@
     "appStoreUnconfirmed": "L’App Store a bien votre abonnement, mais ReadAware n’a pas pu le confirmer. Mettez ReadAware à jour, puis choisissez « Restaurer les achats ».",
     "signInSheetFailed": "La connexion n’a pas abouti. Réessayez.",
     "aiConsentRequired": "ReadAware a besoin de votre autorisation avant d’envoyer du texte à votre service d’IA. Réessayez et choisissez Autoriser.",
-    "pluginWithdrawn": "Cette extension a été retirée du marché ; ReadAware ne l’exécute plus."
+    "pluginWithdrawn": "Cette extension a été retirée du marché ; ReadAware ne l’exécute plus.",
+    "pluginDeclined": "Rien n’a été supprimé."
   },
   "crashPrompt": {
     "title": "ReadAware a rencontré un problème la dernière fois",

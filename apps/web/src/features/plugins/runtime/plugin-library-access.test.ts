@@ -6,6 +6,7 @@
  * of any other book must be refused with nothing written.
  */
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { getDefaultStore } from "jotai";
 import type { PluginBookAccess } from "@read-aware/plugin-types";
 import { readingRuntime } from "@/domain/reading-runtime";
 import { bindVirtualBook, findVirtualBookId, unbindVirtualBook } from "@/features/plugins/lib/virtual-books";
@@ -18,6 +19,7 @@ import { withDom } from "@tests/helpers/foliate-dom";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { installReadingEngine } from "@tests/helpers/reading-engine";
+import { pluginDeletionAtom } from "../state/deletion-consent";
 import { buildPluginContext } from "./plugin-context";
 
 const MINE = "mine";
@@ -79,7 +81,10 @@ beforeEach(async () => {
   for (const command of BOOK_TEXT_COMMANDS)
     native.answer(command, (args: Record<string, unknown>) => text(command, args));
   await seedLocalKV({});
-  stops = [];
+  // The reader agrees to every removal; the question itself is PluginDeletionDialog's test.
+  const store = getDefaultStore();
+  const unwatch = store.sub(pluginDeletionAtom, () => store.get(pluginDeletionAtom)?.answer(true));
+  stops = [async () => unwatch()];
 });
 afterEach(async () => {
   for (const stop of stops.reverse()) await stop();

@@ -275,7 +275,8 @@
     "appStoreUnconfirmed": "Aboneliğiniz App Store’da var, ama ReadAware onu doğrulayamadı. ReadAware’i güncelleyip “Satın alımları geri yükle”yi seçin.",
     "signInSheetFailed": "Giriş tamamlanmadı. Yeniden deneyin.",
     "aiConsentRequired": "ReadAware, yapay zekâ hizmetinize metin göndermeden önce izninizi ister. Yeniden deneyip “İzin ver”i seçin.",
-    "pluginWithdrawn": "Bu eklenti mağazadan çekildi, bu yüzden ReadAware artık onu çalıştırmıyor."
+    "pluginWithdrawn": "Bu eklenti mağazadan çekildi, bu yüzden ReadAware artık onu çalıştırmıyor.",
+    "pluginDeclined": "Hiçbir şey silinmedi."
   },
   "crashPrompt": {
     "title": "ReadAware geçen sefer bir sorun yaşadı",

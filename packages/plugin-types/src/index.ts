@@ -2302,8 +2302,10 @@ export type PluginLibraryDomain = {
       importResource(id: string, options?: PluginCallOptions): Promise<import("@read-aware/core").BookImportReceipt>;
       editMetadata(bookId: string, patch: { title?: string; author?: string }): Promise<void>;
       setStarred(bookId: string, starred: boolean): Promise<void>;
+      /** Library 1.41: the app asks the reader first, naming the plugin and the book, and rejects
+       * `plugin/declined` when they keep it. What the same plugin has asked about by then is declined too. */
       remove(bookId: string): Promise<void>;
-      /** 1-1000 IDs, deduplicated. Atomic record deletion; local file release is separately reported. */
+      /** 1-1000 IDs, deduplicated; the reader is asked once about all of them. Atomic record deletion; local file release is separately reported. */
       removeMany(bookIds: string[]): Promise<import("@read-aware/core").BookRemovalReceipt>;
       addVirtualBook(input: { providerId: string; key: string; title: string; author?: string }): Promise<PluginBook>;
       /**
@@ -2511,7 +2513,8 @@ export type PluginAnnotationsDomain = {
   };
   commands?: {
     /** Since 2.0 this is the only edit/delete entry. Use the revision observed
-     * before the user's decision; 1..100 distinct items, all commit or none. */
+     * before the user's decision; 1..100 distinct items, all commit or none. Annotations 2.4: a batch
+     * that removes any is asked about first, and rejects `plugin/declined` when the reader keeps them. */
     applyChanges(
       changes: import("@read-aware/core").AnnotationMutation[],
     ): Promise<import("@read-aware/core").AnnotationCommitResult>;

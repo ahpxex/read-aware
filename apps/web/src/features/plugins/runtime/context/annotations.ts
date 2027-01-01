@@ -1,6 +1,12 @@
 import type { PluginAnnotationsDomain } from "@read-aware/plugin-types";
 import { restricted, restrictSurface, type RestrictedPolicy } from "../plugin-restricted-surface";
-import { AppError, type AnnotationSnapshot, type BookNotesDocument } from "@read-aware/core";
+import {
+  AppError,
+  type AnnotationItem,
+  type AnnotationMutation,
+  type AnnotationSnapshot,
+  type BookNotesDocument,
+} from "@read-aware/core";
 import { bookQuestionThreads, booksWithQuestions } from "@/features/ai/runtime";
 import { bookNotesDocument, booksWithNotes } from "@/features/annotations/runtime";
 import type { PluginContext } from "@/features/plugins/lib/plugin-types";
@@ -15,13 +21,17 @@ const log = createLogger("plugins");
 const withRevision = (snapshot: AnnotationSnapshot | null) =>
   snapshot && { ...snapshot.annotation, revision: snapshot.revision };
 
+/** What the reader knows a mark by: what they wrote, or the passage it is on. */
+const wordsOf = (item: AnnotationItem): string =>
+  item.kind === "note" ? item.body || (item.quotedText ?? "") : item.text;
+
 /** The annotations domain, with book-grant narrowing. */
 export function installAnnotationsDomain(
   kit: PluginActorKit,
   ctx: PluginContext,
   annotations: NonNullable<PluginActorKit["domain"]["annotations"]>,
 ): void {
-  const { lifecycle, objectAccess, scopedRead, scopedCommand, domain, track, trackedOn } = kit;
+  const { lifecycle, objectAccess, scopedRead, scopedCommand, domain, confirmDeletion, track, trackedOn } = kit;
   // A book's name and chapters are the library's, what was asked about it the conversations'.
   const readDocument = domain.library
     ? async (bookId: string, signal?: AbortSignal): Promise<BookNotesDocument | null> => {
@@ -56,6 +66,15 @@ export function installAnnotationsDomain(
       observe: (query, handler) => track(() => ({ dispose: annotations.events.observe(query, handler) })),
     },
   };
+  /** Asks about what a batch deletes. What is gone already needs no question: the batch fails on it. */
+  const confirmRemovals = async (changes: readonly AnnotationMutation[]): Promise<void> => {
+    if (!Array.isArray(changes)) return;
+    const removed = changes.filter((change) => change?.op === "remove");
+    const found = await Promise.all(removed.map(({ annotationId }) => annotations.queries.inspect(annotationId)));
+    const names = found.flatMap((snapshot) => (snapshot ? [wordsOf(snapshot.annotation)] : []));
+    if (names.length) await confirmDeletion({ kind: "marks", count: names.length, names });
+    lifecycle.assertActive("annotations.commands.applyChanges");
+  };
   if (annotations.commands) {
     ctx.domains.annotations.commands = guardMutationTree(
       {
@@ -64,8 +83,10 @@ export function installAnnotationsDomain(
             throw new AppError("annotations/forbidden", "Range validation requires library read access");
           return annotations.commands!.createHighlight(input, lifecycle.signal);
         },
-        applyChanges: (changes: import("@read-aware/core").AnnotationMutation[]) =>
-          annotations.commands!.applyChanges(changes, lifecycle.signal),
+        applyChanges: async (changes: AnnotationMutation[]) => {
+          await confirmRemovals(changes);
+          return annotations.commands!.applyChanges(changes, lifecycle.signal);
+        },
         createNote: async (input: Parameters<NonNullable<typeof annotations.commands>["createNote"]>[0]) => {
           if (input.range !== undefined && !domain.library)
             throw new AppError("annotations/forbidden", "Range validation requires library read access");
@@ -98,7 +119,10 @@ export function installAnnotationsDomain(
         const bookId = [...bookIds][0];
         return runFenced(
           objectAccess.beginBook(bookId, "annotations.commands.applyChanges"),
-          (access) => rawCommands.applyChanges(changes, access.signal),
+          async (access) => {
+            await confirmRemovals(changes);
+            return rawCommands.applyChanges(changes, access.signal);
+          },
           { signals: [lifecycle.signal] },
         );
       }),

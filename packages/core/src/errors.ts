@@ -68,6 +68,8 @@ export const ERR_PLUGIN_FOLDER_TAKEN_BACK = "plugin/folder-taken-back";
 export const ERR_PLUGIN_FOLDER_FILE_CHANGED = "plugin/folder-file-changed";
 /** The chosen folder holds the app's own data; no plugin may have it. */
 export const ERR_PLUGIN_FOLDER_NOT_ALLOWED = "plugin/folder-not-allowed";
+/** The reader was asked about what a plugin wanted to delete, and kept it. */
+export const ERR_PLUGIN_DECLINED = "plugin/declined";
 /** An installed plugin cannot activate on this app: it targets older host
  *  contracts (the plugin needs an update) or newer ones (the app does). */
 export const ERR_PLUGIN_UPDATE_REQUIRED = "plugin/update-required";

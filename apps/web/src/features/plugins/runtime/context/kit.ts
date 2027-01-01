@@ -26,7 +26,8 @@ import type {
   PluginDisposable,
   PluginManifest,
 } from "@/features/plugins/lib/plugin-types";
-import { pluginNameText } from "@/i18n/plugin-text";
+import { contributionText, pluginNameText } from "@/i18n/plugin-text";
+import { askToDelete, type PluginDeletion } from "../../state/deletion-consent";
 import { createPluginDocuments } from "../plugin-documents";
 import { PluginDocumentObserver } from "../plugin-document-observer";
 import { createPluginLogging } from "../plugin-logging";
@@ -295,6 +296,9 @@ export function createPluginActorKit(activation: PluginActivationKit, operationA
   const trackAction = (factory: (source: DomainActor) => HostActionRegistration): PluginActionRegistration =>
     contributionHandles.action(factory, operationActor);
   const brand = { pluginId: manifest.id, pluginName: pluginNameText(manifest) };
+  /** Before something of the reader's is deleted; the app's question, whatever the plugin shows. */
+  const confirmDeletion = (deletion: PluginDeletion): Promise<void> =>
+    askToDelete({ id: manifest.id, name: contributionText(pluginNameText(manifest)) }, deletion, lifecycle.signal);
 
   /** A handler that was still at work when its plugin stopped was cut off by that: its rejection is no failure. */
   const untilStopped =
@@ -349,6 +353,7 @@ export function createPluginActorKit(activation: PluginActivationKit, operationA
     trackContribution,
     trackAction,
     brand,
+    confirmDeletion,
     trackedOn,
     deliverSettingsEvent,
     availability,

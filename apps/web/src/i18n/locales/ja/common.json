@@ -275,7 +275,8 @@
     "appStoreUnconfirmed": "App Store にサブスクリプションはありますが、ReadAware で確認できませんでした。ReadAware をアップデートしてから「購入を復元」を選んでください。",
     "signInSheetFailed": "サインインが完了しませんでした。もう一度お試しください。",
     "aiConsentRequired": "AI サービスにテキストを送る前に、許可が必要です。もう一度試して「許可」を選んでください。",
-    "pluginWithdrawn": "このプラグインはマーケットプレイスから取り下げられたため、ReadAware では動作しません。"
+    "pluginWithdrawn": "このプラグインはマーケットプレイスから取り下げられたため、ReadAware では動作しません。",
+    "pluginDeclined": "何も削除されませんでした。"
   },
   "crashPrompt": {
     "title": "前回 ReadAware に問題が発生しました",

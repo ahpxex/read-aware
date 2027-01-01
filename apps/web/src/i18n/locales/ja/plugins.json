@@ -320,5 +320,12 @@
     "bookEnd": "本を読み終えたあと",
     "agent": "エージェントのページ",
     "stats": "統計の上"
+  },
+  "deletion": {
+    "asks": "{{plugin}} からのリクエストです。",
+    "marksTitle_other": "ハイライトとメモを {{count}} 件削除しますか？",
+    "marksBody": "同期している端末からも削除されます。この操作は取り消せません。",
+    "marksKeep": "残す",
+    "marksConfirm": "削除"
   }
 }

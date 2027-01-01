@@ -59,6 +59,7 @@ import type { CommandContext } from "./features/command/lib/build-commands";
 import { useDestinationCommands } from "./features/command/hooks/useDestinationCommands";
 import { PluginDialogHost } from "./features/plugins/components/PluginDialogHost";
 import { PluginUriPrompt } from "./features/plugins/components/PluginUriPrompt";
+import { PluginDeletionDialog } from "./features/plugins/components/PluginDeletionDialog";
 import { PluginInstallConsentDialog } from "./features/plugins/components/PluginInstallConsentDialog";
 import { NamedPluginBlock } from "./features/plugins/components/NamedPluginBlock";
 import { AppPartsContext, type AppParts } from "./features/plugins/lib/app-parts";
@@ -766,6 +767,7 @@ function App() {
         <PluginDialogHost />
         <PluginUriPrompt />
         <PluginInstallConsentDialog />
+        <PluginDeletionDialog />
       </AppPartsContext.Provider>
     </ShelfSourceContext.Provider>
   );

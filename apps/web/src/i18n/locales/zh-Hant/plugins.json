@@ -320,5 +320,12 @@
     "bookEnd": "讀完一本書之後",
     "agent": "伴讀頁面",
     "stats": "統計的上方"
+  },
+  "deletion": {
+    "asks": "這是「{{plugin}}」外掛提出的。",
+    "marksTitle_other": "刪除 {{count}} 則螢光標示和筆記？",
+    "marksBody": "已同步的裝置上也會刪除。此操作無法復原。",
+    "marksKeep": "保留",
+    "marksConfirm": "刪除"
   }
 }

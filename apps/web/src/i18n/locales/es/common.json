@@ -275,7 +275,8 @@
     "appStoreUnconfirmed": "El App Store tiene tu suscripción, pero ReadAware no pudo confirmarla. Actualiza ReadAware y elige «Restaurar compras».",
     "signInSheetFailed": "No se completó el inicio de sesión. Inténtalo de nuevo.",
     "aiConsentRequired": "ReadAware necesita tu permiso antes de enviar texto a tu servicio de IA. Inténtalo de nuevo y elige Permitir.",
-    "pluginWithdrawn": "Este plugin se retiró del mercado, así que ReadAware ya no lo ejecuta."
+    "pluginWithdrawn": "Este plugin se retiró del mercado, así que ReadAware ya no lo ejecuta.",
+    "pluginDeclined": "No se eliminó nada."
   },
   "crashPrompt": {
     "title": "ReadAware tuvo un problema la última vez",

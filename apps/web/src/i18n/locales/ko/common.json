@@ -275,7 +275,8 @@
     "appStoreUnconfirmed": "App Store에는 구독이 있지만 ReadAware에서 확인하지 못했어요. ReadAware를 업데이트한 뒤 ‘구매 복원’을 선택해 주세요.",
     "signInSheetFailed": "로그인을 마치지 못했어요. 다시 시도해 주세요.",
     "aiConsentRequired": "AI 서비스에 글을 보내려면 먼저 허용해 주셔야 해요. 다시 시도한 뒤 ‘허용’을 선택해 주세요.",
-    "pluginWithdrawn": "마켓플레이스에서 게시가 중단된 플러그인이라 ReadAware가 더 이상 실행하지 않아요."
+    "pluginWithdrawn": "마켓플레이스에서 게시가 중단된 플러그인이라 ReadAware가 더 이상 실행하지 않아요.",
+    "pluginDeclined": "삭제된 항목이 없어요."
   },
   "crashPrompt": {
     "title": "지난번에 ReadAware에 문제가 있었어요",

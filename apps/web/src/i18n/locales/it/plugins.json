@@ -324,5 +324,14 @@
     "bookEnd": "Dopo l’ultima pagina di un libro",
     "agent": "Nella pagina dell’Agente",
     "stats": "Sopra le statistiche"
+  },
+  "deletion": {
+    "asks": "Lo chiede {{plugin}}.",
+    "marksTitle_one": "Eliminare {{count}} evidenziazione o nota?",
+    "marksTitle_many": "Eliminare {{count}} di evidenziazioni e note?",
+    "marksTitle_other": "Eliminare {{count}} evidenziazioni e note?",
+    "marksBody": "Verranno eliminate anche sui dispositivi sincronizzati. L’operazione non può essere annullata.",
+    "marksKeep": "Conserva",
+    "marksConfirm": "Elimina"
   }
 }

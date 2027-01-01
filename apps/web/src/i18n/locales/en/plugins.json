@@ -322,5 +322,13 @@
     "bookEnd": "After a book’s last page",
     "agent": "On the Agent page",
     "stats": "Above the statistics"
+  },
+  "deletion": {
+    "asks": "{{plugin}} is asking for this.",
+    "marksTitle_one": "Delete {{count}} highlight or note?",
+    "marksTitle_other": "Delete {{count}} highlights and notes?",
+    "marksBody": "They are deleted on your synced devices too. This can’t be undone.",
+    "marksKeep": "Keep them",
+    "marksConfirm": "Delete"
   }
 }

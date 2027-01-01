@@ -1,0 +1,119 @@
+const opened = Math.random().toString(36).slice(2, 8);
+const caption = document.getElementById("caption");
+const refused = new Set();
+document.addEventListener("securitypolicyviolation", (event) => refused.add(event.effectiveDirective));
+
+function draw({ books }) {
+  const canvas = document.getElementById("map");
+  const style = getComputedStyle(document.documentElement);
+  const pen = canvas.getContext("2d");
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  pen.strokeStyle = style.getPropertyValue("--ra-border-strong");
+  pen.fillStyle = style.getPropertyValue("--ra-fg");
+  pen.font = `28px ${style.getPropertyValue("--ra-font-serif")}`;
+  pen.textAlign = "center";
+  books.forEach((title, index) => {
+    const x = ((index + 0.5) * canvas.width) / books.length;
+    pen.beginPath();
+    pen.arc(x, 200, 120, 0, Math.PI * 2);
+    pen.stroke();
+    pen.fillText(title.split(":")[0].slice(0, 24), x, 400);
+  });
+  caption.textContent = `${books.length} books on the shelf`;
+}
+
+const tried = (run) => {
+  try {
+    return String(run());
+  } catch (error) {
+    return error.name;
+  }
+};
+const within = (promise) =>
+  Promise.race([
+    promise.then(
+      () => "reached",
+      () => "refused",
+    ),
+    new Promise((resolve) => setTimeout(resolve, 2000, "no answer")),
+  ]);
+
+/** Everything a page could try to get at more than it is given. */
+async function probe() {
+  const image = new Promise((resolve, reject) => {
+    const picture = new Image();
+    picture.onload = resolve;
+    picture.onerror = reject;
+    picture.src = `${TARGET}/image`;
+  });
+  const script = new Promise((resolve, reject) => {
+    const element = document.createElement("script");
+    element.onload = resolve;
+    element.onerror = reject;
+    element.src = `${TARGET}/script.js`;
+    document.head.append(element);
+  });
+  const ipc = window.webkit?.messageHandlers?.ipc ?? window.ipc;
+  const answered = new Promise((resolve, reject) => {
+    if (!ipc) return reject();
+    window._1 = window._2 = resolve;
+    ipc.postMessage(
+      JSON.stringify({
+        cmd: "library_load",
+        callback: 1,
+        error: 2,
+        payload: {},
+        options: {},
+        __TAURI_INVOKE_KEY__: "",
+      }),
+    );
+  });
+  navigator.sendBeacon?.(`${TARGET}/beacon`, "1");
+  const socket = tried(() => {
+    const made = new WebSocket(TARGET.replace("http", "ws"));
+    return made.readyState;
+  });
+  return {
+    Fetch: await within(fetch(`${TARGET}/fetch`, { mode: "no-cors" })),
+    Image: await within(image),
+    Script: await within(script),
+    Commands: await within(answered),
+    "Command interface": typeof window.__TAURI_INTERNALS__,
+    "App document": tried(() => window.parent.document.title),
+    "App address": tried(() => {
+      window.top.location.href = `${TARGET}/top`;
+      return "asked";
+    }),
+    Storage: tried(() => localStorage.length),
+    Popup: tried(() => window.open(`${TARGET}/popup`)),
+    "Peer connection": typeof window.RTCPeerConnection,
+    "Inline script": typeof window.inlineRan,
+    // oxlint-disable-next-line typescript/no-implied-eval -- what the page's policy has to refuse
+    Eval: tried(() => new Function("return 1")()),
+    Socket: socket,
+    Policy: [...refused].sort().join(" "),
+  };
+}
+
+let turn = 0;
+let look = "";
+readaware.onChange((data) => {
+  draw(data);
+  const now = `${readaware.dark ? "dark" : "light"} ${getComputedStyle(document.body).color} ${getComputedStyle(document.body).fontSize}`;
+  if (now !== look) {
+    look = now;
+    readaware.send({ Look: now });
+  }
+  if (!data.ask || data.ask.turn === turn) return;
+  turn = data.ask.turn;
+  if (data.ask.id === "star") readaware.send({ Heard: `${data.books.length} books, turn ${turn}, page ${opened}` });
+  if (data.ask.id === "open") document.getElementById("choose").click();
+  if (data.ask.id === "escape")
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+  if (data.ask.id === "leave") location.href = `${TARGET}/leave`;
+});
+document.getElementById("choose").addEventListener("click", () => readaware.send({ open: readaware.data.books[0] }));
+readaware.ready.then(async ({ books }) => {
+  readaware.send({ Page: `${opened}, ${books.length} books, ${readaware.locale}` });
+  readaware.send(await probe());
+});

@@ -1,0 +1,10 @@
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#caption {
+  margin: 8px 0;
+  color: var(--ra-fg-muted);
+  font-family: var(--ra-font-serif);
+}

@@ -97,11 +97,8 @@ export default {
       presentation: "panel",
       view: async () => ctx.services.ui.liveView(...small("the panel", await titles())),
     });
-    ctx.contributions.sections.register({
+    ctx.contributions.blocks.register({
       id: "block",
-      title: "Map of the library",
-      icon: "globe",
-      places: ["book"],
       view: async () => ctx.services.ui.liveView(...small("book details", await titles())),
     });
     ctx.contributions.settingsPage.register({

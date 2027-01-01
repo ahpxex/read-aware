@@ -1,0 +1,17 @@
+{
+  "id": "shelf-timeline",
+  "name": "Shelf Timeline",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.8.0",
+  "description": "The books by the month they came to the shelf, in place of the covers.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": ["library:read"],
+  "requires": {
+    "domains": { "library": "^1.0.0" },
+    "contributions": { "blocks": "^1.0.0" },
+    "schemas": { "views": "^1.18.0" }
+  },
+  "blocks": [{ "id": "timeline", "title": "Timeline", "icon": "clock", "places": ["shelf.wall:instead"] }]
+}

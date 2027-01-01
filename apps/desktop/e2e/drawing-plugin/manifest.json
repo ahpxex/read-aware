@@ -10,8 +10,9 @@
   "permissions": ["library:read", "ui:drawings"],
   "requires": {
     "domains": { "library": "^1.0.0" },
-    "contributions": { "headerActions": "^1.3.0", "sections": "^1.0.0", "settingsPage": "^1.0.0" },
+    "contributions": { "headerActions": "^1.3.0", "blocks": "^1.0.0", "settingsPage": "^1.0.0" },
     "services": { "ui": "^1.21.0" },
     "schemas": { "views": "^1.17.0" }
-  }
+  },
+  "blocks": [{ "id": "block", "title": "Map of the library", "icon": "globe", "places": ["book:below"] }]
 }

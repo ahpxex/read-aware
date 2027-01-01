@@ -206,11 +206,8 @@ export default {
       surface: "reader",
       view: () => list("dialog"),
     });
-    ctx.contributions.sections.register({
+    ctx.contributions.blocks.register({
       id: "block",
-      title: "Specimen block",
-      icon: "globe",
-      places: ["book", "book-end", "agent"],
       view: ({ place, book }) => ({
         kind: "detail",
         content: [{ kind: "text", text: book ? `${place}: ${book.id ? "a book" : "none"}` : place }],

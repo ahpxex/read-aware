@@ -1,0 +1,20 @@
+{
+  "id": "my-shelf",
+  "name": "My Shelf",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.8.0",
+  "description": "The library page over again, as it is and changed.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": ["library:read"],
+  "requires": {
+    "domains": { "library": "^1.0.0" },
+    "contributions": { "blocks": "^1.0.0" },
+    "schemas": { "views": "^1.18.0" }
+  },
+  "blocks": [
+    { "id": "copy", "title": "The same shelf", "icon": "copy", "places": ["page"] },
+    { "id": "desk", "title": "My desk", "icon": "star", "places": ["shelf:instead", "page"] }
+  ]
+}

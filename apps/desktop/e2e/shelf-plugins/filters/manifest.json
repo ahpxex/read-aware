@@ -1,0 +1,20 @@
+{
+  "id": "shelf-filters",
+  "name": "Shelf Filters",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.8.0",
+  "description": "A column beside the books to filter them by status, collection and author.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": ["library:read"],
+  "requires": {
+    "domains": { "library": "^1.0.0" },
+    "contributions": { "blocks": "^1.0.0" },
+    "services": { "ui": "^1.2.0" },
+    "schemas": { "views": "^1.18.0" }
+  },
+  "blocks": [
+    { "id": "filters", "title": "Filters", "icon": "funnel", "places": ["shelf.wall:start", "shelf.wall:end"] }
+  ]
+}

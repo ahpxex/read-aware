@@ -1,0 +1,34 @@
+#case {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  padding: 0 14px;
+  border: solid #6b4a2f;
+  border-width: 12px 12px 0;
+  /* A board under every row of spines. */
+  background: repeating-linear-gradient(#8a6544 0 200px, #6b4a2f 200px 212px);
+}
+.spine {
+  box-sizing: border-box;
+  height: 212px;
+  border-bottom: 12px solid transparent;
+  display: flex;
+  align-items: flex-end;
+  cursor: pointer;
+}
+.spine > span {
+  box-sizing: border-box;
+  writing-mode: vertical-rl;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 10px 0;
+  margin-right: 2px;
+  color: #f6efe2;
+  font-family: var(--ra-font-serif);
+  font-size: 13px;
+}
+.spine:focus-visible {
+  outline: 2px solid #f6efe2;
+  outline-offset: -4px;
+}

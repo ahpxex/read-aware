@@ -16,7 +16,7 @@
     },
     "contributions": {
       "headerActions": "^1.0.0",
-      "sections": "^1.0.0"
+      "blocks": "^1.0.0"
     },
     "services": {
       "ui": "^1.2.0"
@@ -24,5 +24,13 @@
     "schemas": {
       "views": "^1.15.0"
     }
-  }
+  },
+  "blocks": [
+    {
+      "id": "block",
+      "title": "Specimen block",
+      "icon": "globe",
+      "places": ["book:below", "book-end:below", "agent:below"]
+    }
+  ]
 }

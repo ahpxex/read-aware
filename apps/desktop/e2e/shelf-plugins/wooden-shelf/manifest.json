@@ -1,0 +1,17 @@
+{
+  "id": "wooden-shelf",
+  "name": "Wooden Shelf",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.8.0",
+  "description": "A bookcase with the spines of the books, drawn by the plugin itself.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": ["library:read", "reading:write", "ui:drawings"],
+  "requires": {
+    "domains": { "library": "^1.0.0", "reading": "^2.0.0" },
+    "contributions": { "blocks": "^1.0.0" },
+    "schemas": { "views": "^1.18.0" }
+  },
+  "blocks": [{ "id": "case", "title": "Bookcase", "icon": "books", "places": ["page", "shelf:instead"] }]
+}

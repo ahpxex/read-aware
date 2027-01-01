@@ -293,11 +293,11 @@ describe("a plugin's block on the app's pages", () => {
 
   test("it stands on a book's details at first, tells of the book and leads further", async () => {
     const details = await openDetails(app, title);
-    await expect(block().getByText("book: a book")).toBeVisible();
+    await expect(block().getByText("book:below: a book")).toBeVisible();
     await block().getByRole("button", { name: "Tell more" }).click();
-    await expect(block().getByText("More of book.")).toBeVisible();
+    await expect(block().getByText("More of book:below.")).toBeVisible();
     await block().getByRole("button", { name: "Back", exact: true }).click();
-    await expect(block().getByText("book: a book")).toBeVisible();
+    await expect(block().getByText("book:below: a book")).toBeVisible();
     await expect(details.getByRole("button", { name: "Close" })).toBeVisible();
     await closeDetails(app);
     await goTo(app, "Agent");
@@ -314,7 +314,7 @@ describe("a plugin's block on the app's pages", () => {
     await at("Agent").click();
     await at("After a book’s last page").click();
     await closeSettings(app);
-    await expect(block().getByText("agent", { exact: true })).toBeVisible();
+    await expect(block().getByText("agent:below", { exact: true })).toBeVisible();
 
     await goTo(app, "Library");
     await openDetails(app, title);
@@ -323,7 +323,7 @@ describe("a plugin's block on the app's pages", () => {
 
     await openBook(app, title);
     const end = await readToTheEnd(app, title);
-    await expect(end.getByRole("region", { name: "Specimen block" }).getByText("book-end: a book")).toBeVisible();
+    await expect(end.getByRole("region", { name: "Specimen block" }).getByText("book-end:below: a book")).toBeVisible();
     await leaveReader(app);
   });
 
@@ -337,7 +337,7 @@ describe("a plugin's block on the app's pages", () => {
     await expect(block()).toHaveCount(0);
     await (await openPluginPage(app, "View Specimens")).getByRole("switch").first().click();
     await closeSettings(app);
-    await expect(block().getByText("agent", { exact: true })).toBeVisible();
+    await expect(block().getByText("agent:below", { exact: true })).toBeVisible();
   });
 });
 

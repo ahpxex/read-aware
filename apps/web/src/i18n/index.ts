@@ -33,6 +33,8 @@ let initPromise: Promise<typeof i18n> | null = null;
  */
 export function initI18n(locale: AppLocale): Promise<typeof i18n> {
   if (initPromise) return initPromise;
+  // Before the React binding hears of it: what renders anew for a language may read the document's.
+  i18n.on("languageChanged", (language) => syncDocumentLocale(language as AppLocale));
   initPromise = i18n
     .use(resourcesToBackend(catalog))
     .use(initReactI18next)
@@ -81,7 +83,6 @@ export function setLocale(locale: AppLocale, origin: DomainActor = "user"): Prom
     localeRequest = request;
     try {
       await i18n.changeLanguage(locale);
-      syncDocumentLocale(locale);
     } finally {
       localeRequest = undefined;
     }

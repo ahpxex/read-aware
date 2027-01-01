@@ -24,6 +24,7 @@ import { hanPunctuation } from "./han-punctuation";
 import {
   customTypographyFromPresets,
   DEFAULT_READER_SETTINGS,
+  interfaceIsAlphabetic,
   interfaceLanguage,
   readerLineHeight,
   type ReaderFontFamily,
@@ -57,11 +58,25 @@ export const CONTENT_FONT_SIZE_REM: Record<ContentFontSize, number> = {
   "x-large": 1.0625,
 };
 
+/**
+ * Chinese, Japanese and Korean fill their squares and need more air between
+ * lines than an alphabet does, as on a book's page. `index.css` restates the
+ * comfortable ones.
+ */
 const CONTENT_LINE_HEIGHT: Record<ReaderLineSpacing, string> = {
+  compact: "1.55",
+  comfortable: "1.75",
+  relaxed: "2",
+};
+const CONTENT_ALPHABETIC_LINE_HEIGHT: Record<ReaderLineSpacing, string> = {
   compact: "1.45",
   comfortable: "1.65",
   relaxed: "1.9",
 };
+
+/** The line height a preset gives replies and notes, which are in the interface's language. */
+const contentLineHeight = (spacing: ReaderLineSpacing): string =>
+  (interfaceIsAlphabetic() ? CONTENT_ALPHABETIC_LINE_HEIGHT : CONTENT_LINE_HEIGHT)[spacing];
 
 /**
  * How much smaller content runs than the book when following it. Anchored so
@@ -173,7 +188,7 @@ export function resolveContentTypography(
     return {
       fontFamily,
       fontSize: `${CONTENT_FONT_SIZE_REM[settings.fontSize]}rem`,
-      lineHeight: CONTENT_LINE_HEIGHT[settings.lineSpacing],
+      lineHeight: contentLineHeight(settings.lineSpacing),
     };
   }
 
@@ -191,14 +206,14 @@ export function resolveContentTypography(
               1.3,
               Math.round(
                 (((reader.customTypography ?? customTypographyFromPresets(reader)).lineHeight *
-                  Number(CONTENT_LINE_HEIGHT.comfortable)) /
+                  Number(contentLineHeight("comfortable"))) /
                   Number(readerLineHeight("comfortable", interfaceLanguage()))) *
                   100,
               ) / 100,
             ),
           ),
         )
-      : CONTENT_LINE_HEIGHT[reader.lineSpacing];
+      : contentLineHeight(reader.lineSpacing);
   return {
     fontFamily,
     // Trimmed to 4 decimals: the ratio is irrational-ish and the raw value

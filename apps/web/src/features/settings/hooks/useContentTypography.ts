@@ -13,6 +13,7 @@
  */
 import { useEffect } from "react";
 import { useAtomValue } from "jotai";
+import { useTranslation } from "@/i18n";
 import { contentTypographyAtom, readerPreferencesAtom } from "@/state/ui";
 import { pluginFontsAtom } from "@/features/plugins/runtime";
 import { findRegisteredByRef } from "@/features/plugins/lib/plugin-theme";
@@ -25,6 +26,7 @@ import { usePluginFontFace } from "./usePluginFonts";
 const NO_FONT = "system:" as ReaderFontFamily;
 
 export function useContentTypography(): void {
+  const { i18n } = useTranslation();
   const settings = useAtomValue(contentTypographyAtom);
   const reader = useAtomValue(readerPreferencesAtom);
   const pluginFonts = useAtomValue(pluginFontsAtom);
@@ -37,5 +39,6 @@ export function useContentTypography(): void {
 
   useEffect(() => {
     applyContentTypography(document.documentElement, resolveContentTypography(settings, reader, pluginFont));
-  }, [settings, reader, pluginFont]);
+    // The line height and the punctuation are those of the interface's language.
+  }, [settings, reader, pluginFont, i18n.language]);
 }

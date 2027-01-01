@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { installDom } from "@read-aware/ui/testing";
 import { DEFAULT_READER_PREFERENCES } from "./reader-settings";
 import {
   DEFAULT_CONTENT_TYPOGRAPHY,
@@ -60,7 +61,7 @@ describe("resolveContentTypography", () => {
     });
 
     expect(resolved.fontFamily).toContain("Georgia");
-    expect(resolved.lineHeight).toBe("1.9");
+    expect(resolved.lineHeight).toBe("2");
   });
 
   test("following a custom reader mode scales font size and derives line height", () => {
@@ -77,8 +78,8 @@ describe("resolveContentTypography", () => {
     });
 
     expect(Number.parseFloat(resolved.fontSize)).toBeGreaterThan(0.875);
-    // 2.2 × 1.65 / 1.85 ≈ 1.96, inside the clamp band.
-    expect(resolved.lineHeight).toBe("1.96");
+    // 2.2 × 1.75 / 1.85 ≈ 2.08, inside the clamp band.
+    expect(resolved.lineHeight).toBe("2.08");
   });
 
   test("custom follow clamps the derived line height and seeds an absent object", () => {
@@ -96,8 +97,8 @@ describe("resolveContentTypography", () => {
     const seeded = resolveContentTypography(DEFAULT_CONTENT_TYPOGRAPHY, { ...reader, typographyMode: "custom" });
 
     expect(clamped.lineHeight).toBe("2.1");
-    // No stored object → seeded from presets: comfortable maps back to 1.65.
-    expect(seeded.lineHeight).toBe("1.65");
+    // No stored object → seeded from presets: comfortable maps back to 1.75.
+    expect(seeded.lineHeight).toBe("1.75");
   });
 
   test("a detached setting ignores the reader entirely", () => {
@@ -108,7 +109,23 @@ describe("resolveContentTypography", () => {
     });
 
     expect(resolved.fontSize).toBe("1.0625rem");
-    expect(resolved.lineHeight).toBe("1.45");
+    expect(resolved.lineHeight).toBe("1.55");
+  });
+
+  test("an interface in an alphabet takes the closer lines", async () => {
+    const dom = installDom();
+    try {
+      for (const [lang, lineHeight] of [
+        ["en", "1.65"],
+        ["zh-Hans", "1.75"],
+        ["ja", "1.75"],
+      ] as const) {
+        dom.window.document.documentElement.lang = lang;
+        expect(resolveContentTypography(DEFAULT_CONTENT_TYPOGRAPHY, reader).lineHeight).toBe(lineHeight);
+      }
+    } finally {
+      await dom.cleanup();
+    }
   });
 
   test("a null family means the app's own sans — no stack is written", () => {

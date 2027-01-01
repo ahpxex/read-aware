@@ -5,6 +5,7 @@
  * 呈现，最后是跨书与历史包袱的复合场景。
  */
 import { annotationsEvalSuite } from "./annotations";
+import { choresEvalSuite } from "./chores";
 import { crossbookEvalSuite } from "./crossbook";
 import { figuresEvalSuite } from "./figures";
 import { groundingEvalSuite } from "./grounding";
@@ -29,6 +30,7 @@ export const behaviorSuites = {
   settings: settingsEvalSuite,
   shelf: shelfEvalSuite,
   tools: toolsEvalSuite,
+  chores: choresEvalSuite,
   search: searchEvalSuite,
   figures: figuresEvalSuite,
   crossbook: crossbookEvalSuite,

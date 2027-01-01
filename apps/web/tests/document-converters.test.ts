@@ -278,6 +278,15 @@ describe("documents that are not as their format has them", () => {
     });
   });
 
+  test("Word: a formula in a formula in a formula takes time by its length", async () => {
+    await withDom(() => {
+      const m = 'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"';
+      const nested = "<m:rad><m:deg>".repeat(200) + "<m:r><m:t>x</m:t></m:r>" + "</m:deg></m:rad>".repeat(200);
+      const { bodyHtml } = convertDocx(docx(`<w:p><m:oMath ${m}>${nested}</m:oMath></w:p>`));
+      expect(bodyHtml.replace(/<[^>]*>/g, "")).toMatch(/^x√+$/);
+    });
+  });
+
   test("OpenDocument: one XML file with its pictures in it, and words in drawings", async () => {
     await withDom(async () => {
       const ns =

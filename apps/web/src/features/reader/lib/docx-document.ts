@@ -327,32 +327,38 @@ class ListWriter {
 /** What shows text, or stands for a character, inside a run. */
 const RUN_TEXT = ["t", "tab", "ptab", "noBreakHyphen", "softHyphen", "sym", "br", "cr"];
 
+/** A formula deeper than any that is written is shown as its characters alone. */
+const MAX_FORMULA_DEPTH = 64;
+
 /** A formula in a line of text: its characters, raised and lowered where they are, a fraction with its stroke. */
-function formulaHtml(node: Element): string {
-  if (is(node, "m", "t")) return escapeHtml(node.textContent ?? "");
+function formulaHtml(node: Element, depth = 0): string {
+  if (is(node, "m", "t") || depth > MAX_FORMULA_DEPTH) return escapeHtml(node.textContent ?? "");
+  const inside = (inner: Element) => formulaHtml(inner, depth + 1);
   const part = (name: string) => {
     const content = child(node, "m", name);
-    return content ? formulaHtml(content) : "";
+    return content ? inside(content) : "";
+  };
+  const set = (name: string, tag: "sub" | "sup") => {
+    const html = part(name);
+    return html ? `<${tag}>${html}</${tag}>` : "";
   };
   const grouped = (html: string) => (/^(?:&\w+;|[^\s&<])$|^[\p{L}\p{N}]*$/u.test(html) ? html : `(${html})`);
-  const lowered = () => (part("sub") ? `<sub>${part("sub")}</sub>` : "");
-  const raised = () => (part("sup") ? `<sup>${part("sup")}</sup>` : "");
   if (is(node, "m", "f")) return `${grouped(part("num"))}/${grouped(part("den"))}`;
   if (is(node, "m", "sSub") || is(node, "m", "sSup") || is(node, "m", "sSubSup"))
-    return part("e") + lowered() + raised();
-  if (is(node, "m", "rad")) return `${part("deg") ? `<sup>${part("deg")}</sup>` : ""}√${grouped(part("e"))}`;
+    return part("e") + set("sub", "sub") + set("sup", "sup");
+  if (is(node, "m", "rad")) return `${set("deg", "sup")}√${grouped(part("e"))}`;
   if (is(node, "m", "nary")) {
     const sign = attr(child(child(node, "m", "naryPr"), "m", "chr"), "m", "val") ?? "∫";
-    return escapeHtml(sign) + lowered() + raised() + part("e");
+    return escapeHtml(sign) + set("sub", "sub") + set("sup", "sup") + part("e");
   }
   if (is(node, "m", "d")) {
     const properties = child(node, "m", "dPr");
     const mark = (name: string, usual: string) =>
       escapeHtml(child(properties, "m", name)?.getAttributeNS(NS.m[0], "val") ?? usual);
     const parts = childElements(node).filter((inner) => is(inner, "m", "e"));
-    return mark("begChr", "(") + parts.map(formulaHtml).join(mark("sepChr", "|")) + mark("endChr", ")");
+    return mark("begChr", "(") + parts.map(inside).join(mark("sepChr", "|")) + mark("endChr", ")");
   }
-  return childElements(node).map(formulaHtml).join("");
+  return childElements(node).map(inside).join("");
 }
 
 type Relationship = { target: string; external: boolean; type: string };

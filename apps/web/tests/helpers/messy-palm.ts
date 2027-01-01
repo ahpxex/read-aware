@@ -65,7 +65,7 @@ const headerOf = (
   records: readonly Uint8Array[],
   raw: Uint8Array,
   has: (fault: TextFault) => boolean,
-  options: { resourceStart: number; kf8?: { fdst: number; skel: number; frag: number } },
+  options: { resourceStart: number; kf8?: { fdst: number; skel: number; frag: number }; title?: string },
 ) => {
   const bytes = header(
     version,
@@ -78,6 +78,7 @@ const headerOf = (
       recordSize: RECORD,
       trailingFlags: has("wrongTrailing") ? 0b111 : 0,
       kf8: options.kf8,
+      title: options.title,
     },
   );
   // The first length in the metadata, where it says how long the author is.
@@ -148,14 +149,14 @@ export const MOBI6 = messyFormat({
       view.setUint32(4, strToU8(plain).length);
       view.setUint16(8, records.length);
       view.setUint16(10, RECORD);
-      const file = await bytesOf(pack([head, ...records], "Messy Kindle"));
+      const file = await bytesOf(pack([head, ...records], text.title ?? "Messy Kindle"));
       file.set(strToU8("TEXtREAd"), 60);
       return { name: "Messy Kindle.prc", bytes: file, words: marksOf(text) };
     }
     const records = textRecords(bytes, has);
-    const first = headerOf(6, records, bytes, has, { resourceStart: records.length + 1 });
+    const first = headerOf(6, records, bytes, has, { resourceStart: records.length + 1, title: text.title });
     if (has("strangeCodePage")) first.set(uint32(0), 28);
-    const file = await bytesOf(pack([first, ...records, PICTURE], "Messy Kindle"));
+    const file = await bytesOf(pack([first, ...records, PICTURE], text.title ?? "Messy Kindle"));
     return {
       name: nameOf(has, ".mobi"),
       bytes: has("cutShort") ? cutShort(file, 0.6) : file,
@@ -294,7 +295,11 @@ export const KF8 = messyFormat({
     const frag = skel + skeletonIndex.length;
     const ncx = frag + fragmentIndex.length;
     const resourceStart = ncx + contents.length;
-    const head = headerOf(8, records, bytes, has, { resourceStart, kf8: { fdst: first, skel, frag } });
+    const head = headerOf(8, records, bytes, has, {
+      resourceStart,
+      kf8: { fdst: first, skel, frag },
+      title: text.title,
+    });
     head.set(uint32(ncx), 244);
     const file = await bytesOf(
       pack(
@@ -307,7 +312,7 @@ export const KF8 = messyFormat({
           ...contents,
           PICTURE,
         ],
-        "Messy Kindle",
+        text.title ?? "Messy Kindle",
       ),
     );
     // What is cut off its end is what says where its chapters are; the text comes first.

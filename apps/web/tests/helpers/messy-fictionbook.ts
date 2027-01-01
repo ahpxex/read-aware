@@ -75,7 +75,7 @@ export const FB2 = messyFormat({
     const namespace = has("noNamespace") ? "" : ` xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"`;
     const prefix = has("noPrefix") ? "" : ` xmlns:l="http://www.w3.org/1999/xlink"`;
     const binary = has("brokenPicture") ? "@@@ this is no base64 @@@" : base64(solidPng(300, 200, [90, 60, 30]));
-    let xml = `<?xml version="1.0" encoding="${encoding}"?>\n<FictionBook${namespace}${prefix}><description><title-info><genre>fiction</genre><author><first-name>Ada</first-name><last-name>Writer</last-name></author><book-title>A Messy FictionBook</book-title><lang>en</lang><coverpage>${picture}</coverpage></title-info></description>${has("emptyBody") ? "<body/>" : ""}${has("noBody") ? "" : `<body>${body}</body>`}<body name="notes"><section id="n1"><title><p>1</p></title><p>A note.</p></section></body><binary id="pic.png" content-type="image/png">${binary}</binary></FictionBook>`;
+    let xml = `<?xml version="1.0" encoding="${encoding}"?>\n<FictionBook${namespace}${prefix}><description><title-info><genre>fiction</genre><author><first-name>Ada</first-name><last-name>Writer</last-name></author><book-title>${text.title ?? "A Messy FictionBook"}</book-title><lang>en</lang><coverpage>${picture}</coverpage></title-info></description>${has("emptyBody") ? "<body/>" : ""}${has("noBody") ? "" : `<body>${body}</body>`}<body name="notes"><section id="n1"><title><p>1</p></title><p>A note.</p></section></body><binary id="pic.png" content-type="image/png">${binary}</binary></FictionBook>`;
     if (has("noBody")) xml = xml.replace(/<body name.*<\/body>/s, "");
     if (has("lateDeclaration")) xml = `\n\n ${xml}`;
     if (has("cutShort")) xml = xml.slice(0, xml.indexOf("</body>") - 30);

@@ -111,7 +111,8 @@ export async function textStored(app: App, title: string): Promise<void> {
 export async function openBook(app: App, book: string | RegExp | Locator): Promise<void> {
   await (book instanceof Locator ? book : coverOf(app, book)).click();
   await expect(app.getByRole("navigation", { name: "Primary navigation" })).toHaveCount(0, { timeout: 20_000 });
-  await expect(bookPage(app).locator("body > *").first()).toBeAttached({ timeout: 20_000 });
+  // A page may be a word and no element.
+  await expect(bookPage(app).locator("body:not(:empty)").first()).toBeAttached({ timeout: 20_000 });
 }
 
 /**

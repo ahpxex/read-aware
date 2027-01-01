@@ -81,7 +81,7 @@ export const DOCX = messyFormat({
     const words = beforeCut(text, has);
     const chapters = chaptersOf(text);
     if (has("oldWord")) {
-      const html = `<html><head><title>Letter</title></head><body>${chapters
+      const html = `<html><head><title>${text.title ?? "Letter"}</title></head><body>${chapters
         .flat()
         .map((p) => `<p>${p}</p>`)
         .join("")}</body></html>`;
@@ -219,7 +219,7 @@ export const ODT = messyFormat({
         {
           mimetype: "application/vnd.oasis.opendocument.text",
           "content.xml": content("document-content"),
-          "meta.xml": `<?xml version="1.0"?><office:document-meta ${ns}><office:meta><dc:title>Letter</dc:title></office:meta></office:document-meta>`,
+          "meta.xml": `<?xml version="1.0"?><office:document-meta ${ns}><office:meta><dc:title>${text.title ?? "Letter"}</dc:title></office:meta></office:document-meta>`,
           "Pictures/one.png": PICTURE,
         },
         "content.xml",
@@ -288,7 +288,7 @@ export const RTF = messyFormat({
       }
       return lines.join("\n");
     });
-    let file = `{\\rtf1\\ansi${has("oldEncoding") ? "\\ansicpg1251" : "\\ansicpg1252"}\\deff0{\\fonttbl{\\f0\\froman${has("oldEncoding") ? "\\fcharset204" : ""} Times;}}{\\info{\\title A Messy Letter}}\n${parts.join("\n")}\n}`;
+    let file = `{\\rtf1\\ansi${has("oldEncoding") ? "\\ansicpg1251" : "\\ansicpg1252"}\\deff0{\\fonttbl{\\f0\\froman${has("oldEncoding") ? "\\fcharset204" : ""} Times;}}{\\info{\\title ${text.title ?? "A Messy Letter"}}}\n${parts.join("\n")}\n}`;
     if (has("strangeWords")) words.push("odd-text");
     if (has("missingBrace")) file = file.slice(0, -1);
     if (has("lineEnds")) file = file.replace(/(.{70}) /g, "$1 \r\n");
@@ -352,7 +352,7 @@ export const MARKDOWN = messyFormat({
       // What follows a comment that never ends may be hidden by it.
       for (const mark of marksOf(text)) if (!/^c[01]p/.test(mark)) words.splice(words.indexOf(mark), 1);
     }
-    if (has("frontMatter")) markdown = `---\ntitle: A Title\nno: end\n\n${markdown}`;
+    if (has("frontMatter")) markdown = `---\ntitle: ${text.title ?? "A Title"}\nno: end\n\n${markdown}`;
     if (has("textBefore")) {
       markdown = `before-text\n\n---\n\n${markdown}`;
       words.push("before-text");
@@ -413,10 +413,10 @@ export const HTML = messyFormat({
     const hide = has("script")
       ? `<style>body { opacity: 0; }</style><script>document.write("<p>written")</script>`
       : "";
-    let html = `<!DOCTYPE html><html><head>${meta}<title>A Messy Page</title>${hide}</head><body>${body}</body></html>`;
+    let html = `<!DOCTYPE html><html><head>${meta}<title>${text.title ?? "A Messy Page"}</title>${hide}</head><body>${body}</body></html>`;
     if (has("noBody")) html = chaptersOf(text).flat().join("\n<p>\n");
     if (has("frames"))
-      html = `<html><head><title>F</title></head><frameset cols="20%,80%"><frame src="a.htm"><noframes><body>${body}</body></noframes></frameset></html>`;
+      html = `<html><head><title>${text.title ?? "F"}</title></head><frameset cols="20%,80%"><frame src="a.htm"><noframes><body>${body}</body></noframes></frameset></html>`;
     if (has("asXhtml"))
       html = `<?xml version="1.0"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><title/><script src="gone.js"/></head><body>&nbsp;& ${body}</body></html>`;
     // Frames have nothing after them.

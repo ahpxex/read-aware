@@ -29,7 +29,7 @@ import {
   WRAPS,
 } from "../../web/tests/helpers/messy-book";
 import { chooseAppearance, closeAppearance, openAppearance } from "./appearance";
-import { launchReadAware, REPO_ROOT } from "./readaware";
+import { launchReadAware } from "./readaware";
 import {
   bookPage,
   closeSettings,
@@ -40,17 +40,10 @@ import {
   showReaderControls,
   textStored,
 } from "./ui";
+import { walkOpenBook } from "./walk";
 
 const UNREADABLE = /^This part’s file is missing or damaged/;
 const keys = <T extends string>(table: Record<T, string>) => Object.keys(table) as T[];
-
-/** What `book-walk-page.ts` leaves on the window. */
-type WalkingWindow = {
-  walkOpenBook(options: {
-    words: string[];
-    budgetMs: number;
-  }): Promise<{ pages: number; problems: unknown[]; unfinished: boolean }>;
-};
 
 /** A chapter short enough that a book of forty of them is turned through in seconds. */
 const chapter = (mess: Partial<MessyChapter>): MessyChapter => ({
@@ -81,7 +74,6 @@ const BOOKS: MessyBook[] = [
 
 describe("books that are not what their format says", () => {
   let app: LaunchedApp;
-  let walker: string;
   const files = mkdtempSync(join(tmpdir(), "readaware-e2e-messy-"));
 
   beforeAll(async () => {
@@ -90,11 +82,6 @@ describe("books that are not what their format says", () => {
       writeFileSync(file, messyEpub(book));
       return file;
     });
-    const built = await Bun.build({
-      entrypoints: [join(REPO_ROOT, "apps/web/tests/helpers/book-walk-page.ts")],
-      format: "iife",
-    });
-    walker = await built.outputs[0]!.text();
     // The damaged and missing files are this file's subject, and the log says which they are.
     app = await launchReadAware({ library, errors: [/cannot be read/] });
     // A thousand pages are turned here, and none of it is about how they slide.
@@ -110,13 +97,7 @@ describe("books that are not what their format says", () => {
 
   /** Turns every page of the open book, and back; the walk's complaints. */
   const walk = async (book: MessyBook) => {
-    await app.evaluate(`(() => { ${walker} })()`);
-    const { pages, problems, unfinished } = await app.evaluate(
-      (options) => (window as unknown as WalkingWindow).walkOpenBook(options),
-      { words: readableMarks(book), budgetMs: 100_000 },
-      { timeout: 120_000 },
-    );
-    assert({ title: book.title, problems, unfinished }).toEqual({ title: book.title, problems: [], unfinished: false });
+    const pages = await walkOpenBook(app, readableMarks(book));
     assert(pages).toBeGreaterThan(1);
   };
   const setMode = async (mode: "Scroll" | "Single Page") => {

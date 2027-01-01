@@ -52,10 +52,10 @@ const image = Uint8Array.from(
   atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg=="),
   (char) => char.charCodeAt(0),
 );
-const exth = (extra: Array<[number, Uint8Array]> = []) => {
+const exth = (extra: Array<[number, Uint8Array]> = [], title = "MOBI &amp; KF8 Fixture") => {
   const records: Array<[number, Uint8Array]> = [
     [100, encoder.encode("Ada Writer")],
-    [503, encoder.encode("MOBI &amp; KF8 Fixture")],
+    [503, encoder.encode(title)],
     [201, uint32(0)],
     [524, encoder.encode("en")],
     ...extra,
@@ -82,17 +82,19 @@ export const header = (
     numTextRecords = 1,
     recordSize = 4096,
     kf8 = { fdst: 2, skel: 3, frag: 5 },
+    title: fullName,
   }: {
     trailingFlags?: number;
     kf8Boundary?: number;
     numTextRecords?: number;
     recordSize?: number;
     kf8?: { fdst: number; skel: number; frag: number };
+    title?: string;
   } = {},
 ) => {
   const size = version === 8 ? 264 : 248,
-    title = encoder.encode("Fallback title");
-  const metadata = exth(kf8Boundary === undefined ? [] : [[121, uint32(kf8Boundary)]]);
+    title = encoder.encode(fullName ?? "Fallback title");
+  const metadata = exth(kf8Boundary === undefined ? [] : [[121, uint32(kf8Boundary)]], fullName);
   const bytes = writeStruct(
     MOBI_HEADER,
     {

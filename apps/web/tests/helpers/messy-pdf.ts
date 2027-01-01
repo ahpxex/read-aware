@@ -57,7 +57,7 @@ export const PDF = messyFormat({
     const name = "Messy Document.pdf";
     if (has("nothing")) return { name, bytes: strToU8("%PDF-1.7\nnothing at all\n"), words: [], hopeless: true };
     const pdf = await PDFDocument.create();
-    pdf.setTitle("A Messy Document");
+    pdf.setTitle(text.title ?? "A Messy Document");
     const font = await pdf.embedFont(StandardFonts.Helvetica);
     const chapters = chaptersOf({ ...text, script: "latin" });
     const words = new Set<string>();

@@ -37,7 +37,14 @@ export const openingOf = ({ script }: PlainText): string =>
   WORDS[script].slice(0, 3).join(["han", "kana", "hant"].includes(script) ? "" : " ");
 
 /** A book as its text alone: so many chapters of so many paragraphs of about so many letters. */
-export type PlainText = { chapters: number; paragraphs: number; length: number; script: Script };
+export type PlainText = {
+  chapters: number;
+  paragraphs: number;
+  length: number;
+  script: Script;
+  /** What the book calls itself, where its format has a place for it. */
+  title?: string;
+};
 
 export const PLAIN_TEXT: PlainText = { chapters: 4, paragraphs: 5, length: 320, script: "latin" };
 

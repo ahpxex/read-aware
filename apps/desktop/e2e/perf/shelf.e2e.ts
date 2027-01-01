@@ -79,14 +79,16 @@ describe("5,000 books and two years of reading", () => {
   });
 
   test("the stats page opens", async () => {
+    const heading = (year: number) => app.getByRole("heading", { name: String(year), exact: true });
+    const now = new Date().getFullYear();
     const opened = await app.measure(() => app.getByRole("button", { name: "Stats" }).click(), {
-      until: app.getByRole("heading", { name: String(new Date().getFullYear()), exact: true }),
+      until: heading(now),
       settle: 800,
     });
     within("open the stats", opened, { time: 300, pause: 200 });
-    // The year before is a whole one on any day; this one is empty on the first of January.
+    // The year before is a whole one on any day; this one has next to nothing in the first of January.
     const year = await app.measure(() => app.getByRole("button", { name: "Previous year" }).click(), {
-      until: app.getByRole("heading", { name: "Read this year" }),
+      until: heading(now - 1),
       settle: 800,
     });
     within("open a year of the stats", year, { time: 300, pause: 200 });

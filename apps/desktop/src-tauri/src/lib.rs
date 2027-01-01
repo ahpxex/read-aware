@@ -1489,8 +1489,12 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         // User plugins: serve <app_data>/plugins/ as same-scheme ES modules
         // (CSP script-src allowlists this scheme).
-        .register_uri_scheme_protocol("raplugin", |ctx, request| {
-            plugins::serve_plugin_asset(ctx.app_handle(), request)
+        .register_asynchronous_uri_scheme_protocol("raplugin", |ctx, request, responder| {
+            let app = ctx.app_handle().clone();
+            // It reads files and the database, which the main thread must not wait for.
+            tauri::async_runtime::spawn_blocking(move || {
+                responder.respond(plugins::serve_plugin_asset(&app, request));
+            });
         })
         // Book covers: the shelf's <img src> reads straight from the blob
         // store (rablob://localhost/cover/<bookId>) — no base64 through IPC.

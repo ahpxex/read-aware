@@ -6,7 +6,7 @@
 //! validation here is what filesystem safety requires (id shape, path
 //! containment, no symlink following on install).
 
-use crate::plugin_drawing;
+use crate::plugin_drawing::{self, Covers};
 use crate::tauri_error::tauri_error;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -772,17 +772,38 @@ fn resolve_asset(lookups: Vec<(PathBuf, PathBuf)>) -> Option<(PathBuf, PathBuf)>
     })
 }
 
-/// Whether the package in `base` asks to read the library, which the reader
-/// agreed to when they installed it.
-fn reads_library(base: &Path) -> bool {
-    let Ok(manifest) = fs::read_to_string(base.join("manifest.json")) else {
-        return false;
+/// Where the web side keeps which books the reader gave each plugin.
+const BOOK_ACCESS_KEY: &str = "read-aware-plugins-book-access";
+
+/// The covers a page of the package in `base` may show. The package has to ask
+/// to read the library, and the reader's own word on which books counts over
+/// that; where either cannot be read, there are none.
+fn covers_for<R: tauri::Runtime>(app: &tauri::AppHandle<R>, base: &Path) -> Covers {
+    let Some(manifest) = fs::read_to_string(base.join("manifest.json"))
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+    else {
+        return Covers::None;
     };
-    serde_json::from_str::<serde_json::Value>(&manifest).is_ok_and(|manifest| {
-        manifest["permissions"]
-            .as_array()
-            .is_some_and(|all| all.iter().any(|permission| permission == "library:read"))
-    })
+    let reads_library = manifest["permissions"]
+        .as_array()
+        .is_some_and(|all| all.iter().any(|permission| permission == "library:read"));
+    let (true, Some(id)) = (reads_library, manifest["id"].as_str()) else {
+        return Covers::None;
+    };
+    let Some(db) = app.try_state::<crate::storage::Db>() else {
+        return Covers::None;
+    };
+    let grants =
+        db.0.lock()
+            .and_then(|conn| read_aware_store::storage::get_kv_inner(&conn, BOOK_ACCESS_KEY));
+    match grants {
+        Ok(grants) => Covers::granted(grants.as_deref(), id),
+        Err(error) => {
+            log::warn!("The books given to {id} could not be read: {error}");
+            Covers::None
+        }
+    }
 }
 
 /// Serves one plugin's files for `raplugin://localhost/<id>/<path>` (and
@@ -806,22 +827,27 @@ pub fn serve_plugin_asset<R: tauri::Runtime>(
     // picture with a script in it, so the policy is on every file. Where a file
     // is part of another document or a module of the plugin's worker, that
     // one's own policy holds and this one says nothing.
-    let found = |mime: &str, bytes: Vec<u8>, shows_covers: bool| {
-        tauri::http::Response::builder()
+    let found = |mime: &str, bytes: Vec<u8>, covers: Covers| {
+        let mut response = tauri::http::Response::builder();
+        if mime.starts_with("text/html") {
+            // Its policy follows what the reader gave its plugin, and is asked for each time.
+            response = response.header("cache-control", "no-store");
+        }
+        response
             .status(200)
             .header("content-type", mime)
             .header("x-content-type-options", "nosniff")
             .header("access-control-allow-origin", "*")
             .header(
                 "content-security-policy",
-                plugin_drawing::content_security_policy(shows_covers),
+                plugin_drawing::content_security_policy(&covers),
             )
             .header("x-dns-prefetch-control", "off")
             .body(bytes)
             .unwrap()
     };
     if let Some((mime, text)) = plugin_drawing::host_file(rel) {
-        return found(mime, text.as_bytes().to_vec(), false);
+        return found(mime, text.as_bytes().to_vec(), Covers::None);
     }
     let user = plugins_dir(app).ok();
     let lookups = asset_lookups(rel, bundled_root(app), user.as_deref());
@@ -849,11 +875,12 @@ pub fn serve_plugin_asset<R: tauri::Runtime>(
         Some("otf") => "font/otf",
         _ => "application/octet-stream",
     };
-    found(
-        mime,
-        bytes,
-        mime.starts_with("text/html") && reads_library(&base),
-    )
+    let covers = if mime.starts_with("text/html") {
+        covers_for(app, &base)
+    } else {
+        Covers::None
+    };
+    found(mime, bytes, covers)
 }
 
 // ─── Zip install ─────────────────────────────────────────────────────────────

@@ -141,6 +141,22 @@ fn a_plugin_drawing_and_all_a_frame_could_show_come_with_the_policy() {
     assert!(shows_covers("pages/map.html"));
     assert!(!shows_covers("pages/map.svg"));
     assert!(!shows_covers("main.js"));
+    // What the reader gave it counts, from the next page on.
+    let give = |grant: Value| {
+        let value = json!({ "pages": grant }).to_string();
+        let entries = vec![(BOOK_ACCESS_KEY.to_owned(), Some(value))];
+        shell
+            .db(|conn| read_aware_store::storage::set_kv_batch_inner(conn, entries))
+            .unwrap();
+    };
+    let pictures = || policy(&page);
+    give(json!({ "mode": "current" }));
+    assert!(!pictures().contains("/cover/"));
+    give(json!({ "mode": "book", "bookId": "b1" }));
+    assert!(pictures().contains("rablob://localhost/cover/b1 "));
+    assert!(!pictures().contains("/cover/ "));
+    give(json!({ "mode": "all" }));
+    assert!(shows_covers("pages/map.html"));
     assert_eq!(asset(&shell, "__readaware/main.js").0, 404);
 }
 

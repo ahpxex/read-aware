@@ -727,7 +727,9 @@ package, and inline scripts do not run.
   like the app's until its styles say otherwise. What is drawn may be chosen as well, with the
   pointer and with the keyboard.
 - **It may show covers**, when its plugin has `library:read`: a book's `coverUrl` is the `src` of an
-  image, and with `crossorigin="anonymous"` a canvas may read its colors.
+  image, and with `crossorigin="anonymous"` a canvas may read its colors. They are those of the books the
+  reader gave it: all, the one it was given, and none for a plugin given whichever book is open, as a page's
+  policy cannot change while it stands.
 - It is as tall as what it holds, as its place, or as a number says, and up to 20,000 px. A page that
   scrolls by itself on a ground of its own does so in an element, such as `body` under an `html`
   with `overflow: hidden`: the window's scroll bar stands beside that ground.

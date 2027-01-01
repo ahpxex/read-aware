@@ -20,16 +20,63 @@ connect-src raplugin: http://raplugin.localhost; \
 worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
 
 /// Where covers come from (`covers::serve_blob`), and nothing else of a book.
-const COVERS: &str = "rablob://localhost/cover/ http://rablob.localhost/cover/";
+const COVERS: [&str; 2] = [
+    "rablob://localhost/cover/",
+    "http://rablob.localhost/cover/",
+];
 
-/// The policy a file of a package comes with. Covers are of the library, so
-/// only the pages of a plugin that may read it can show them.
-pub fn content_security_policy(shows_covers: bool) -> String {
-    if shows_covers {
-        CONTENT_SECURITY_POLICY.replace("img-src ", &format!("img-src {COVERS} "))
-    } else {
-        CONTENT_SECURITY_POLICY.to_owned()
+/// The covers a page may show: those of the books its plugin may read.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Covers {
+    None,
+    All,
+    Of(String),
+}
+
+impl Covers {
+    /// What the reader gave a plugin that reads the library (`plugin-book-access.ts`
+    /// writes the map): no entry is a plugin from before there was a choice, with
+    /// all books. The book that is open changes under a page while its policy does
+    /// not, so a plugin given that one shows none; nor does one whose entry cannot
+    /// be read.
+    pub fn granted(grants: Option<&str>, plugin: &str) -> Self {
+        let Some(grants) = grants else {
+            return Self::All;
+        };
+        let Ok(serde_json::Value::Object(grants)) = serde_json::from_str(grants) else {
+            return Self::None;
+        };
+        let Some(grant) = grants.get(plugin) else {
+            return Self::All;
+        };
+        match (grant["mode"].as_str(), grant["bookId"].as_str()) {
+            (Some("all"), _) => Self::All,
+            (Some("book"), Some(book)) => Self::Of(book.to_owned()),
+            _ => Self::None,
+        }
     }
+}
+
+/// The policy a file of a package comes with.
+pub fn content_security_policy(covers: &Covers) -> String {
+    let sources = match covers {
+        Covers::None => return CONTENT_SECURITY_POLICY.to_owned(),
+        Covers::All => COVERS.join(" "),
+        // A path without a slash at its end admits exactly itself.
+        Covers::Of(book) if is_plain(book) => {
+            COVERS.map(|source| format!("{source}{book}")).join(" ")
+        }
+        Covers::Of(_) => return CONTENT_SECURITY_POLICY.to_owned(),
+    };
+    CONTENT_SECURITY_POLICY.replace("img-src ", &format!("img-src {sources} "))
+}
+
+/// An id that stands in a policy as it is, and can add no source or directive to it.
+fn is_plain(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
 }
 
 /// Runs in every frame before its own scripts. A peer connection reaches other
@@ -115,20 +162,54 @@ mod tests {
 
     #[test]
     fn covers_are_shown_only_where_the_library_may_be_read() {
-        assert_eq!(content_security_policy(false), CONTENT_SECURITY_POLICY);
-        let policy = content_security_policy(true);
-        // One more source for pictures, and not a word else.
+        let pictures = |policy: &str| {
+            policy
+                .split(';')
+                .find(|part| part.trim().starts_with("img-src"))
+                .unwrap()
+                .to_owned()
+        };
         assert_eq!(
-            policy.replace(&format!("{COVERS} "), ""),
+            content_security_policy(&Covers::None),
             CONTENT_SECURITY_POLICY
         );
-        let pictures = policy
-            .split(';')
-            .find(|part| part.trim().starts_with("img-src"))
-            .unwrap();
-        assert!(pictures.contains(COVERS));
+        let all = content_security_policy(&Covers::All);
+        // Two more sources for pictures, and not a word else.
+        assert_eq!(
+            all.replace(&format!("{} ", COVERS.join(" ")), ""),
+            CONTENT_SECURITY_POLICY
+        );
+        assert!(COVERS.iter().all(|source| pictures(&all).contains(source)));
         // A path that ends in a slash admits what is under it alone, not a book's text or fonts.
-        assert!(COVERS.split(' ').all(|source| source.ends_with("/cover/")));
+        assert!(COVERS.iter().all(|source| source.ends_with("/cover/")));
+        // One book's is that address and no other.
+        let one = content_security_policy(&Covers::Of("book-1".into()));
+        assert!(pictures(&one).contains("rablob://localhost/cover/book-1 "));
+        assert!(!pictures(&one).contains("/cover/ "));
+        // What is no id says nothing in a policy.
+        for odd in ["", "a b", "a;script-src *", "../font", "a/"] {
+            assert_eq!(
+                content_security_policy(&Covers::Of(odd.into())),
+                CONTENT_SECURITY_POLICY
+            );
+        }
+    }
+
+    #[test]
+    fn a_plugin_shows_the_covers_of_the_books_it_was_given() {
+        let grants = r#"{"all":{"mode":"all"},"one":{"mode":"book","bookId":"b1"},
+            "current":{"mode":"current"},"odd":{"mode":"every"},"lost":{"mode":"book"},"word":"all"}"#;
+        let granted = |plugin| Covers::granted(Some(grants), plugin);
+        assert_eq!(granted("all"), Covers::All);
+        assert_eq!(granted("one"), Covers::Of("b1".into()));
+        for none in ["current", "odd", "lost", "word"] {
+            assert_eq!(granted(none), Covers::None, "{none}");
+        }
+        // From before there was a choice.
+        assert_eq!(granted("older"), Covers::All);
+        assert_eq!(Covers::granted(None, "older"), Covers::All);
+        assert_eq!(Covers::granted(Some("{"), "all"), Covers::None);
+        assert_eq!(Covers::granted(Some("[]"), "all"), Covers::None);
     }
 
     #[test]

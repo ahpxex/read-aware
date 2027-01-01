@@ -843,7 +843,8 @@ export type PluginImageView = {
  * the global `readaware` ({@link PluginDrawingBridge}). A page without them is not shown.
  *
  * A plugin with `library:read` may show covers in it: `<img src>` takes a book's
- * `coverUrl`, and with `crossorigin="anonymous"` a canvas may read its colors.
+ * `coverUrl`, and with `crossorigin="anonymous"` a canvas may read its colors. Given
+ * one book, it can show that book's; given whichever book is open, none.
  *
  * It runs in a frame with an origin of its own. It cannot reach the app, other
  * plugins' data, browser storage or any website; its scripts are files (inline

@@ -4,6 +4,7 @@ import type { View } from "@foliate/view";
 import type { EnterLayoutDetail, LoadDetail } from "@foliate/renderer";
 import {
   markReaderChapterStarts,
+  markReaderHangingLines,
   markReaderInlineMedia,
   normalizeReaderTextSizes,
   readerChapterStarts,
@@ -230,6 +231,48 @@ export async function runDocumentLayoutRegressions(ViewClass: typeof View): Prom
       view.remove();
       URL.revokeObjectURL(url);
     }
+  }
+
+  // Lines that hang out of their paragraph into a margin our sheet takes away.
+  const name = "first lines that hang into a margin begin on the page";
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "position:fixed;left:0;top:0;width:600px;height:600px;opacity:0;pointer-events:none;z-index:-1";
+  document.body.append(frame);
+  try {
+    const doc = frame.contentDocument!;
+    const css = buildReaderContentCss(
+      { ...DEFAULT_READER_SETTINGS, fontFamily: "system:serif" },
+      { palette: BUILTIN_READER_PALETTES.warm },
+    );
+    doc.head.innerHTML = `<style>.hang { margin-left: 4em; text-indent: -4em } .far { margin-left: 11988pt; text-indent: -11988pt }
+      .kept { padding-left: 4em; text-indent: -4em }</style><style>${css}</style>`;
+    const line = "1. A note that is long enough to go on in a second line, as notes do. ".repeat(3);
+    doc.body.innerHTML = `<p class="hang">${line}</p><p class="far">${line}</p><p class="kept">${line}</p>
+      <span style="margin-left: 4em"><p class="hang">${line}</p></span><table><tr><td class="hang">${line}</td></tr></table><p id="plain">${line}</p>`;
+    markReaderHangingLines(doc);
+    const firstLetter = (block: Element) => {
+      const range = doc.createRange();
+      range.setStart(block.firstChild!, 0);
+      range.setEnd(block.firstChild!, 1);
+      return range.getBoundingClientRect().left;
+    };
+    const edge = firstLetter(doc.getElementById("plain")!);
+    for (const block of doc.querySelectorAll(".hang, .far, .kept"))
+      assert(
+        firstLetter(block) >= edge - 1,
+        `${block.localName}.${block.className} begins ${edge - firstLetter(block)}px out`,
+      );
+    assert(!doc.querySelector(".kept")!.hasAttribute("data-ra-hang"), "A hang with room of its own was marked");
+    assert(!doc.getElementById("plain")!.hasAttribute("data-ra-hang"), "A plain paragraph was marked");
+    const margins = () => Array.from(doc.querySelectorAll("p, td"), (block) => firstLetter(block)).join();
+    const before = margins();
+    markReaderHangingLines(doc);
+    assert(margins() === before, `A second pass moved the lines again: ${before} to ${margins()}`);
+    results.push({ name, passed: true });
+  } catch (error) {
+    results.push({ name, passed: false, details: String(error) });
+  } finally {
+    frame.remove();
   }
   return results;
 }

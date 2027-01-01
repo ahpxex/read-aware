@@ -36,7 +36,7 @@ import {
   type DomainActor,
 } from "@/platform/domain-actor";
 import { readingRenderContext } from "../lib/reading-render-context";
-import { markReaderJustified, normalizeReaderTextSizes } from "../lib/reader-document-layout";
+import { markReaderHangingLines, markReaderJustified, normalizeReaderTextSizes } from "../lib/reader-document-layout";
 import { createLogger } from "@/platform/logger";
 
 const log = createLogger("reader-typography");
@@ -206,6 +206,7 @@ export function useReaderTypography({
         for (const { doc } of renderer.getContents()) {
           markReaderJustified(doc);
           normalizeReaderTextSizes(doc);
+          markReaderHangingLines(doc);
         }
         styled.resolve();
       };

@@ -784,6 +784,13 @@ export function buildReaderContentCss(settings: ReaderSettings, assets: ReaderCo
       break-inside: avoid !important;
     }
 
+    /* Empty paragraphs in a row that each ask for a page of their own are as
+       many blank pages. One is enough to leave. */
+    :where(p, div):where(:empty) + :where(p, div):where(:empty) {
+      break-before: auto !important;
+      break-after: auto !important;
+    }
+
     /* The document pass marks a book set justified (markReaderJustified). */
     :where(html[data-ra-alphabetic][data-ra-justified] body) :where(p, li, dd, blockquote) {${HYPHENATION_CSS}
     }
@@ -869,6 +876,16 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
        publisher spans used for quotes/notes without semantic markup. */
     body [data-ra-small-text] {
       font-size: calc(${fontSize} * 0.85) !important;
+    }
+
+    /* The document pass marks what hangs its first line out of a margin we
+       took away (markReaderHangingLines), with the room that line needs. */
+    body [data-ra-hang=""] {
+      margin-inline-start: var(--ra-hang) !important;
+    }
+
+    body [data-ra-hang="flush"] {
+      text-indent: 0 !important;
     }
 
     /* Converted books sometimes enlarge a superscript to compensate for a
@@ -1154,7 +1171,10 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
       /* The design system's surface radius (radius.css), as chat code blocks use. */
       border-radius: 8px !important;
       line-height: 1.5 !important;
-      overflow-x: auto !important;
+      /* Long lines wrap. In a scroller they would not have to, but a scroller is
+         in one piece: of a listing longer than the page the rest was on no page. */
+      white-space: pre-wrap !important;
+      overflow-wrap: anywhere !important;
     }
 
     pre code {

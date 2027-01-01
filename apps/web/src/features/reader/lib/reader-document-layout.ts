@@ -330,3 +330,79 @@ export function normalizeReaderTextSizes(doc: Document, roots: readonly Element[
   }
   for (const el of small) el.setAttribute("data-ra-small-text", "");
 }
+
+/** Boxes whose lines do not reach into what stands beside them. */
+const CONTAINS_LINES = /^(?:table-cell|table-caption|inline-block|inline-table)$/;
+
+/**
+ * Keep lines that hang out of their paragraph on the page. Notes, verse and
+ * numbered headings are often set so: a margin, and a first line that goes
+ * back into it. Our sheet sets paragraphs and headings flush, so the margin is
+ * gone and the first line would begin in the white beside the text, or past
+ * the edge of the page. Each such block is marked with the margin its first
+ * line needs, in its own size, and the sheet gives it that. A line that hangs
+ * by more than half the measure would leave its paragraph no width to be read
+ * in (converters write thousands of points): that one begins flush, and so
+ * does the line of a table's cell, which takes no margin.
+ *
+ * Called with `normalizeReaderTextSizes`, for the same parts, after it: the
+ * room is measured in the sizes that it leaves.
+ */
+export function markReaderHangingLines(doc: Document, roots: readonly Element[] = doc.body ? [doc.body] : []): void {
+  const win = doc.defaultView;
+  if (!win || !doc.body) return;
+  for (const root of roots)
+    for (const el of [root, ...root.querySelectorAll<HTMLElement>("[data-ra-hang]")]) {
+      if (!el.hasAttribute("data-ra-hang")) continue;
+      el.removeAttribute("data-ra-hang");
+      (el as HTMLElement).style.removeProperty("--ra-hang");
+    }
+  const styles = new Map<Element, CSSStyleDeclaration>();
+  const style = (el: Element) => {
+    let value = styles.get(el);
+    if (!value) styles.set(el, (value = win.getComputedStyle(el)));
+    return value;
+  };
+  const px = (length: string) => parseFloat(length) || 0;
+  const blocks = new Set<Element>();
+  for (const root of roots) {
+    if (LayoutWindow.defers(root)) continue;
+    const walker = doc.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (node) =>
+      node.nodeType === 1 && LayoutWindow.defers(node as Element) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+    );
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeType !== 3 || !node.textContent?.trim()) continue;
+      let block = node.parentElement;
+      // The indent is inherited, so a run of text that has none is in no block that has.
+      if (!block || !style(block).textIndent.startsWith("-")) continue;
+      while (block && block !== doc.body && style(block).display === "inline") block = block.parentElement;
+      if (block && block !== doc.body) blocks.add(block);
+    }
+  }
+  const marks: { el: HTMLElement; margin: string | null }[] = [];
+  for (const el of blocks) {
+    const { display, textIndent, fontSize, marginInlineStart, inlineSize } = style(el);
+    if (!textIndent.endsWith("px")) continue;
+    let missing = -px(textIndent);
+    for (let at: Element | null = el; at && at !== doc.body && missing > 0; at = at.parentElement) {
+      const box = style(at);
+      // The margin of an inline box moves no block inside it.
+      if (box.display === "inline") continue;
+      missing -= px(box.paddingInlineStart) + px(box.borderInlineStartWidth);
+      if (CONTAINS_LINES.test(box.display)) break;
+      missing -= px(box.marginInlineStart);
+    }
+    if (missing > 0.5)
+      marks.push({
+        el: el as HTMLElement,
+        margin:
+          display === "table-cell" || missing > px(inlineSize) / 2
+            ? null
+            : `${((px(marginInlineStart) + missing) / px(fontSize)).toFixed(4)}em`,
+      });
+  }
+  for (const { el, margin } of marks) {
+    el.setAttribute("data-ra-hang", margin ? "" : "flush");
+    if (margin) el.style.setProperty("--ra-hang", margin);
+  }
+}

@@ -45,9 +45,17 @@ jobs:
         run: git diff --exit-code
 
   reader-runtime:
-    name: reader runtime regressions (headless Chrome)
+    name: reader runtime regressions, ${{ matrix.part }} (headless Chrome)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: the engine and the reader
+            suites: --without=messy-kinds,messy-books
+          - part: messy books from cover to cover
+            suites: messy-kinds messy-books
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # No bun-version: setup-bun reads packageManager from package.json.
@@ -57,7 +65,7 @@ jobs:
         working-directory: apps/web
         env:
           CHROME_PATH: /usr/bin/google-chrome
-        run: bun run test:runtime
+        run: bun run test:runtime ${{ matrix.suites }}
 
   stories:
     name: every story rendered and played in Chromium, in both themes

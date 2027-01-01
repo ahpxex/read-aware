@@ -1,5 +1,6 @@
-# The reader's typography on random books, settings and windows, nightly
-# (docs/development/testing.md, 「阅读排版」).
+# The reader on random books, nightly: its typography on any page, settings and
+# window, and books with broken files read from cover to cover
+# (docs/development/testing.md, 「阅读排版」 and 「乱书」).
 #
 # ci.yml runs the same tests on every change with a small budget; what they find
 # grows with time, so every night they run far longer with new seeds. A failure
@@ -39,3 +40,19 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: bun run test:runtime typography-fuzz --cases=3000
+
+  messy-books:
+    name: random messy books (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # No bun-version: setup-bun reads packageManager from package.json.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - name: Books with broken files, turned page by page to the end and back
+        working-directory: apps/web
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          RUNTIME_REGRESSION_TIMEOUT_MS: "1800000"
+        run: bun run test:runtime messy-books --cases=5000

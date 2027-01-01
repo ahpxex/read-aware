@@ -176,6 +176,31 @@ bun run test:runtime typography-fuzz --cases=2000 --seed=7
 
 两条规则有写明的例外：恰好三行的段落，浏览器会拆成两行和一行；「标题不单独留在页尾」只在浏览器自己做得到时检查。Chrome 做得到，macOS 和 iOS 用的 WebKit 在标题后面是多行段落时做不到，标题偶尔会落在页尾。所以这个套件通过不代表 WebKit 里没有这种情况。
 
+## 乱书：文件不合规的书，从头翻到尾
+
+很多书并不守自己的格式：章节文件缺失、损坏或改了名，不是合法的 XML，样式表把正文移出页面、固定高度或塞进一行。这些测试随机造这样的书，用应用自己的解析器和引擎打开，一页一页翻到最后，再翻回第一页。对任何书都要成立的是：
+
+- 翻一页，页面就会动，或者告诉读者书到头了；不会卡住、报错、没有回应，也不会把同一页翻出两次；
+- 阅读顺序里的每一章都经过；不会连着几页空白；
+- 书里的每段文字，首字和末字都在某一页上看得见。
+
+检查的是屏幕上看得到的内容，不是引擎自己报告的位置。共用的部分在 `apps/web/tests/helpers`：`messy-book.ts` 造书（文件、包、样式和内容各有哪些毛病都列在这里），`messy-book-arbitrary.ts` 随机组合，`book-walk.ts` 翻书。三处用它们：
+
+- 运行时套件 `messy-kinds` 把每种毛病单独放进一本书，用三种阅读模式各读一遍，再读一遍 `known-messy-books.ts` 里曾经读不通的书；`messy-books` 随机组合毛病、模式和窗口，默认 64 本。
+- `apps/desktop/e2e/messy-books.e2e.ts` 在真实的应用里导入并读完其中一批：那里是 WebKit，书由原生端读出。
+- `scripts/run-corpus-probe.ts --walk` 用同样的规则读一个文件夹里的真书，不进 CI。
+
+跑得更久，或重现一次失败（在 `apps/web` 里）：
+
+```sh
+bun run test:runtime messy-books --cases=250
+bun run test:runtime messy-books --seed=7
+bun run test:runtime messy-kinds --only=known
+bun scripts/run-corpus-probe.ts ~/Books --walk 600   # 每本书每种模式最多读多少秒
+```
+
+失败时打印种子和收缩后的书：在根因处修复，再把那本书写进 `known-messy-books.ts`。遇到新的一类毛病，在 `messy-book.ts` 里加一种，它会同时进入固定和随机的测试。`reader-typography` workflow 每晚用新种子跑得更久。
+
 ## 桌面命令：真实的 IPC 和库，没有窗口
 
 `apps/desktop/src-tauri/src/test_shell.rs` 的 `Shell` 在 Tauri 的 mock runtime 上启动桌面壳：同样的 managed state，数据目录是测试自己的临时目录，库由 `init_db` 打开。命令经 Tauri 自己的 IPC 调用，所以测试看到的就是 webview 看到的：参数名、请求头、原始字节，失败是 `{ code, message }`。它不打开窗口、系统对话框，也不碰用户的目录。

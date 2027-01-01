@@ -905,7 +905,7 @@ export class Paginator extends HTMLElement {
       const range = this.#getVisibleRange();
       if (range) {
         this.#lastVisibleRange = range;
-        this.#anchor = range;
+        this.#anchor = this.#placeOf(range);
         this.#anchorIndex = this.#index;
         this.#anchoredScroll = this.start;
       }
@@ -1536,8 +1536,22 @@ export class Paginator extends HTMLElement {
     const newPage = Math.round(anchor * (textPages - 1));
     await this.#scrollToPage(newPage + 1, reason, false, context);
   }
-  /** The page shown, as the fraction `#scrollToAnchor` finds it by. */
+  /**
+   * What to hold on to where the reader is. Where nothing of the section shows
+   * (an empty page, the margin under a short chapter) there is no text to do
+   * it with, and the range found is the section's start: a layout settling
+   * just after the turn would take the reader back there, every time they
+   * turned. Such a place is known by how far into the section it is.
+   */
+  #placeOf(range: Range): Anchor {
+    return range.collapsed ? this.#pagePlace() : range;
+  }
+  /** The page or screen shown, as the fraction `#scrollToAnchor` finds it by. */
   #pagePlace(): number {
+    if (this.scrolled) {
+      const extent = this.#view?.element.getBoundingClientRect()[this.sideProp] ?? 0;
+      return extent > 0 ? Math.max(0, Math.min(1, (this.start - this.#viewOffset()) / extent)) : 0;
+    }
     const last = this.pages - 3;
     return last > 0 ? Math.max(0, Math.min(1, (this.page - 1) / last)) : 0;
   }
@@ -1585,10 +1599,7 @@ export class Paginator extends HTMLElement {
     }
     // don't set new anchor if relocation was to scroll to anchor
     if (reason !== "selection" && reason !== "navigation" && reason !== "anchor") {
-      // A page with nothing on it has no text to hold on to, and the range
-      // found for it is the section's start: a layout settling just after the
-      // turn would take the reader back there, every time they turned.
-      this.#anchor = !this.scrolled && range.collapsed ? this.#pagePlace() : range;
+      this.#anchor = this.#placeOf(range);
       this.#anchorIndex = this.#index;
       this.#anchorContext = context;
     } else this.#justAnchored = true;

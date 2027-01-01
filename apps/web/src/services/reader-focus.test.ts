@@ -1,8 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import { ReadingSessionController } from "../domain/reading-session-controller";
 import { ReaderFocusService, readerFocus } from "./reader-focus";
-import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
-import type { PluginPermission } from "@read-aware/plugin-types";
 import { createReaderPort } from "../features/ai/agent/ports/reader-port";
 import { JSDOM } from "jsdom";
 import { readingRuntime } from "../domain/reading-runtime";
@@ -67,25 +65,7 @@ test("semantic focus checks live session identity, ignores retired bindings and 
   await expect(service.focus("content")).rejects.toMatchObject({ code: "reader/unavailable" });
 });
 
-test("plugin focus requires reading write and uses the same service as the production Agent port", async () => {
-  const runtimes: ReturnType<typeof buildPluginContext>[] = [];
-  const actor = (permissions: PluginPermission[]) => {
-    const runtime = buildPluginContext(
-      {
-        id: "focus-test",
-        name: "Focus",
-        version: "1.0.0",
-        schemaVersion: 1,
-        requires: { services: { ui: "^1.14.0" } },
-        permissions,
-      },
-      "0.5.4",
-      [],
-    );
-    runtime.lifecycle.promote();
-    runtimes.push(runtime);
-    return runtime;
-  };
+test("the Agent moves focus through the same service, as itself", async () => {
   const spy = spyOn(readerFocus, "focus").mockResolvedValue({
     status: "not-focused",
     reason: "blocked",
@@ -94,25 +74,16 @@ test("plugin focus requires reading write and uses the same service as the produ
     sessionId: "session",
   });
   try {
-    expect(actor([]).context.services.ui.reader).toBeUndefined();
-    expect(actor(["reading:read"]).context.services.ui.reader?.focus).toBeUndefined();
-    const runtime = actor(["reading:write"]),
-      command = runtime.context.services.ui.reader!.focus!;
-    const guard = { sessionId: "session", bookId: "book" };
-    expect(await command("chat", guard)).toMatchObject({ status: "not-focused", reason: "blocked" });
-    expect(spy).toHaveBeenLastCalledWith("chat", runtime.lifecycle.signal, guard, "plugin:focus-test");
-    const controller = new AbortController();
-    await createReaderPort().focus("chat", controller.signal, guard);
-    expect(spy).toHaveBeenLastCalledWith("chat", controller.signal, guard, "agent");
-    runtime.lifecycle.stop();
-    expect(() => command("chat", guard)).toThrow();
+    const guard = { sessionId: "session", bookId: "book" },
+      { signal } = new AbortController();
+    expect(await createReaderPort().focus("chat", signal, guard)).toMatchObject({ reason: "blocked" });
+    expect(spy).toHaveBeenLastCalledWith("chat", signal, guard, "agent");
   } finally {
     spy.mockRestore();
-    for (const runtime of runtimes) runtime.lifecycle.stop();
   }
 });
 
-test("public all/book plugin focus carries reaction ancestry into actual DOM events and rejects a cycle", async () => {
+test("moving focus leaves who asked for it on the DOM event, and a click of the reader's nobody", async () => {
   const dom = new JSDOM('<main tabindex="-1"></main><textarea></textarea>'),
     doc = dom.window.document;
   const content = doc.querySelector("main")!,
@@ -127,73 +98,31 @@ test("public all/book plugin focus carries reaction ancestry into actual DOM eve
     },
     true,
   );
+  const id = readingRuntime.begin("book"),
+    at = { bookId: "book", contentVersion: "v1", cfi: "here" };
+  readingRuntime.attach(id, { navigate: async () => at, step: async () => at }, at);
+  const release = [
+    readerFocus.bind("content", {
+      sessionId: id,
+      bookId: "book",
+      focus: (origin) => focusReaderElement(content, origin),
+    }),
+    readerFocus.bind("chat", { sessionId: id, bookId: "book", focus: (origin) => focusReaderElement(chat, origin) }),
+  ];
   try {
-    for (const mode of ["all", "book"] as const) {
-      const id = readingRuntime.begin("book"),
-        at = { bookId: "book", contentVersion: "v1", cfi: "here" };
-      readingRuntime.attach(id, { navigate: async () => at, step: async () => at }, at);
-      const contentRelease = readerFocus.bind("content", {
-        sessionId: id,
-        bookId: "book",
-        focus: (origin) => focusReaderElement(content, origin),
-      });
-      const chatRelease = readerFocus.bind("chat", {
-        sessionId: id,
-        bookId: "book",
-        focus: (origin) => focusReaderElement(chat, origin),
-      });
-      const create = (name: string) => {
-        const runtime = buildPluginContext(
-          { id: name, name, version: "1", schemaVersion: 1, requires: {}, permissions: ["reading:write"] },
-          "1",
-          [],
-          mode === "book" ? { mode, bookId: "book" } : { mode },
-        );
-        runtime.lifecycle.promote();
-        return runtime;
-      };
-      const a = create(`focus-a-${mode}`),
-        b = create(`focus-b-${mode}`),
-        ruleA = {},
-        ruleB = {};
-      try {
-        chat.focus();
-        await a.reactions.deliver(ruleA, stampEventCause({}, causalActor("user")), async (reaction) => {
-          const source = a.reactions.actor(reaction),
-            bound = a.context.withEvent({ reaction });
-          await Promise.resolve();
-          expect(await bound.services.ui.reader!.focus!("content")).toMatchObject({ status: "focused" });
-          expect(eventCause(observed)).toBe(actorCause(source));
-        });
-        await b.reactions.deliver(ruleB, observed, async (reaction) => {
-          const source = b.reactions.actor(reaction),
-            bound = b.context.withEvent({ reaction });
-          await Promise.resolve();
-          await bound.services.ui.reader!.focus!("chat");
-          expect(eventCause(observed)).toBe(actorCause(source));
-        });
-        await a.reactions.deliver(ruleA, observed, (reaction) => {
-          expect(reaction.status).toBe("cycle");
-          expect(() => a.context.withEvent({ reaction })).toThrow(
-            expect.objectContaining({ code: "plugin/event-cycle" }),
-          );
-        });
-        expect(doc.activeElement).toBe(chat);
-        await readerFocus.focus("content");
-        await a.reactions.deliver(ruleA, observed, async (reaction) => {
-          expect(reaction.status).not.toBe("cycle");
-          await a.context.withEvent({ reaction }).services.ui.reader!.focus!("chat");
-        });
-      } finally {
-        a.lifecycle.stop();
-        b.lifecycle.stop();
-        await Promise.all([a.lifecycle.drainCleanups(), b.lifecycle.drainCleanups()]);
-        contentRelease();
-        chatRelease();
-        readingRuntime.closed();
-      }
+    const source = causalActor("agent");
+    for (const [target, element] of [
+      ["content", content],
+      ["chat", chat],
+    ] as const) {
+      expect(await readerFocus.focus(target, undefined, undefined, source)).toMatchObject({ status: "focused" });
+      expect(doc.activeElement).toBe(element);
+      expect(eventCause(observed)).toBe(actorCause(source));
     }
+    content.focus();
+    expect(eventCause(observed)).not.toBe(actorCause(source));
   } finally {
+    for (const stop of release) stop();
     readingRuntime.closed();
     dom.window.close();
   }

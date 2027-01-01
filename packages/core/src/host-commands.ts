@@ -45,11 +45,6 @@ export type HostCommandDescriptor = {
   };
 };
 export type HostCommandSnapshot = { version: 1; workspaceRevision: number | null; commands: HostCommandDescriptor[] };
-/** Revision orders deliveries within one subscription, not across subscriptions or settings writes. */
-export type HostCommandObservation = { revision: number } & (
-  | { status: "ready"; snapshot: HostCommandSnapshot }
-  | { status: "error"; code: string }
-);
 export type HostCommandReceipt = {
   commandId: HostCommandId;
   status: "completed" | "partial";

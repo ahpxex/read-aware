@@ -3,6 +3,7 @@ import type { AppError } from "./errors";
 import {
   assertOperationAvailable,
   normalizeOperationAvailability,
+  normalizePluginOperationAvailability,
   operationAvailability,
 } from "./operation-availability";
 
@@ -148,6 +149,14 @@ test("every operation is asked about with its own fields, each read back, and no
     "window.control",
   ])
     refused({ operation: wrapped });
+});
+
+test("a plugin asks about the operations it has, and is told when it names another", () => {
+  expect(normalizePluginOperationAvailability({ operation: "sync.now" })).toEqual({ operation: "sync.now" });
+  for (const operation of ["maintenance.checkForUpdates", "diagnostics.verifyProjections"])
+    expect(() => normalizePluginOperationAvailability({ operation })).toThrow(
+      expect.objectContaining({ code: "plugin/invalid-argument" }),
+    );
 });
 
 test("a named target is text within its limit", () => {

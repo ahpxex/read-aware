@@ -17,12 +17,14 @@ function manifest(patch: Partial<PluginManifest> = {}): PluginManifest {
 describe("plugin capability negotiation", () => {
   test("memory 2 rejects profile1 clients rather than silently changing their persistence contract", () => {
     for (const permission of ["memory:read", "memory:write"] as const) {
-      expect(resolvePluginCapabilities(manifest({ permissions: [permission] })).domains.memory).toBe("2.8.0");
+      expect(resolvePluginCapabilities(manifest({ permissions: [permission] })).domains.memory).toBe(
+        DOMAIN_CATALOG.memory.version,
+      );
       expect(() =>
         assertPluginCapabilityRequirements(
           manifest({ permissions: [permission], requires: { domains: { memory: "^1.8.0" } } }),
         ),
-      ).toThrow(/host provides 2.8.0/);
+      ).toThrow(`host provides ${DOMAIN_CATALOG.memory.version}`);
       expect(() =>
         assertPluginCapabilityRequirements(
           manifest({ permissions: [permission], requires: { domains: { memory: "^2.0.0" } } }),
@@ -58,12 +60,14 @@ describe("plugin capability negotiation", () => {
   });
   test("annotation 2 requires conditional edits and rejects clients expecting legacy aliases", () => {
     for (const permission of ["annotations:read", "annotations:write"] as const) {
-      expect(resolvePluginCapabilities(manifest({ permissions: [permission] })).domains.annotations).toBe("2.3.0");
+      expect(resolvePluginCapabilities(manifest({ permissions: [permission] })).domains.annotations).toBe(
+        DOMAIN_CATALOG.annotations.version,
+      );
       expect(() =>
         assertPluginCapabilityRequirements(
           manifest({ permissions: [permission], requires: { domains: { annotations: "^1.4.0" } } }),
         ),
-      ).toThrow(/host provides 2.3.0/);
+      ).toThrow(`host provides ${DOMAIN_CATALOG.annotations.version}`);
       expect(() =>
         assertPluginCapabilityRequirements(
           manifest({ permissions: [permission], requires: { domains: { annotations: "^2.0.0" } } }),
@@ -109,7 +113,7 @@ describe("plugin capability negotiation", () => {
       library: DOMAIN_CATALOG.library.version,
       settings: DOMAIN_CATALOG.settings.version,
     });
-    expect(visible.services.network).toBe("2.3.0");
+    expect(visible.services.network).toBe(HOST_SERVICE_CATALOG.network.version);
     expect(visible.services.llm).toBeUndefined();
     expect(visible.contributions.themes).toBe("1.2.0");
     expect(visible.contributions.agentTools).toBeUndefined();
@@ -127,7 +131,7 @@ describe("plugin capability negotiation", () => {
       assertPluginCapabilityRequirements(
         manifest({ permissions: ["service:network"], requires: { services: { network: "^1.1.0" } } }),
       ),
-    ).toThrow(/host provides 2.3.0/);
+    ).toThrow(`host provides ${HOST_SERVICE_CATALOG.network.version}`);
     expect(() =>
       assertPluginCapabilityRequirements(
         manifest({ permissions: ["service:network"], requires: { services: { network: "^2.0.0" } } }),
@@ -166,9 +170,9 @@ describe("plugin capability negotiation", () => {
     ).not.toThrow();
     expect(() =>
       assertPluginCapabilityRequirements(manifest({ requires: { services: { logging: "^2.0.0" } } })),
-    ).toThrow(/host provides 1.0.0/);
+    ).toThrow(`host provides ${HOST_SERVICE_CATALOG.logging.version}`);
     const visible = resolvePluginCapabilities(manifest());
-    expect(visible.services.logging).toBe("1.0.0");
+    expect(visible.services.logging).toBe(HOST_SERVICE_CATALOG.logging.version);
     expect(visible.domains.library).toBeUndefined();
   });
 

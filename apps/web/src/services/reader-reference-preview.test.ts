@@ -2,7 +2,6 @@ import { expect, test } from "bun:test";
 import type { BookReferencePreview } from "@read-aware/core";
 import { ReadingSessionController } from "../domain/reading-session-controller";
 import { ReaderReferencePreviewService, type ReferencePreviewView } from "./reader-reference-preview";
-import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
 
 const query = { reference: { bookId: "book", contentVersion: "v1", sectionIndex: 0, index: 0 } };
 const preview = (): BookReferencePreview => ({
@@ -16,21 +15,6 @@ const preview = (): BookReferencePreview => ({
 });
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-test("plugin presentation requires both library reads and reading writes", () => {
-  const manifest = { id: "preview-permissions", name: "Preview", version: "1.0.0", schemaVersion: 1, requires: {} };
-  for (const permissions of [
-    [],
-    ["library:read"],
-    ["reading:write"],
-    ["library:read", "reading:read"],
-    ["library:read", "reading:write"],
-  ] as const) {
-    const { context } = buildPluginContext({ ...manifest, permissions: [...permissions] }, "1.0.0", []);
-    const allowed = permissions.includes("library:read" as never) && permissions.includes("reading:write" as never);
-    expect(typeof context.services.ui.reader?.previewReference === "function").toBe(allowed);
-    expect(typeof context.services.ui.reader?.closeReferencePreview === "function").toBe(allowed);
-  }
-});
 function fixture() {
   const reading = new ReadingSessionController(() => {});
   const sessionId = reading.begin("book");

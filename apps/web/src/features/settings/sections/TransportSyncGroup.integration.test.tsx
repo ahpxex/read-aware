@@ -95,7 +95,7 @@ beforeEach(async () => {
   server = installWebdavServer(app.native, { origin: ORIGIN, username: "reader", password: PASSWORD });
   await seedWebdavSettings({ serverUrl: `${ORIGIN}/dav`, username: "reader" });
   await setPluginSecret(WEBDAV_PLUGIN_ID, "password", PASSWORD);
-  plugin = await startWebdavPlugin(app.native);
+  plugin = await startWebdavPlugin();
   // What a pull reloads once events arrive: the reading time and the
   // roaming preferences those events would change, none here. The plugin's
   // settings roam, and were seeded with no event: the first refresh after a

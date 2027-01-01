@@ -10,15 +10,7 @@ import { initI18n } from "@/i18n";
 import { useImageViewer } from "@/features/reader/hooks/useImageViewer";
 import { readerImageOpen } from "@/services/reader-image-open";
 import type { BookImageData } from "@/features/library/lib/book-images";
-import {
-  actorCause,
-  actorFromEvent,
-  actorOrigin,
-  causalActor,
-  eventCause,
-  stampEventCause,
-} from "@/platform/domain-actor";
-import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import { actorCause, actorFromEvent, actorOrigin, causalActor, eventCause } from "@/platform/domain-actor";
 
 if (process.env.READER_IMAGE_CONTROLS_CASE === "1") {
   test("native lightbox and public controls share zoom, pan, rotation, reset and committed close under StrictMode", async () => {
@@ -206,118 +198,13 @@ if (process.env.READER_IMAGE_CONTROLS_CASE === "1") {
       const img = dom.window.document.querySelector("img")!,
         stage = img.parentElement!;
       Object.defineProperties(stage, { clientWidth: { value: 600 }, clientHeight: { value: 400 } });
-      for (const mode of ["all", "book"] as const) {
-        const runtime = buildPluginContext(
-          {
-            id: `image-${mode}`,
-            name: "Image",
-            version: "1",
-            schemaVersion: 1,
-            requires: {},
-            permissions: ["reading:write"],
-          },
-          "1",
-          [],
-          mode === "all" ? { mode } : { mode, bookId: "image-book" },
-        );
-        runtime.lifecycle.promote();
-        try {
-          await runtime.reactions.deliver({}, stampEventCause({}, opening), async (reaction) => {
-            const origin = runtime.reactions.actor(reaction),
-              bound = runtime.context.withEvent({ reaction });
-            await Promise.resolve();
-            let request!: Promise<ReaderImageReceipt>;
-            await act(async () => {
-              request = bound.services.ui.reader!.image!.control!({ id: result.snapshot.id, action: "zoom-in" });
-            });
-            expect((await request).status).toBe("updated");
-            expect(eventCause(readerImage.snapshot()!)!.root).toBe(actorCause(origin)!.root);
-            expect(eventCause(readerImage.snapshot()!)!.steps).toEqual(actorCause(origin)!.steps);
-          });
-        } finally {
-          runtime.lifecycle.stop();
-          await runtime.lifecycle.drainCleanups();
-        }
-      }
-      for (const mode of ["all", "book"] as const) {
-        const reset = async () => {
-          let pending!: Promise<ReaderImageReceipt>;
-          await act(async () => {
-            pending = readerImage.control({ id: result.snapshot.id, action: "reset" });
-          });
-          await pending;
-        };
-        await reset();
-        const make = (id: string) => {
-          const runtime = buildPluginContext(
-            { id, name: id, version: "1", schemaVersion: 1, requires: {}, permissions: ["reading:write"] },
-            "1",
-            [],
-            mode === "all" ? { mode } : { mode, bookId: "image-book" },
-          );
-          runtime.lifecycle.promote();
-          return runtime;
-        };
-        const a = make(`image-cycle-a-${mode}`),
-          b = make(`image-cycle-b-${mode}`),
-          errors: unknown[] = [];
-        let cycles = 0,
-          rotations = 0,
-          zooms = 0;
-        try {
-          a.context.services.ui.reader!.image!.observe(async (value, delivery) => {
-            try {
-              if (!value) return;
-              if (value.rotation === 90 && value.scale === 1.5) {
-                expect(delivery?.reaction?.status).toBe("cycle");
-                cycles++;
-                expect(() => a.context.withEvent(delivery)).toThrow(
-                  expect.objectContaining({ code: "plugin/event-cycle" }),
-                );
-                return;
-              }
-              if (value.rotation !== 0 || value.scale <= 1 || delivery?.reaction?.status === "cycle") return;
-              const bound = a.context.withEvent(delivery);
-              await Promise.resolve();
-              rotations++;
-              await bound.services.ui.reader!.image!.control!({ id: value.id, action: "rotate" });
-            } catch (error) {
-              errors.push(error);
-            }
-          });
-          b.context.services.ui.reader!.image!.observe(async (value, delivery) => {
-            try {
-              if (!value || value.rotation !== 90 || value.scale !== 1 || delivery?.reaction?.status === "cycle")
-                return;
-              const bound = b.context.withEvent(delivery);
-              await Promise.resolve();
-              zooms++;
-              await bound.services.ui.reader!.image!.control!({ id: value.id, action: "zoom-in" });
-            } catch (error) {
-              errors.push(error);
-            }
-          });
-          for (let n = 0; n < 2; n++) {
-            if (n) await reset();
-            let pending!: Promise<ReaderImageReceipt>;
-            await act(async () => {
-              pending = readerImage.control({ id: result.snapshot.id, action: "zoom-in" });
-            });
-            await pending;
-            await act(async () => {
-              await Promise.all([a.reactions.drain(), b.reactions.drain()]);
-            });
-            expect(errors).toEqual([]);
-            expect(cycles).toBe(n + 1);
-            expect(rotations).toBe(n + 1);
-            expect(zooms).toBe(n + 1);
-          }
-        } finally {
-          a.lifecycle.stop();
-          b.lifecycle.stop();
-          await Promise.all([a.lifecycle.drainCleanups(), b.lifecycle.drainCleanups()]);
-        }
-      }
+      let zoomed!: Promise<ReaderImageReceipt>;
+      const zooming = causalActor("agent");
+      await act(async () => {
+        zoomed = readerImage.control({ id: result.snapshot.id, action: "zoom-in" }, undefined, zooming);
+      });
+      expect((await zoomed).status).toBe("updated");
+      expect(eventCause(readerImage.snapshot()!)).toEqual(actorCause(zooming));
       expect(dom.window.document.querySelector("img")?.alt).toBe("API illustration");
       expect(dom.window.document.querySelector("img")?.src).toStartWith("blob:");
       let close!: Promise<ReaderImageReceipt>;

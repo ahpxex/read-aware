@@ -29,7 +29,6 @@ import { pluginStoragePrefix } from "@/features/plugins/runtime/context/helpers"
 import { setInstalledPlugins } from "@/features/plugins/state/installed-plugins";
 import { NetworkTransferBudget, networkTransferBudget } from "@/services/network-transfer-budget";
 import { seedLocalKV } from "./local-kv";
-import type { NativeShell } from "./native-shell";
 
 export const WEBDAV_PLUGIN_ID = "webdav-sync";
 export const webdavManifest = manifestJson as unknown as PluginManifest;
@@ -60,11 +59,10 @@ export function seedWebdavSettings(settings: WebdavSettings | null): Promise<voi
 }
 
 /**
- * Activates the plugin over `native`, which answers what activation asks the
- * store: the plugin's durable jobs to resume (none).
+ * Activates the plugin in its own Worker, over the native shell the test has
+ * installed.
  */
-export async function startWebdavPlugin(native: NativeShell): Promise<WebdavPlugin> {
-  native.answer("durable_job_list", []);
+export async function startWebdavPlugin(): Promise<WebdavPlugin> {
   const budget = new NetworkTransferBudget();
   const charge = spyOn(networkTransferBudget, "charge").mockImplementation((...args) => budget.charge(...args));
   let sandbox: SandboxedPlugin | null = null;

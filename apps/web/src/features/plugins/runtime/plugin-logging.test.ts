@@ -1,4 +1,5 @@
 import { expect, mock, test } from "bun:test";
+import { HOST_SERVICE_CATALOG } from "@read-aware/core";
 import { PluginLogBudget, createPluginLogging } from "./plugin-logging";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { buildPluginContext } from "./plugin-context";
@@ -58,7 +59,6 @@ test("structured logging records authoritative version and phase, rejects conten
   expect(f.logger.warn).toHaveBeenCalledTimes(1);
   f.lifecycle.stop();
   await expect(f.api.write(entry)).rejects.toMatchObject({ code: "plugin/cancelled" });
-  await expect(f.api.policy()).rejects.toMatchObject({ code: "plugin/cancelled" });
 });
 
 test("rolling budget survives activation replacement and caps all plugins without sleeping or buffering", async () => {
@@ -86,24 +86,13 @@ test("rolling budget survives activation replacement and caps all plugins withou
   next.lifecycle.stop();
 });
 
-test("production debug is disabled without consuming allowance and policy is a fresh value", async () => {
+test("production debug is disabled without consuming allowance", async () => {
   const f = fixture();
-  const policy = await f.api.policy();
-  expect(policy).toMatchObject({
-    levels: ["info", "warn", "error"],
-    perPluginLimit: 60,
-    appLimit: 300,
-    windowMs: 60000,
-    delivery: "best-effort",
-  });
-  policy.levels.length = 0;
-  expect((await f.api.policy()).levels).toHaveLength(3);
   for (let i = 0; i < 65; i++)
     expect(await f.api.write({ level: "debug", event: "step" })).toEqual({ status: "disabled" });
   expect(f.logger.debug).not.toHaveBeenCalled();
   expect((await f.api.write({ level: "error", event: "task.failed" })).status).toBe("accepted");
   const dev = fixture(new PluginLogBudget(), "dev", true);
-  expect((await dev.api.policy()).levels).toContain("debug");
   expect((await dev.api.write({ level: "debug", event: "step" })).status).toBe("accepted");
   expect(dev.logger.debug).toHaveBeenCalledTimes(1);
   f.lifecycle.stop();
@@ -124,10 +113,9 @@ test("formal plugin context and Worker shape expose only self logging without ne
     [],
   );
   try {
-    expect(built.context.capabilities.services.logging).toBe("1.0.0");
-    expect(describeContext(built.context)).toMatchObject({ services: { logging: { write: "fn", policy: "fn" } } });
-    expect(Object.keys(built.context.services.logging).sort()).toEqual(["policy", "write"]);
-    expect((await built.context.services.logging.policy()).delivery).toBe("best-effort");
+    expect(built.context.capabilities.services.logging).toBe(HOST_SERVICE_CATALOG.logging.version);
+    expect(describeContext(built.context)).toMatchObject({ services: { logging: { write: "fn" } } });
+    expect(Object.keys(built.context.services.logging).sort()).toEqual(["write"]);
     built.lifecycle.stop();
     await expect(built.context.services.logging.write({ level: "info", event: "stale" })).rejects.toMatchObject({
       code: "plugin/cancelled",

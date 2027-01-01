@@ -51,9 +51,7 @@ test("resource handles expose no raw paths and book acquisition requires library
     expect(Boolean(plugin.context.domains.library?.commands?.books.importResource)).toBe(
       permissions.includes("library:write"),
     );
-    expect(Boolean(plugin.context.domains.library?.queries.books.inspectResource)).toBe(permissions.length > 0);
     expect(() => resources.pick()).toThrow();
-    expect(() => resources.openAssociated("foreign-id")).toThrow();
     plugin.lifecycle.promote();
     expect(
       await plugin.context.services.session.operationAvailability({
@@ -64,13 +62,9 @@ test("resource handles expose no raw paths and book acquisition requires library
       state: "unavailable",
       conditions: [{ reason: "resource-inaccessible", errorCode: "fs/not-found" }],
     });
-    await expect(resources.stat("foreign-id")).rejects.toMatchObject({ code: "fs/not-found" });
-    await expect(resources.openAssociated("foreign-id")).rejects.toMatchObject({ code: "fs/not-found" });
+    await expect(resources.read("foreign-id", 0, 1)).rejects.toMatchObject({ code: "fs/not-found" });
     if (plugin.context.domains.library) {
       expect(await plugin.context.domains.library.queries.books.listFormats()).toHaveLength(15);
-      await expect(plugin.context.domains.library.queries.books.inspectResource("foreign-id")).rejects.toMatchObject({
-        code: "fs/not-found",
-      });
     }
     if (plugin.context.domains.library?.commands) {
       await expect(plugin.context.domains.library.commands.books.importResource("foreign-id")).rejects.toMatchObject({

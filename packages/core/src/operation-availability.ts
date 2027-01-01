@@ -63,6 +63,37 @@ export type OperationAvailabilityQuery =
   | SyncAvailabilityQuery
   | WindowAvailabilityQuery
   | HostIOAvailabilityQuery;
+/** What a plugin may ask about: the operations its own surface offers. */
+export const PLUGIN_OPERATIONS = [
+  "clipboard.writeText",
+  "library.text.prepare",
+  "llm.infer",
+  "memory.graph.generate",
+  "plugins.callService",
+  "reading.mode.configure",
+  "reading.playback",
+  "resources.pickDirectory",
+  "resources.save",
+  "schedules.control",
+  "sync.now",
+  "sync.requestFlow",
+  "ui.commands.execute",
+  "ui.exportFile",
+  "ui.openExternal",
+] as const satisfies readonly OperationAvailabilityQuery["operation"][];
+export type PluginOperation = (typeof PLUGIN_OPERATIONS)[number];
+export type PluginOperationAvailabilityQuery = Extract<OperationAvailabilityQuery, { operation: PluginOperation }>;
+type NormalizedPluginOperationQuery = Extract<NormalizedOperationAvailabilityQuery, { operation: PluginOperation }>;
+const isPluginOperation = (query: NormalizedOperationAvailabilityQuery): query is NormalizedPluginOperationQuery =>
+  (PLUGIN_OPERATIONS as readonly string[]).includes(query.operation);
+
+/** A plugin's query, refused when it names an operation plugins do not have. */
+export function normalizePluginOperationAvailability(input: unknown): NormalizedPluginOperationQuery {
+  const query = normalizeOperationAvailability(input);
+  if (!isPluginOperation(query))
+    throw new AppError("plugin/invalid-argument", `Plugins have no operation ${query.operation}`);
+  return query;
+}
 export type NormalizedOperationAvailabilityQuery =
   | ResourceOperationQuery
   | ScheduleAvailabilityQuery

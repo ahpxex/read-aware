@@ -34,7 +34,6 @@ describe("plugin capability catalog", () => {
       "ui:themes",
       "sync:transport",
       "library:metadata",
-      "service:diagnostics",
       "service:sync",
       "service:network",
       "service:llm",

@@ -20,11 +20,7 @@ test("background enrichment is serial, queued flags coalesce and running request
   expect(queue.snapshot("a").phase).toBe("running");
   expect(queue.enqueue({ bookId: "a", cover: true, metadata: false })).toBe(a);
   const first = causalActor("plugin:fixture"),
-    second = causalActor("user"),
-    sources: object[] = [];
-  const stop = queue.observe((id, source) => {
-    if (id === "b") sources.push(source);
-  });
+    second = causalActor("user");
   const b = queue.enqueue({ bookId: "b", cover: false, metadata: true, origin: first });
   expect(queue.enqueue({ bookId: "b", cover: true, metadata: false, origin: second })).toBe(b);
   expect(calls).toHaveLength(1);
@@ -36,10 +32,7 @@ test("background enrichment is serial, queued flags coalesce and running request
     ...saveActorSource(first).paths,
     ...saveActorSource(second).paths,
   ]);
-  expect(eventCause(sources[0]!)).toEqual(actorCause(first));
-  expect(eventCause(sources.at(-1)!)).toEqual(merged);
   expect(eventCause(queue.snapshot("b"))).toEqual(merged);
-  stop();
   expect(queue.snapshot("a")).toMatchObject({ phase: "completed", errorCode: null });
   const external = queue.snapshot("b");
   external.phase = "failed";

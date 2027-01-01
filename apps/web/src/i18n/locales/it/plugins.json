@@ -142,7 +142,6 @@
     "scheduleLine": "{{label}}: ogni {{minutes}} min circa, mentre ReadAware è aperto",
     "deferredScheduleLine": "{{label}}: quando serve, mentre ReadAware è aperto",
     "permissionName": {
-      "service_diagnostics": "Segnalazioni di problemi",
       "service_sync": "Sincronizzazione",
       "reader_modes": "Modalità di lettura",
       "reader_page": "Contenuti sulla pagina",
@@ -174,7 +173,6 @@
       "library_metadata": "Informazioni sui libri"
     },
     "permission": {
-      "service_diagnostics": "Vedere se i tuoi dati hanno superato il controllo di integrità e proporti di salvare o inviare una segnalazione. La segnalazione la vedi prima tu; il plugin non può leggerla né riparare nulla.",
       "service_sync": "Vedere come procede la sincronizzazione e quanto spazio usa il tuo account, avviare una sincronizzazione e aprire le pagine dei piani. Per collegare o eliminare un account ti viene sempre chiesta conferma.",
       "reader_modes": "Aggiungere una modalità di lettura che ti guida lungo la pagina",
       "reader_page": "Mostrare contenuti sulla pagina, nell’intestazione e nel piè di pagina e nell’indice. Il plugin sa quale libro è aperto e a che punto sei; finché è attivo qualcosa come una traduzione, riceve anche i paragrafi che stai leggendo",

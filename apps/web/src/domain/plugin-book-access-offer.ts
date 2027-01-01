@@ -53,7 +53,6 @@ const REACHES_BOOKS: Readonly<Record<PluginPermission, boolean>> = {
   "ui:themes": false,
   "ui:drawings": false,
   "sync:transport": false,
-  "service:diagnostics": false,
   "service:sync": false,
   // A notification may open a book only within the grant.
   "service:notifications": true,

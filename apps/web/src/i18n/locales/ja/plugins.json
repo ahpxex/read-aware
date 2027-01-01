@@ -140,7 +140,6 @@
     "scheduleLine": "{{label}}：ReadAware を開いている間、約 {{minutes}} 分ごとに実行",
     "deferredScheduleLine": "{{label}}：ReadAware を開いている間、必要なときに実行",
     "permissionName": {
-      "service_diagnostics": "問題レポート",
       "service_sync": "同期",
       "reader_modes": "読書モード",
       "reader_page": "ページ上の内容",
@@ -172,7 +171,6 @@
       "library_metadata": "書籍情報"
     },
     "permission": {
-      "service_diagnostics": "データの点検結果を確認し、問題レポートの保存や送信を提案します。レポートは先にあなたに表示され、プラグイン自身が読んだり修復したりすることはできません。",
       "service_sync": "同期の状況とアカウントの使用量を確認し、同期の開始やプランのページを開くことができます。アカウントの接続や削除の前には必ず確認します。",
       "reader_modes": "ページを順に案内する読書モードを追加します",
       "reader_page": "ページ、ヘッダーとフッター、目次に内容を表示します。開いている本と読んでいる位置がプラグインに伝わり、翻訳などの表示中は、読んでいる段落も渡されます",

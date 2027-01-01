@@ -25,13 +25,12 @@ test("every supported option slot strips local signals, preserves guards and rec
     injectPluginCallSignal(method, prepared.args, host.signal);
     expect(prepared.args[index]).toEqual({ signal: host.signal });
   }
-  expect(Object.keys(PLUGIN_CALL_OPTIONS)).toHaveLength(69);
+  expect(Object.keys(PLUGIN_CALL_OPTIONS)).toHaveLength(44);
   for (const method of [
     "domains.library.commands.books.importBook",
     "domains.library.commands.books.importResource",
     "services.resources.assets.store",
     "services.resources.assets.delete",
-    "services.resources.openAssociated",
   ]) {
     expect(pluginCallDrainsCancellation(method)).toBe(true);
   }
@@ -51,13 +50,13 @@ test("all registered host methods observe pre-cancellation without granting extr
       name: "Cancel",
       version: "1",
       schemaVersion: 1,
-      requires: { domains: { library: "^1.17.0", reading: "^2.18.0" }, services: { diagnostics: "^1.0.0" } },
+      requires: { domains: { library: "^1.17.0", reading: "^2.18.0" } },
       permissions: [
         "library:write",
         "reading:write",
         "annotations:read",
         "memory:write",
-        "service:diagnostics",
+        "service:llm",
         "service:sync",
         "service:network",
       ],

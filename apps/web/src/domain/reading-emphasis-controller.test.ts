@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { AppError, type ReadingEmphasisSnapshot } from "@read-aware/core";
-import { actorCause, causalActor, eventCause, reactionActor } from "../platform/domain-actor";
+import { AppError } from "@read-aware/core";
+import { actorCause, causalActor, reactionActor } from "../platform/domain-actor";
 import { ReadingSessionController } from "./reading-session-controller";
 import {
   ReadingEmphasisController,
@@ -52,10 +52,6 @@ test("owned batches validate before commit, copy inputs, never navigate, and rem
     a = f.controller.forOwner({}),
     b = f.controller.forOwner({});
   const source = reactionActor("plugin:emphasis", "mark-follow", actorCause(causalActor("user"))!);
-  const observations: ReadingEmphasisSnapshot[][] = [];
-  const stop = a.observe((value) => {
-    observations.push(value);
-  });
   const before = f.reading.snapshot(),
     input = { ranges: [structuredClone(range)] };
   let done!: () => void;
@@ -69,10 +65,6 @@ test("owned batches validate before commit, copy inputs, never navigate, and rem
   expect(f.drawings.size).toBe(0);
   done();
   const first = (await pending).emphasis;
-  expect(eventCause(observations.at(-1)!)).toBe(actorCause(source));
-  expect(() => reactionActor("plugin:emphasis", "mark-follow", eventCause(observations.at(-1)!)!)).toThrow(
-    expect.objectContaining({ code: "plugin/event-cycle" }),
-  );
   expect(f.drawings.get(first.id)).toMatchObject({ ranges: [range] });
   expect(f.reading.snapshot()).toEqual(before);
   expect(b.list()).toEqual([]);
@@ -87,9 +79,7 @@ test("owned batches validate before commit, copy inputs, never navigate, and rem
     await a.remove({ id: second.id, expectedRevision: second.revision }, undefined, undefined, source),
   ).toMatchObject({ removed: true });
   expect(await a.remove({ id: second.id, expectedRevision: second.revision })).toMatchObject({ removed: false });
-  expect(eventCause(observations.at(-1)!)).toBe(actorCause(source));
-  expect(observations.at(-1)).toEqual([]);
-  stop();
+  expect(a.list()).toEqual([]);
   expect(f.drawings.size).toBe(0);
   f.release();
 });
@@ -150,31 +140,6 @@ test("cancel, deadline, owner retirement and renderer replacement reject promptl
     release?.();
     f.release();
   }
-});
-
-test("presentation observation is isolated and does not change the configuration revision", async () => {
-  const f = fixture(),
-    owner = {},
-    a = f.controller.forOwner(owner),
-    b = f.controller.forOwner({});
-  const seen: ReadingEmphasisSnapshot[][] = [],
-    other: ReadingEmphasisSnapshot[][] = [];
-  const off = a.observe((values) => {
-    seen.push(values);
-    if (values[0]) values[0].count = 999;
-  });
-  const offOther = b.observe((values) => other.push(values));
-  const first = (await a.put({ ranges: [range] })).emphasis;
-  f.feedback(first.id, { attached: 0, status: "deferred" });
-  expect(a.list()[0]).toMatchObject({ count: 1, revision: first.revision, attached: 0, status: "deferred" });
-  expect(other).toEqual([[]]);
-  expect(seen).toHaveLength(3);
-  f.reading.closed();
-  expect(a.list()).toEqual([]);
-  expect(seen.at(-1)).toEqual([]);
-  off();
-  offOther();
-  f.release();
 });
 
 test("strict bounds, scope and revisions reject without renderer mutation", async () => {
@@ -242,5 +207,16 @@ test("a newer update wins and unexpected late source failure remains a failed cl
   await expect(cleanups[1]).rejects.toBe(error);
   expect(f.errors).toContain(error);
   expect(a.list()).toEqual([next.emphasis]);
+  f.release();
+});
+
+test("what the renderer reports about a mark changes neither its range count nor its revision", async () => {
+  const f = fixture(),
+    a = f.controller.forOwner({});
+  const first = (await a.put({ ranges: [range] })).emphasis;
+  f.feedback(first.id, { attached: 0, status: "deferred" });
+  expect(a.list()[0]).toMatchObject({ count: 1, revision: first.revision, attached: 0, status: "deferred" });
+  f.reading.closed();
+  expect(a.list()).toEqual([]);
   f.release();
 });

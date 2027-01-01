@@ -4,7 +4,7 @@ import { createConversationPort } from "../features/ai/agent/ports/conversation-
 import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
 import { getStoredConversationInsights } from "../features/ai/lib/conversation-insights-store";
 
-test("Agent and authorized plugin summaries share storage, legacy fallback and committed invalidation", async () => {
+test("the Agent's summaries fall back to the old key, and a plugin hears when one is committed but never reads it", async () => {
   let value = JSON.stringify({
     "book:b1": "book summary",
     global: "legacy global",
@@ -31,30 +31,24 @@ test("Agent and authorized plugin summaries share storage, legacy fallback and c
     domain.events.observeInvalidation((event) => {
       events.push(event);
     });
-    expect(await domain.queries.getInsights({ kind: "book", id: "b1" })).toBe(
-      (await agent.getInsights("book:b1")) ?? null,
-    );
-    expect(await domain.queries.getInsights({ kind: "global", id: "__global__" })).toBe("legacy global");
-    expect(await domain.queries.getInsights({ kind: "global", id: "thread-one" })).toBe("another thread");
-    expect(await domain.queries.getInsights({ kind: "global", id: "thread-missing" })).toBeNull();
-    await expect(domain.queries.getInsights({ kind: "global", id: "b1" })).rejects.toMatchObject({
-      code: "ui/invalid-target",
-    });
+    expect(Object.keys(domain.queries)).not.toContain("getInsights");
+    expect(await agent.getInsights("book:b1")).toBe("book summary");
+    expect(await agent.getInsights("global:__global__")).toBe("legacy global");
+    expect(await agent.getInsights("global:thread-one")).toBe("another thread");
+    expect(await agent.getInsights("global:thread-missing")).toBeUndefined();
     expect(getStoredConversationInsights("toString")).toBeUndefined();
     await agent.putInsights("book:b1", "new summary");
     await Bun.sleep(0);
     expect(events).toHaveLength(2);
-    expect(await domain.queries.getInsights({ kind: "book", id: "b1" })).toBe("new summary");
+    expect(await agent.getInsights("book:b1")).toBe("new summary");
     await agent.clearInsights!("book:b1");
     await Bun.sleep(0);
     expect(events).toHaveLength(3);
-    expect(await domain.queries.getInsights({ kind: "book", id: "b1" })).toBeNull();
+    expect(await agent.getInsights("book:b1")).toBeUndefined();
     write.mockRejectedValue(new Error("failed write"));
     await expect(agent.putInsights("book:b1", "not saved")).rejects.toThrow("failed write");
     await Bun.sleep(0);
     expect(events).toHaveLength(3);
-    actor.lifecycle.stop();
-    expect(() => domain.queries.getInsights({ kind: "book", id: "b1" })).toThrow();
   } finally {
     actor.lifecycle.stop();
     denied.lifecycle.stop();

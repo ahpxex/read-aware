@@ -60,9 +60,7 @@ if (process.env.READER_TYPOGRAPHY_CASE === "1") {
       .answer("local_device_get", { deviceId: "typography", lastHlcWallMs: null, lastHlcCounter: null })
       .answer("set_kv_batch", () => heldWrite?.promise ?? null)
       .answer("set_kv", null)
-      .answer("delete_kv", null)
-      // The plugin promoted below recovers its durable jobs; it has none.
-      .answer("durable_job_list", []);
+      .answer("delete_kv", null);
     const root = createRoot(dom.window.document.getElementById("root")!);
     const rendered: { css: string; context: object }[] = [],
       layouts: object[] = [],

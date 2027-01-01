@@ -1,20 +1,9 @@
-import { buildPluginContext } from "./plugin-context";
-import * as jobStore from "@/platform/durable-jobs";
-import { expect, test, spyOn } from "bun:test";
-import { BookGraphTaskOwner } from "@read-aware/agent";
-import {
-  createContextBundle,
-  type MemoryRecord,
-  type MemorySnapshot,
-  type MemoryObservation,
-  type ContextBundleKind,
-} from "@read-aware/core";
+import { expect, test } from "bun:test";
+import type { DigestReport } from "@read-aware/agent";
+import { AppError, type MemoryRecord, type MemorySnapshot, type MemoryObservation } from "@read-aware/core";
 import type { PluginBookAccess } from "@read-aware/plugin-types";
 import { createMemoryDomain } from "@/domain/memory";
-import * as taskModule from "@/domain/book-graph-tasks";
 import { createPluginBookAccessPolicy, type CurrentBookSnapshot } from "@/domain/plugin-object-access";
-import type { ResourceAccess } from "@/services/resource-access";
-import type { ResourceOwner } from "@/services/resource-owner";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { scopePluginMemory } from "./plugin-scoped-memory";
 import { deferred } from "@tests/helpers/entity-host";
@@ -47,7 +36,7 @@ function fixture(grant: PluginBookAccess = { mode: "current" }, llm = true) {
   const lifecycle = new PluginLifecycleController([]);
   lifecycle.promote();
   const raw = createMemoryDomain("plugin:scoped-memory", lifecycle.signal, (work) => lifecycle.trackCleanup(work));
-  const api = scopePluginMemory(raw, policy, lifecycle, {} as ResourceOwner, llm);
+  const api = scopePluginMemory(raw, policy, lifecycle, llm);
   return {
     raw,
     api,
@@ -74,7 +63,7 @@ test("fixed-book memory queries work without that book open, freeze input, and r
     calls++;
     return { items: [row()], total: 1, offset: 0, nextOffset: null, revision: "page" };
   };
-  f.raw.queries.inspect = async () => ({ memory: row("book:b"), revision });
+  f.raw.queries.inspect = async (id) => ({ memory: row(id === "mine" ? "book:a" : "book:b"), revision });
   try {
     const query = { scopes: ["book:a" as const] };
     const work = f.api.queries.page(query);
@@ -87,7 +76,8 @@ test("fixed-book memory queries work without that book open, freeze input, and r
       );
     }
     expect(calls).toBe(1);
-    await expect(f.api.queries.inspect("m")).rejects.toMatchObject({ code: "plugin/object-access-denied" });
+    await expect(f.api.queries.get("m")).rejects.toMatchObject({ code: "plugin/object-access-denied" });
+    expect(await f.api.queries.get("mine")).toEqual({ ...row(), revision });
     expect(() => f.api.queries.profile()).toThrow(expect.objectContaining({ code: "plugin/object-access-denied" }));
     f.raw.queries.page = async () => ({
       items: [row("user")],
@@ -156,96 +146,52 @@ test("conditional mutations authorize the inspected immutable scope and preserve
   }
 });
 
-test.each(["book_memory_context", "reading_intent_context", "conversation_insights_context"] as ContextBundleKind[])(
-  "book context %s can capture/read/export and its export remains fenced after delivery",
-  async (kind) => {
-    const f = fixture();
-    let lease: ResourceAccess | undefined;
-    const bundle = await createContextBundle({
-      format: "readaware.context",
-      schemaVersion: 1,
-      recipeVersion: 1,
-      kind,
-      scope: { kind: "book", id: "a" },
-      sourceRevision: "fixture",
-      items: [],
-      omissions: [],
-    });
-    f.raw.commands.context.capture = async () => ({ bundle, changed: true, persistence: "event-log" });
-    f.raw.queries.context.read = async () => bundle;
-    f.raw.queries.context.export = async (_query, _owner, _signal, access) => {
-      lease = access;
-      return {
-        id: "context",
-        source: "context",
-        state: "ready",
-        name: "context.json",
-        mimeType: "application/json",
-        size: 1,
-        expiresAt: 1,
-      };
-    };
-    try {
-      const selector = { kind, scope: { kind: "book" as const, id: "a" } };
-      expect((await f.api.commands!.context.capture(selector)).bundle).toEqual(bundle);
-      expect(await f.api.queries.context.read({ ...selector, version: bundle.version })).toEqual(bundle);
-      await f.api.queries.context.export({ ...selector, version: bundle.version });
-      expect(f.listeners.size).toBe(1);
-      expect(lease?.isAllowed()).toBe(true);
-      f.switchBook("b");
-      expect(lease?.signal.aborted).toBe(true);
-      expect(lease?.isAllowed()).toBe(false);
-      lease?.dispose();
-      expect(f.listeners.size).toBe(0);
-      expect(() => f.api.commands!.context.capture({ kind: "user_profile_context", scope: { kind: "user" } })).toThrow(
-        expect.objectContaining({ code: "plugin/object-access-denied" }),
-      );
-    } finally {
-      lease?.dispose();
-      await f.close();
-    }
-  },
-);
-
-test("graph execution remains tied to the original current-book session after its handle is returned", async () => {
-  const gate = deferred(),
+test("building a book's graph answers with what it did, and stops when the reader leaves the book", async () => {
+  const f = fixture(),
+    gate = deferred(),
     entered = deferred();
-  let executionSignal: AbortSignal | undefined;
-  const owner = new BookGraphTaskOwner<import("@/platform/domain-actor").DomainActor>(
-    async (input) => {
-      executionSignal = input.signal;
-      entered.resolve();
-      await gate.promise;
-      return {
-        status: "complete",
-        eligible: 0,
-        attempted: 0,
-        digested: 0,
-        remaining: 0,
-        emptyChapters: [],
-        failures: [],
-      };
-    },
-    () => {},
-  );
-  const spy = spyOn(taskModule, "createBookGraphTasks").mockReturnValue(owner);
-  const f = fixture();
-  spy.mockRestore();
+  const report = { status: "complete", eligible: 1, attempted: 1, digested: 1, remaining: 0 } as DigestReport;
+  const calls: unknown[] = [];
+  let signal: AbortSignal | undefined;
+  f.raw.commands.buildGraph = async (bookId, mode, options, inputSignal) => {
+    calls.push([bookId, mode, options]);
+    signal = inputSignal;
+    if (calls.length === 1) return report;
+    entered.resolve();
+    await gate.promise;
+    return report;
+  };
   try {
-    const task = await f.api.commands!.startGraphTask("a", "catch-up", { maxChapters: 1 });
+    expect(await f.api.commands!.buildGraph("a", { rebuild: true, maxChapters: 1 })).toBe(report);
+    expect(calls).toEqual([["a", "rebuild", { maxChapters: 1 }]]);
+    expect(() => f.api.commands!.buildGraph("b")).toThrow(
+      expect.objectContaining({ code: "plugin/object-access-denied" }),
+    );
+    for (const input of [null, [], { rebuild: 1 }, { maxChapters: 0 }, { mode: "rebuild" }])
+      expect(() => f.api.commands!.buildGraph("a", input as never)).toThrow(AppError);
+    const pending = f.api.commands!.buildGraph("a");
     await entered.promise;
-    expect(f.listeners.size).toBe(1);
-    expect(executionSignal?.aborted).toBe(false);
+    expect(signal?.aborted).toBe(false);
     f.switchBook("a", "a2");
-    expect(executionSignal?.aborted).toBe(true);
+    expect(signal?.aborted).toBe(true);
     gate.resolve();
-    await owner.whenSettled("a", task.taskId);
-    expect((await owner.get("a", task.taskId)).status).toBe("cancelled");
+    await expect(pending).rejects.toMatchObject({ code: "plugin/object-access-denied" });
     expect(f.listeners.size).toBe(0);
+    expect(calls).toHaveLength(2);
   } finally {
     gate.resolve();
-    owner.dispose();
-    await owner.drain();
+    await f.close();
+  }
+});
+
+test("building a graph spends the reader's model, so it needs that permission too", async () => {
+  const f = fixture({ mode: "book", bookId: "a" }, false);
+  f.raw.commands.buildGraph = async () => {
+    throw Error("Unexpected graph");
+  };
+  try {
+    expect(() => f.api.commands!.buildGraph("a")).toThrow(expect.objectContaining({ code: "memory/forbidden" }));
+  } finally {
     await f.close();
   }
 });
@@ -281,127 +227,5 @@ test("memory observation rejects a book switch between its successful read and c
   } finally {
     subscription.dispose();
     await f.close();
-  }
-});
-
-test("durable graph creation and recovery require the same model grant as direct graph calls", async () => {
-  const plan = {
-    title: "Graph",
-    steps: [{ id: "graph", kind: "book.graph" as const, bookId: "a", mode: "catch-up" as const }],
-  };
-  const record: jobStore.DurableJobRecord = {
-    owner: "plugin:durable-graph-permissions",
-    id: "saved",
-    plan,
-    state: { status: "queued", nextStep: 0, attempt: null, results: [], errorCode: null },
-    revision: "1",
-    createdAt: "now",
-    updatedAt: "now",
-  };
-  let writes = 0,
-    reads = 0;
-  const storage = spyOn(jobStore, "nativeDurableJobStore").mockReturnValue({
-    create: async () => {
-      writes++;
-      return record;
-    },
-    checkpoint: async () => {
-      writes++;
-      return record;
-    },
-    get: async () => {
-      reads++;
-      return structuredClone(record);
-    },
-    list: async () => [structuredClone(record)],
-  });
-  const actor = buildPluginContext(
-    {
-      id: "durable-graph-permissions",
-      name: "Graph",
-      version: "1",
-      schemaVersion: 1,
-      requires: {},
-      permissions: ["memory:write"],
-    },
-    "1",
-    [],
-  );
-  try {
-    actor.lifecycle.promote();
-    await expect(actor.context.services.jobs.start(plan)).rejects.toMatchObject({ code: "plugin/permission-denied" });
-    await expect(actor.context.services.jobs.get("saved")).rejects.toMatchObject({ code: "plugin/permission-denied" });
-    await expect(actor.context.services.jobs.control("saved", "resume")).rejects.toMatchObject({
-      code: "plugin/permission-denied",
-    });
-    expect((await actor.context.services.jobs.list()).jobs).toEqual([]);
-    await Bun.sleep(0);
-    expect(reads).toBeGreaterThan(3); // Includes activation recovery, before any execution preparation.
-    expect(writes).toBe(0);
-  } finally {
-    actor.lifecycle.stop();
-    await actor.lifecycle.drainCleanups();
-    storage.mockRestore();
-  }
-});
-
-test("cancelling a durable control during lookup prevents persisting its intent", async () => {
-  let gate = deferred(),
-    entered = deferred(),
-    writes = 0;
-  const record: jobStore.DurableJobRecord = {
-    owner: "plugin:job-control-cancel",
-    id: "saved",
-    plan: { title: "Graph", steps: [{ id: "graph", kind: "book.graph", bookId: "a", mode: "catch-up" }] },
-    state: { status: "paused", nextStep: 0, attempt: null, results: [], errorCode: null },
-    revision: "1",
-    createdAt: "now",
-    updatedAt: "now",
-  };
-  const storage = spyOn(jobStore, "nativeDurableJobStore").mockReturnValue({
-    create: async () => {
-      throw Error("Unexpected create");
-    },
-    list: async () => [],
-    get: async () => {
-      entered.resolve();
-      await gate.promise;
-      return structuredClone(record);
-    },
-    checkpoint: async () => {
-      writes++;
-      return record;
-    },
-  });
-  const actor = buildPluginContext(
-    {
-      id: "job-control-cancel",
-      name: "Graph",
-      version: "1",
-      schemaVersion: 1,
-      requires: {},
-      permissions: ["memory:write", "service:llm"],
-    },
-    "1",
-    [],
-  );
-  try {
-    actor.lifecycle.promote();
-    for (const action of ["pause", "resume", "cancel"] as const) {
-      gate = deferred();
-      entered = deferred();
-      const abort = new AbortController();
-      const work = actor.context.services.jobs.control("saved", action, { signal: abort.signal });
-      await entered.promise;
-      abort.abort(Error("cancel review"));
-      gate.resolve();
-      await expect(work).rejects.toThrow("cancel review");
-    }
-    expect(writes).toBe(0);
-  } finally {
-    gate.resolve();
-    actor.lifecycle.stop();
-    await actor.lifecycle.drainCleanups();
-    storage.mockRestore();
   }
 });

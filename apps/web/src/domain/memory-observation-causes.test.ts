@@ -76,7 +76,7 @@ test("memory reads wait for writes and retain committed provenance through stabl
       if (failedCallback) throw Error("retry");
     },
     undefined,
-    (query) => memoryObservationSources(query, "plugin:memory", owner),
+    (query) => memoryObservationSources(query, "plugin:memory"),
   );
   try {
     await tick();
@@ -114,7 +114,7 @@ test("graph observation sources follow only their book's text, location and doma
     seen: object[] = [];
   const root = causalActor("user"),
     request = reactionActor("plugin:source", "source", actorCause(root)!);
-  const stop = memoryObservationSources({ kind: "bookGraph", bookId: "b" }, request, owner).subscribe((event) => {
+  const stop = memoryObservationSources({ kind: "bookGraph", bookId: "b" }, request).subscribe((event) => {
     seen.push(event);
   });
   try {
@@ -151,46 +151,5 @@ test("graph observation sources follow only their book's text, location and doma
     stop();
     owner.dispose();
     readingRuntime.closed();
-  }
-});
-
-test("graph task sources filter owner/book/ID and preserve cancellation through terminal feedback", async () => {
-  const gate = deferred(),
-    owner = new BookGraphTaskOwner<DomainActor>(
-      async (input) => {
-        input.onStarted();
-        await gate.promise;
-        return report;
-      },
-      () => {},
-    );
-  const root = causalActor("user"),
-    seen: object[] = [];
-  const task = await owner.start("b", "catch-up", undefined, undefined, root);
-  const stop = memoryObservationSources(
-    { kind: "graphTask", bookId: "b", taskId: task.taskId },
-    "plugin:watch",
-    owner,
-  ).subscribe((event) => {
-    seen.push(event);
-  });
-  try {
-    await owner.start("other", "catch-up", undefined, undefined, causalActor("user"));
-    expect(seen).toEqual([]);
-    const cancellation = reactionActor("plugin:watch", "watch", actorCause(root)!);
-    await owner.cancel("b", task.taskId, cancellation);
-    gate.resolve();
-    await owner.drain();
-    expect(seen).toHaveLength(2);
-    expect(seen.every((event) => eventCause(event)?.steps.includes("watch"))).toBe(true);
-    stop();
-    await owner.start("b", "catch-up");
-    await owner.drain();
-    expect(seen).toHaveLength(2);
-  } finally {
-    gate.resolve();
-    stop();
-    owner.dispose();
-    await owner.drain();
   }
 });

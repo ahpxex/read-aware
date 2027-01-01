@@ -279,7 +279,6 @@ export function scopePluginWorkspace(
     },
     commands: {
       list: () => lifecycle.read("ui.commands.list", (signal) => list(signal)),
-      observe: (handler) => lifecycle.stage(() => ({ dispose: hostCommands.observe(handler, list, reader.observe) })),
       ...(canNavigate
         ? {
             execute(input: import("@read-aware/core").HostCommandRequest) {

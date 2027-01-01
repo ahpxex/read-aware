@@ -11,12 +11,14 @@ if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
     writable: true,
     value: { crypto: globalThis.crypto, addEventListener() {}, removeEventListener() {} },
   });
-  const native = installNativeShell()
-    .answer("local_device_get", { deviceId: "plugin-backup", lastHlcWallMs: null, lastHlcCounter: null })
-    // No saved jobs. An unreadable answer would fail each plugin's job
-    // recovery, whose error log then lands among the counted commands
-    // at whatever moment the recovery settles.
-    .answer("durable_job_list", []);
+  const native = installNativeShell().answer("local_device_get", {
+    deviceId: "plugin-backup",
+    lastHlcWallMs: null,
+    lastHlcCounter: null,
+  });
+  // No saved jobs. An unreadable answer would fail each plugin's job
+  // recovery, whose error log then lands among the counted commands
+  // at whatever moment the recovery settles.;
   /** A write the store holds while `hold` is set, until the test settles it. */
   for (const command of ["set_kv_batch", "secret_set", "secret_delete", "plugin_docs_put", "plugin_docs_apply"])
     native.answer(command, () => {
@@ -37,11 +39,11 @@ if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
       [],
     );
 
-  test("the initiating plugin's backup read excludes private writes without joining its own request", async () => {
+  test("a backup excludes the private writes of plugins while it reads", async () => {
     const runtime = create("backup-data"),
       late = create("backup-late");
     runtime.lifecycle.promote();
-    const { storage, secrets, maintenance } = runtime.context.services;
+    const { storage, secrets } = runtime.context.services;
     const saved = [
       storage.set("state", { accepted: true }),
       storage.collection("notes").put("one", { text: "synthetic" }),
@@ -63,7 +65,7 @@ if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
         signal,
       ),
     );
-    const backup = maintenance.requestBackup("export");
+    const backup = hostMaintenance.requestBackup("export");
     await Bun.sleep(0);
     expect(entered).toBe(false);
     expect(pending).toHaveLength(4);

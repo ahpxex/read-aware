@@ -1,3 +1,4 @@
+import { checkOperationAvailability } from "./operation-availability";
 import { expect, test } from "bun:test";
 import {
   AppError,
@@ -7,8 +8,7 @@ import {
   type HostWindowState,
 } from "@read-aware/core";
 import { HostWindowService, type WindowAdapter } from "./window-controller";
-import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
-import { actorCause, causalActor, eventCause, stampEventCause } from "../platform/domain-actor";
+import { actorCause, causalActor, eventCause } from "../platform/domain-actor";
 import { hostWindow } from "./window";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -57,32 +57,19 @@ function fixture() {
   };
 }
 
-test("public event-bound window requests retain source in receipts and exact sampled geometry", async () => {
-  const f = fixture(),
-    original = hostWindow.control;
-  hostWindow.control = (request, signal, origin) => f.service.control(request, signal, origin);
-  const runtime = buildPluginContext(
-    { id: "window-cause", name: "Window", version: "1", schemaVersion: 1, requires: {} },
-    "1",
-    [],
-  );
-  runtime.lifecycle.promote();
-  const rule = {};
-  try {
-    await runtime.reactions.deliver(rule, stampEventCause({}, causalActor("user")), async (reaction) => {
-      const actor = runtime.reactions.actor(reaction);
-      const receipt = await runtime.context.withEvent({ reaction }).services.ui.window!.control({ action: "maximize" });
-      expect(eventCause(receipt.snapshot)).toBe(actorCause(actor));
-      expect(receipt.snapshot).not.toHaveProperty("viewport");
-      await runtime.reactions.deliver(rule, receipt.snapshot, (next) => {
-        expect(next.status).toBe("cycle");
-      });
-    });
-  } finally {
-    hostWindow.control = original;
-    runtime.lifecycle.stop();
-    await runtime.lifecycle.drainCleanups();
-  }
+test("a window request keeps who asked for it on the state it reports, without the viewport", async () => {
+  const source = causalActor("agent");
+  const receipt = await fixture().service.control({ action: "maximize" }, undefined, source);
+  expect(eventCause(receipt.snapshot)).toBe(actorCause(source));
+  expect(receipt.snapshot).not.toHaveProperty("viewport");
+});
+
+test("where there is no window to control, nothing about it is guessed", async () => {
+  expect(await hostWindow.snapshot()).toMatchObject({ supported: false });
+  expect(
+    await checkOperationAvailability({ operation: "window.control", request: { action: "maximize" } }),
+  ).toMatchObject({ operation: "window.control", state: "unavailable", remoteChecked: false });
+  await expect(hostWindow.control({ action: "maximize" })).rejects.toMatchObject({ code: "platform/desktop-only" });
 });
 
 test("window intents are bounded, typed, ordered and return observed state rather than a paint claim", async () => {
@@ -210,41 +197,6 @@ test("late watcher setup and late cancelled reads cannot retain listeners or pub
   abort.abort(new AppError("plugin/cancelled", "Retired"));
   read.resolve(f.state);
   expect(await pending).toMatchObject({ code: "plugin/cancelled" });
-});
-
-test("unsupported previews expose no guessed flags; plugin activation gates all operations and owns subscriptions", async () => {
-  const plugin = buildPluginContext(
-    { id: "window-test", name: "Window", version: "1", schemaVersion: 1, requires: {}, permissions: [] },
-    "1",
-    [],
-  );
-  const window = plugin.context.services.ui.window!;
-  expect(() => window.control({ action: "maximize" })).toThrow();
-  plugin.lifecycle.promote();
-  expect(await window.snapshot()).toMatchObject({ supported: false });
-  expect(
-    await plugin.context.services.session.operationAvailability({
-      operation: "window.control",
-      request: { action: "maximize" },
-    }),
-  ).toMatchObject({ operation: "window.control", state: "unavailable", remoteChecked: false });
-  await expect(window.control({ action: "maximize" })).rejects.toMatchObject({ code: "platform/desktop-only" });
-  let calls = 0;
-  window.observe(() => {
-    calls++;
-  });
-  await tick();
-  expect(calls).toBe(1);
-  plugin.lifecycle.stop();
-  await plugin.lifecycle.drainCleanups();
-  expect(() => window.snapshot()).toThrow();
-  expect(() => window.control({ action: "restore" })).toThrow();
-  expect(() =>
-    plugin.context.services.session.operationAvailability({
-      operation: "window.control",
-      request: { action: "restore" },
-    }),
-  ).toThrow();
 });
 
 test("desktop window capabilities grant the bounded native operations only to main", async () => {

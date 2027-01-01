@@ -10,12 +10,7 @@ import { normalizeConversationTarget, type ConversationTarget } from "@read-awar
 import { getStoredConversationInsights } from "../features/ai/lib/conversation-insights-store";
 import { listGlobalThreads, loadConversation } from "../features/ai/lib/conversation-store";
 import { CONVERSATION_EVENTS, domainSubscribe, type DomainEventSubscribe } from "./events";
-import {
-  conversationCommands,
-  conversationSnapshot,
-  conversationTurnRequests,
-  observeConversations,
-} from "./conversation-control";
+import { conversationCommands, conversationSnapshot, conversationTurnRequests } from "./conversation-control";
 import { observeConversationInvalidation } from "./projection-invalidation";
 
 function toMessages(messages: Awaited<ReturnType<typeof loadConversation>>): ChatMessageSummary[] {
@@ -46,9 +41,6 @@ export type ConversationsDomain = {
   commands: ReturnType<typeof conversationCommands>;
   events: {
     observeInvalidation(handler: (event: import("@read-aware/core").ProjectionInvalidation) => unknown): () => void;
-    observeRuntime(
-      handler: (snapshot: import("@read-aware/core").ConversationRuntimeSnapshot, source?: object) => unknown,
-    ): () => void;
     subscribe: DomainEventSubscribe<(typeof CONVERSATION_EVENTS)[number]>;
   };
 };
@@ -77,7 +69,6 @@ export function createConversationsDomain(origin: DomainActor, lifetime?: AbortS
     events: {
       observeInvalidation: (handler) => observeConversationInvalidation(handler, lifetime, origin),
       subscribe: domainSubscribe(CONVERSATION_EVENTS, actorOrigin(origin)),
-      observeRuntime: (handler) => observeConversations(handler, origin, lifetime),
     },
   };
 }

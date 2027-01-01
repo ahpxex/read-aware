@@ -1,5 +1,4 @@
-import { observeSnapshot } from "../domain/snapshot-observation";
-import { causalActor, copyEventCause, stampEventCause, type DomainActor } from "../platform/domain-actor";
+import { causalActor, stampEventCause, type DomainActor } from "../platform/domain-actor";
 import {
   AppError,
   HOST_MAINTENANCE_SURFACES,
@@ -36,7 +35,6 @@ type Adapter = {
   ): ReturnType<HostMaintenancePort["requestBackup"]>;
   snapshot(): HostMaintenanceSnapshot;
   check(signal?: AbortSignal, origin?: DomainActor): Promise<HostMaintenanceSnapshot>;
-  subscribe(handler: (source: object) => void): () => void;
   navigate(section: WorkspaceSettingsSection, signal?: AbortSignal, origin?: DomainActor): Promise<unknown>;
   /** The code for a control this device leaves out, or null when it renders. */
   unavailable?(surface: HostMaintenanceSurface): string | null;
@@ -44,11 +42,7 @@ type Adapter = {
 
 export class HostMaintenanceService implements HostMaintenancePort {
   private surfaces = new Map<HostMaintenanceSurface, (origin: DomainActor) => void>();
-  private observerCount = 0;
-  constructor(
-    private adapter: Adapter,
-    private report: (error: unknown) => void,
-  ) {}
+  constructor(private adapter: Adapter) {}
 
   async snapshot() {
     return this.adapter.snapshot();
@@ -94,30 +88,5 @@ export class HostMaintenanceService implements HostMaintenancePort {
     const reveal = this.surfaces.get(surface);
     if (!reveal) throw new AppError("ui/unavailable", "Maintenance controls are not mounted");
     reveal(causalActor(origin));
-  }
-
-  observe(handler: (value: HostMaintenanceSnapshot) => unknown, origin?: DomainActor): () => void {
-    if (this.observerCount >= 64) throw new AppError("ui/observer-limit", "Too many maintenance observers");
-    this.observerCount++;
-    try {
-      const off = observeSnapshot(
-        () => this.adapter.snapshot(),
-        (notify) => this.adapter.subscribe(notify),
-        (value, source) => handler(copyEventCause(source, value)),
-        this.report,
-        origin,
-      );
-      let stopped = false;
-      return () => {
-        if (!stopped) {
-          stopped = true;
-          this.observerCount--;
-          off();
-        }
-      };
-    } catch (error) {
-      this.observerCount--;
-      throw error;
-    }
   }
 }

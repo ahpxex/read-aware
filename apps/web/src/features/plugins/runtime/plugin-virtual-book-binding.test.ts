@@ -151,7 +151,6 @@ test("a title the book already has is not written again", async () => {
 
 test("a book another device made is bound here, unless the source has a live book already or there is no such book", async () => {
   const native = installNativeShell()
-    .answer("durable_job_list", [])
     .answer("set_kv", null)
     .answer("virtual_book_bind", (args: { bookId: string }) => {
       if (args.bookId === "synced-book") return null;

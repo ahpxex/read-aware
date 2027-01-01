@@ -1,6 +1,6 @@
 import type { PluginAnnotationsDomain } from "@read-aware/plugin-types";
 import { restricted, restrictSurface, type RestrictedPolicy } from "../plugin-restricted-surface";
-import { AppError, type BookNotesDocument } from "@read-aware/core";
+import { AppError, type AnnotationSnapshot, type BookNotesDocument } from "@read-aware/core";
 import { bookQuestionThreads, booksWithQuestions } from "@/features/ai/runtime";
 import { bookNotesDocument, booksWithNotes } from "@/features/annotations/runtime";
 import type { PluginContext } from "@/features/plugins/lib/plugin-types";
@@ -10,6 +10,10 @@ import { createLogger } from "@/platform/logger";
 import type { PluginActorKit } from "./kit";
 
 const log = createLogger("plugins");
+
+/** An item as plugins get it: with the token a conditional change names. */
+const withRevision = (snapshot: AnnotationSnapshot | null) =>
+  snapshot && { ...snapshot.annotation, revision: snapshot.revision };
 
 /** The annotations domain, with book-grant narrowing. */
 export function installAnnotationsDomain(
@@ -29,7 +33,9 @@ export function installAnnotationsDomain(
     : undefined;
   ctx.domains.annotations = {
     queries: {
-      ...annotations.queries,
+      page: annotations.queries.page,
+      get: async (annotationId) => withRevision(await annotations.queries.inspect(annotationId)),
+      list: annotations.queries.list,
       ...(readDocument && {
         document: (bookId, options) =>
           lifecycle.read(
@@ -72,12 +78,6 @@ export function installAnnotationsDomain(
   }
   if (objectAccess.restricted) {
     const rawQueries = annotations.queries;
-    const verifyAnnotation =
-      (operation: string) =>
-      (value: import("@read-aware/core").AnnotationSnapshot | import("@read-aware/core").AnnotationItem | null) => {
-        if (value)
-          objectAccess.assertReturnedBook("annotation" in value ? value.annotation.bookId : value.bookId, operation);
-      };
     const verifyPage = (operation: string) => (page: import("@read-aware/core").AnnotationPage) => {
       for (const item of page.items) objectAccess.assertReturnedBook(item.bookId, operation);
     };
@@ -134,12 +134,6 @@ export function installAnnotationsDomain(
     });
     ctx.domains.annotations = restrictSurface<PluginAnnotationsDomain>(lifecycle, "domains.annotations", {
       queries: {
-        inspect: restricted.read(async (annotationId) => {
-          lifecycle.assertActive("annotations.queries.inspect");
-          const snapshot = await lifecycle.read("annotations.queries.inspect", () => rawQueries.inspect(annotationId));
-          verifyAnnotation("annotations.queries.inspect")(snapshot);
-          return snapshot;
-        }),
         page: restricted.read(async (input) => {
           const bookId = input?.bookId;
           if (!bookId) throw pluginObjectAccessDenied("annotations.queries.page");
@@ -152,10 +146,11 @@ export function installAnnotationsDomain(
           );
         }),
         get: restricted.read(async (annotationId) => {
-          lifecycle.assertActive("annotations.queries.get");
-          const item = await lifecycle.read("annotations.queries.get", () => rawQueries.get(annotationId));
-          verifyAnnotation("annotations.queries.get")(item);
-          return item;
+          const operation = "annotations.queries.get";
+          lifecycle.assertActive(operation);
+          const snapshot = await lifecycle.read(operation, () => rawQueries.inspect(annotationId));
+          if (snapshot) objectAccess.assertReturnedBook(snapshot.annotation.bookId, operation);
+          return withRevision(snapshot);
         }),
         list: restricted.read(async (filter) => {
           const bookId = filter?.bookId;

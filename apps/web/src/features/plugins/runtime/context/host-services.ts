@@ -1,5 +1,4 @@
 import { bookServiceStorage, denyUnscopedServiceData } from "../plugin-service-storage";
-import { inferenceHistoryStorage } from "../plugin-inference-history-storage";
 import { resourceModelImage } from "@/services/model-image";
 import { fetch as corsFreeFetch } from "@tauri-apps/plugin-http";
 import { withOriginRoutes } from "@/platform/origin-routes";
@@ -111,7 +110,6 @@ export function installHostServices(kit: PluginActorKit, ctx: PluginContext): vo
       resolveAgentRuntime,
       undefined,
       (id, signal) => resourceModelImage(resources, id, signal),
-      inferenceHistoryStorage(manifest.id),
       { check: checkOperationAvailability },
       (choice) => {
         const declared = manifest.modelChoices?.find((entry) => entry.id === choice);
@@ -151,7 +149,6 @@ export function installHostServices(kit: PluginActorKit, ctx: PluginContext): vo
       remove: denyUnscopedServiceData,
     };
     ctx.services.resources.assets = {
-      policy: denyUnscopedServiceData,
       list: denyUnscopedServiceData,
       get: denyUnscopedServiceData,
       store: denyUnscopedServiceData,

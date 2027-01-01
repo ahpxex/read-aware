@@ -686,7 +686,6 @@ test("a phone with its controls at the top shows appearance as a sheet, and clos
 
 /** A plugin with content for the page, registered the way a plugin registers it. */
 function pagePlugin(content: Partial<PluginPageContent> = {}) {
-  app.native.answer("durable_job_list", []);
   const { context, lifecycle } = buildPluginContext(
     {
       id: "translator",

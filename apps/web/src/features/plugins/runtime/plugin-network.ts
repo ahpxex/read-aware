@@ -2,11 +2,11 @@ import { AppError, parsePluginNetworkAccess } from "@read-aware/core";
 import type { PluginHostServices, PluginNetworkAccess } from "@read-aware/plugin-types";
 import type { fetch as nativeFetch } from "@tauri-apps/plugin-http";
 import { authorizePluginNetworkUrl } from "../lib/plugin-network-policy";
-import { flattenPluginRequest, MAX_PLUGIN_NETWORK_BODY_BYTES } from "./plugin-network-wire";
+import { flattenPluginRequest } from "./plugin-network-wire";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 import { PLUGIN_NETWORK_LIMITS, PluginNetworkRequests } from "./plugin-network-requests";
-import { NETWORK_TRANSFER_LIMITS, networkTransferBudget } from "@/services/network-transfer-budget";
-import { NETWORK_RETRY_POLICY, NetworkRetry } from "@/services/network-retry";
+import { networkTransferBudget } from "@/services/network-transfer-budget";
+import { NetworkRetry } from "@/services/network-retry";
 import { createLogger } from "@/platform/logger";
 import { getSyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 
@@ -133,17 +133,6 @@ export function createPluginNetworkService(
   }
 
   return {
-    policy: async () => {
-      lifecycle.assertActive("services.network.policy");
-      return {
-        origins: [...origins],
-        maxRedirects: MAX_REDIRECTS,
-        maxBodyBytes: MAX_PLUGIN_NETWORK_BODY_BYTES,
-        ...PLUGIN_NETWORK_LIMITS,
-        cumulative: { ...NETWORK_TRANSFER_LIMITS },
-        retry: { ...NETWORK_RETRY_POLICY, statuses: [...NETWORK_RETRY_POLICY.statuses] },
-      };
-    },
     fetch: (input, init, options) => {
       lifecycle.assertActive("services.network.fetch");
       return requests.fetch(input, init, allowRetry(options));

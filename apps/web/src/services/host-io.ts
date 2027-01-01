@@ -12,6 +12,7 @@ import {
 import { exportTextFile } from "../platform/export-file";
 import { openExternalUrl } from "../platform/external-link";
 import { isTauri } from "../platform/environment";
+import { listPluginContributions } from "./plugin-contributions";
 import { pluginDirectory } from "./plugin-directory";
 
 /** Local entry checks only: never probe by copying or opening a destination. */
@@ -65,7 +66,7 @@ export function hostIOConditions(query: HostIOAvailabilityQuery): OperationCondi
 
 /** The same bounded host effects for Agent ports and permission-gated plugins. */
 export const hostIO = {
-  listPluginContributions: pluginDirectory.contributions,
+  listPluginContributions,
   listPlugins: pluginDirectory.list,
   writeClipboard: async (text: string, signal?: AbortSignal) => {
     signal?.throwIfAborted();

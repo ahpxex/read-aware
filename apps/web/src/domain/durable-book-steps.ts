@@ -155,7 +155,7 @@ export function durableBookSteps(
           if (terminal.status === "completed") return complete(terminal);
           return attention(terminal.errorCode ?? "jobs/step-incomplete", true);
         } finally {
-          if (taskId) await owner.cancel(step.bookId, taskId, actor);
+          if (taskId) await owner.cancel(step.bookId, taskId);
           owner.dispose();
           await owner.drain();
         }

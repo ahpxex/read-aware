@@ -2,10 +2,10 @@ import type { PluginModule } from "@read-aware/plugin-types";
 
 const plugin: PluginModule = {
   activate(ctx) {
-    if (ctx.manifest.description === "contribution-observation-reaction") {
+    if (ctx.manifest.description === "storage-change-reaction") {
       const registration = ctx.contributions.commands.register({ id: "reaction", title: "Reaction", run: () => {} });
-      ctx.services.plugins.observeContributions({}, async (snapshot, delivery) => {
-        if ("reaction" in snapshot) throw new Error("Contribution snapshot shape changed");
+      ctx.services.storage.onChange(async (snapshot, delivery) => {
+        if ("reaction" in snapshot) throw new Error("Storage event shape changed");
         const bound = ctx.withEvent(delivery, registration);
         await Promise.resolve();
         await bound.updateState({ revision: 1, visible: true, enabled: false });
@@ -15,7 +15,7 @@ const plugin: PluginModule = {
       return;
     }
     if (ctx.manifest.description === "nullable-observation-reaction") {
-      ctx.services.ui.reader!.image!.observe(async (snapshot, delivery) => {
+      ctx.services.ui.workspace!.observe({}, async (snapshot, delivery) => {
         if (snapshot !== null) throw new Error("Closed snapshot changed");
         const bound = ctx.withEvent(delivery);
         await Promise.resolve();

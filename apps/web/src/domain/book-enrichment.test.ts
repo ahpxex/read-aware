@@ -1,13 +1,12 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { emitAppEvent } from "../platform/app-events";
-import { actorFromEvent, saveActorSource, causalActor, actorOrigin } from "../platform/domain-actor";
-import { AppError, type BookEnrichmentObservation } from "@read-aware/core";
+import { actorOrigin } from "../platform/domain-actor";
+import { AppError } from "@read-aware/core";
 import * as environment from "../platform/environment";
 import * as library from "../features/library/lib/library-db";
 import { pendingImportPlaceholder } from "../features/library/lib/book-import";
 import { enrichmentQueue } from "../features/library/lib/book-enrichment";
 import { createActorDomainView } from "./registry";
-import { getBookEnrichment, retryBookEnrichment, createEnrichmentObserver } from "./book-enrichment";
+import { getBookEnrichment, retryBookEnrichment } from "./book-enrichment";
 
 const restore: Array<() => void> = [];
 afterEach(() => {
@@ -66,31 +65,4 @@ test("missing source, settled metadata, deleted books and load failures have dis
   await expect(getBookEnrichment(f.book.id)).rejects.toMatchObject({ code: "reader/book-not-found" });
   f.get.mockRejectedValue(new AppError("db/locked", "private error"));
   await expect(getBookEnrichment(f.book.id)).rejects.toMatchObject({ code: "db/locked" });
-});
-
-test("observers report load errors, recover, serialize callbacks and retire without another poll", async () => {
-  const f = fixture(),
-    events: BookEnrichmentObservation[] = [],
-    lifetime = new AbortController();
-  f.get.mockRejectedValue(new AppError("db/locked", "private error"));
-  const observe = createEnrichmentObserver(lifetime.signal);
-  const stop = observe(f.book.id, (event) => {
-    events.push(event);
-  });
-  await Bun.sleep(0);
-  expect(events[0]).toEqual({ status: "error", errorCode: "db/locked" });
-  const source = causalActor("plugin:enrichment-refresh");
-  f.get.mockResolvedValue(f.book);
-  emitAppEvent("book-changed", { bookId: f.book.id }, source);
-  await Bun.sleep(1050);
-  expect(events[1]).toMatchObject({ status: "ready", snapshot: { bookId: f.book.id } });
-  expect(saveActorSource(actorFromEvent(events[1]!)).paths).toEqual(
-    expect.arrayContaining(saveActorSource(source).paths),
-  );
-  lifetime.abort();
-  stop();
-  const calls = f.get.mock.calls.length;
-  await Bun.sleep(1050);
-  expect(f.get.mock.calls).toHaveLength(calls);
-  expect(() => observe(f.book.id, () => {})).toThrow();
 });

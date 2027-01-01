@@ -1,7 +1,4 @@
 import { readerPanels } from "@/services/reader-panels";
-import { readerFocus } from "@/services/reader-focus";
-import { readerReferencePreview } from "@/services/reader-reference-preview";
-import { readerImage } from "@/services/reader-image";
 import { readerImageOpen } from "@/services/reader-image-open";
 import { readBookImage } from "@/features/library";
 import { AppError } from "@read-aware/core";
@@ -26,7 +23,6 @@ export function installReaderUi(
     scopedRead,
     scopedCurrentRead,
     scopedCurrentCommand,
-    referencePreviewOwner,
     operationActor,
     domain,
     track,
@@ -59,21 +55,6 @@ export function installReaderUi(
             },
           }
         : {}),
-      snapshot: async () => {
-        lifecycle.assertActive("services.ui.reader.image.snapshot");
-        return readerImage.snapshot();
-      },
-      observe: (handler) => track(() => ({ dispose: readerImage.observe(handler, operationActor) })),
-      ...(reading.commands
-        ? {
-            control: (request: import("@read-aware/core").ReaderImageRequest) => {
-              lifecycle.assertActive("services.ui.reader.image.control");
-              return lifecycle.read("services.ui.reader.image.control", () =>
-                readerImage.control(request, lifecycle.signal, operationActor),
-              );
-            },
-          }
-        : {}),
     },
     snapshot: async () => {
       lifecycle.assertActive("services.ui.reader.snapshot");
@@ -98,46 +79,6 @@ export function installReaderUi(
             lifecycle.assertActive("services.ui.reader.setOwnPanel");
             return readerPanels.setPluginPanel(ownPanel(actionId), open, lifecycle.signal, guard, operationActor);
           },
-          setWidth: (
-            panel: import("@read-aware/core").ResizableReaderPanel,
-            width: number,
-            guard?: import("@read-aware/core").ReadingSessionGuard,
-          ) => {
-            lifecycle.assertActive("services.ui.reader.setWidth");
-            return readerPanels.setWidth(panel, width, lifecycle.signal, guard, operationActor);
-          },
-          focus: (
-            target: import("@read-aware/core").ReaderFocusTarget,
-            guard?: import("@read-aware/core").ReadingSessionGuard,
-          ) => {
-            lifecycle.assertActive("services.ui.reader.focus");
-            return readerFocus.focus(target, lifecycle.signal, guard, operationActor);
-          },
-        }
-      : {}),
-    ...(reading.commands && domain.library
-      ? {
-          previewReference: (
-            query: import("@read-aware/core").BookReferenceQuery,
-            guard?: import("@read-aware/core").ReadingSessionGuard,
-          ) => {
-            lifecycle.assertActive("services.ui.reader.previewReference");
-            return lifecycle.read("reader.previewReference", () =>
-              readerReferencePreview.open(
-                referencePreviewOwner,
-                query,
-                (input, signal) => domain.library!.queries.books.readReference(input, signal),
-                lifecycle.signal,
-                guard,
-              ),
-            );
-          },
-          closeReferencePreview: (id: string) => {
-            lifecycle.assertActive("services.ui.reader.closeReferencePreview");
-            return lifecycle.read("reader.closeReferencePreview", () =>
-              readerReferencePreview.close(referencePreviewOwner, id, lifecycle.signal),
-            );
-          },
         }
       : {}),
   };
@@ -148,42 +89,6 @@ export function installReaderUi(
       ctx.services.ui.reader = {
         image: rawImage
           ? {
-              snapshot: async () => {
-                const value = await scopedCurrentRead("services.ui.reader.image.snapshot", async () =>
-                  rawImage.snapshot(),
-                );
-                if (value) objectAccess.assertReturnedBook(value.bookId, "services.ui.reader.image.snapshot");
-                return value;
-              },
-              observe: (handler) => {
-                objectAccess.assertBook(currentBook().bookId ?? "", "services.ui.reader.image.observe");
-                return track(() =>
-                  rawImage.observe((value, source) => {
-                    try {
-                      if (value) objectAccess.assertReturnedBook(value.bookId, "services.ui.reader.image.observe");
-                    } catch (error) {
-                      log.debug("reader image outside book grant", error);
-                      return;
-                    }
-                    return handler(value, source);
-                  }),
-                );
-              },
-              ...(rawImage.control
-                ? {
-                    control: (request: import("@read-aware/core").ReaderImageRequest) =>
-                      scopedCurrentCommand(
-                        "services.ui.reader.image.control",
-                        (signal) => readerImage.control(request, signal, operationActor),
-                        undefined,
-                        true,
-                        (value) => {
-                          if (value.status === "updated")
-                            objectAccess.assertReturnedBook(value.snapshot.bookId, "services.ui.reader.image.control");
-                        },
-                      ),
-                  }
-                : {}),
               ...(rawImage.open
                 ? {
                     open: (
@@ -256,80 +161,6 @@ export function installReaderUi(
                   undefined,
                   true,
                   (value) => objectAccess.assertReturnedBook(value.snapshot.bookId, "services.ui.reader.setOwnPanel"),
-                ),
-            }
-          : {}),
-        ...(rawReader.setWidth
-          ? {
-              setWidth: (
-                panel: import("@read-aware/core").ResizableReaderPanel,
-                width: number,
-                guard?: import("@read-aware/core").ReadingSessionGuard,
-              ) =>
-                scopedCurrentCommand(
-                  "services.ui.reader.setWidth",
-                  (signal) => readerPanels.setWidth(panel, width, signal, guard, operationActor),
-                  undefined,
-                  true,
-                  (value) => objectAccess.assertReturnedBook(value.snapshot.bookId, "services.ui.reader.setWidth"),
-                ),
-            }
-          : {}),
-        ...(rawReader.focus
-          ? {
-              focus: (
-                target: import("@read-aware/core").ReaderFocusTarget,
-                guard?: import("@read-aware/core").ReadingSessionGuard,
-              ) =>
-                scopedCurrentCommand(
-                  "services.ui.reader.focus",
-                  (signal) => readerFocus.focus(target, signal, guard, operationActor),
-                  undefined,
-                  true,
-                  (value) => objectAccess.assertReturnedBook(value.bookId, "services.ui.reader.focus"),
-                ),
-            }
-          : {}),
-        ...(rawReader.previewReference && domain.library
-          ? {
-              previewReference: (
-                query: import("@read-aware/core").BookReferenceQuery,
-                guard?: import("@read-aware/core").ReadingSessionGuard,
-              ) =>
-                scopedRead(
-                  query.reference.bookId,
-                  "services.ui.reader.previewReference",
-                  (signal) =>
-                    readerReferencePreview.open(
-                      referencePreviewOwner,
-                      query,
-                      (input, readSignal) => domain.library!.queries.books.readReference(input, readSignal),
-                      signal,
-                      guard,
-                    ),
-                  undefined,
-                  (value) => {
-                    objectAccess.assertReturnedBook(
-                      value.preview.reference.bookId,
-                      "services.ui.reader.previewReference",
-                    );
-                    if (value.preview.location)
-                      objectAccess.assertReturnedBook(
-                        value.preview.location.bookId,
-                        "services.ui.reader.previewReference",
-                      );
-                  },
-                ),
-            }
-          : {}),
-        ...(rawReader.closeReferencePreview
-          ? {
-              closeReferencePreview: (id: string) =>
-                scopedCurrentCommand(
-                  "services.ui.reader.closeReferencePreview",
-                  (signal) => readerReferencePreview.close(referencePreviewOwner, id, signal),
-                  undefined,
-                  true,
                 ),
             }
           : {}),

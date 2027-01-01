@@ -1,11 +1,9 @@
-import { expect, spyOn, test } from "bun:test";
+import { expect, test } from "bun:test";
 import type { MemorySnapshot } from "@read-aware/core";
-import { BookGraphTaskOwner } from "@read-aware/agent";
 import { buildPluginContext } from "./plugin-context";
 import { createMemoryDomain } from "@/domain/memory";
-import { actorCause, type DomainActor } from "@/platform/domain-actor";
+import { actorCause } from "@/platform/domain-actor";
 import { installNativeShell } from "@tests/helpers/native-shell";
-import * as tasks from "@/domain/book-graph-tasks";
 
 const deferred = () => {
   let resolve!: () => void;
@@ -39,8 +37,6 @@ test.each(["all", "book"] as const)(
       });
     const native = installNativeShell()
       .answer("local_device_get", { deviceId: "memory-reactions", lastHlcWallMs: null, lastHlcCounter: null })
-      // A promoted plugin recovers its durable jobs; these have none.
-      .answer("durable_job_list", [])
       .answer("memory_inspect", (args: { id: string }) => structuredClone(records.get(args.id) ?? null))
       .answer("memory_commit", (args: any) => {
         const event = args.event,
@@ -101,7 +97,7 @@ test.each(["all", "book"] as const)(
               const bound = runtime.context.withEvent(delivery);
               if (index === 0) roots.push(actorCause(runtime.reactions.actor(delivery!.reaction!))!.root);
               await Promise.resolve();
-              const observed = await bound.domains.memory!.queries.inspect(target);
+              const observed = await bound.domains.memory!.queries.get(target);
               await bound.domains.memory!.commands!.mutate({
                 op: "correct",
                 memoryId: target,
@@ -145,98 +141,3 @@ test.each(["all", "book"] as const)(
   },
   20000,
 );
-
-test("public graph observation can cancel a running task after await and its terminal feedback retains that cause", async () => {
-  let gate = deferred(),
-    done = deferred(),
-    cycles = 0;
-  const owners: BookGraphTaskOwner<DomainActor>[] = [],
-    errors: unknown[] = [],
-    contexts: DomainActor[] = [];
-  const factory = spyOn(tasks, "createBookGraphTasks").mockImplementation((lifetime) => {
-    const owner = new BookGraphTaskOwner<DomainActor>(
-      async (input, actor) => {
-        contexts.push(actor!);
-        input.onStarted();
-        await gate.promise;
-        return {
-          status: "complete",
-          eligible: 0,
-          attempted: 0,
-          digested: 0,
-          remaining: 0,
-          emptyChapters: [],
-          failures: [],
-        };
-      },
-      () => {},
-      lifetime,
-    );
-    owners.push(owner);
-    return owner;
-  });
-  const runtime = buildPluginContext(
-    {
-      id: "graph-reactions",
-      name: "Graphs",
-      version: "1",
-      schemaVersion: 1,
-      requires: {},
-      permissions: ["memory:write", "service:llm"],
-    },
-    "1",
-    [],
-    { mode: "book", bookId: "book" },
-  );
-  factory.mockRestore();
-  runtime.lifecycle.promote();
-  const ready = deferred();
-  try {
-    runtime.context.domains.memory!.events.observe({ kind: "graphTasks", bookId: "book" }, async (event, delivery) => {
-      try {
-        if (event.status !== "ready" || event.result.kind !== "graphTasks") throw Error("Expected task list");
-        const task = event.result.tasks.at(-1);
-        if (!task) {
-          ready.resolve();
-          return;
-        }
-        if (task.status === "cancelled") {
-          expect(delivery?.reaction?.status).toBe("cycle");
-          expect(() => runtime.context.withEvent(delivery)).toThrow(
-            expect.objectContaining({ code: "plugin/event-cycle" }),
-          );
-          cycles++;
-          done.resolve();
-          return;
-        }
-        if (task.status !== "running") return;
-        const bound = runtime.context.withEvent(delivery);
-        await Promise.resolve();
-        expect((await bound.domains.memory!.commands!.cancelGraphTask("book", task.taskId)).status).toBe("cancelling");
-        gate.resolve();
-      } catch (error) {
-        errors.push(error);
-        gate.resolve();
-        ready.resolve();
-        done.resolve();
-      }
-    });
-    await ready.promise;
-    for (let i = 0; i < 2; i++) {
-      gate = deferred();
-      done = deferred();
-      await runtime.context.domains.memory!.commands!.startGraphTask("book", "catch-up");
-      await done.promise;
-      expect(errors).toEqual([]);
-      expect(cycles).toBe(i + 1);
-    }
-    expect(owners).toHaveLength(1);
-    expect(contexts).toHaveLength(2);
-    expect(actorCause(contexts[0])!.root).not.toBe(actorCause(contexts[1])!.root);
-  } finally {
-    gate.resolve();
-    runtime.lifecycle.stop();
-    await runtime.lifecycle.drainCleanups();
-    await Promise.all(owners.map((owner) => owner.drain()));
-  }
-});

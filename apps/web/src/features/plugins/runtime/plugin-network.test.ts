@@ -6,14 +6,12 @@ import { PluginLifecycleController } from "./plugin-lifecycle";
 import { createPluginNetworkService } from "./plugin-network";
 import { flattenPluginResponse, restorePluginResponse } from "./plugin-network-wire";
 import { buildPluginContext } from "./plugin-context";
-import { PLUGIN_NETWORK_LIMITS } from "./plugin-network-requests";
 import {
   NETWORK_TRANSFER_LIMITS,
   NetworkTransferBudget,
   networkTransferBudget,
 } from "@/services/network-transfer-budget";
 import { driveSyncStatus } from "@tests/helpers/sync-status";
-import { NETWORK_RETRY_POLICY } from "@/services/network-retry";
 
 const lifecycles: PluginLifecycleController[] = [];
 afterEach(async () => {
@@ -224,14 +222,13 @@ test("subdomain patterns need a network range that excludes hosts before 2.3", (
   ).toEqual({ origins: ["https://a.test"] });
 });
 
-test("permission does not imply destinations; policy and manifest cannot widen an activation", async () => {
+test("permission does not imply destinations, and a manifest changed later cannot widen an activation", async () => {
   const base = { id: "network-grants", name: "Network", version: "1", schemaVersion: 1, requires: {} };
   const absent = buildPluginContext(base, "0.5.4", []);
   const granted = buildPluginContext({ ...base, permissions: ["service:network"] }, "0.5.4", []);
   try {
     expect(absent.context.services.network).toBeUndefined();
     granted.lifecycle.promote();
-    expect((await granted.context.services.network!.policy()).origins).toEqual([]);
     await expect(granted.context.services.network!.fetch("https://a.test")).rejects.toMatchObject({
       code: "plugin/network-denied",
     });
@@ -242,16 +239,6 @@ test("permission does not imply destinations; policy and manifest cannot widen a
   const origins = ["https://a.test"];
   const h = harness(origins);
   origins.push("https://b.test");
-  const snapshot = await h.service.policy();
-  snapshot.origins.push("https://c.test");
-  expect(await h.service.policy()).toEqual({
-    origins: ["https://a.test"],
-    maxRedirects: 10,
-    maxBodyBytes: 64 * 1024 * 1024,
-    ...PLUGIN_NETWORK_LIMITS,
-    cumulative: NETWORK_TRANSFER_LIMITS,
-    retry: NETWORK_RETRY_POLICY,
-  });
   for (const url of [
     "https://b.test",
     "https://c.test",
@@ -265,7 +252,6 @@ test("permission does not imply destinations; policy and manifest cannot widen a
   expect(h.calls).toHaveLength(0);
   h.lifecycle.stop();
   expect(() => h.service.fetch("https://a.test")).toThrow();
-  await expect(h.service.policy()).rejects.toThrow();
 });
 
 test("every native hop is scoped, disables automatic redirects and drops caller TLS/proxy options", async () => {
@@ -325,11 +311,6 @@ test("each redirect hop is checked against subdomain patterns", async () => {
     code: "plugin/network-denied",
   });
   expect(h.calls.map((call) => new URL(call.url).host).slice(3)).toEqual(["covers.openlibrary.org", "archive.org"]);
-  expect((await h.service.policy()).origins).toEqual([
-    "https://covers.openlibrary.org",
-    "https://archive.org",
-    "https://*.us.archive.org",
-  ]);
 });
 
 test("stream methods consume the same authoritative origin gate and preserve non-success responses", async () => {

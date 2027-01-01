@@ -32,7 +32,6 @@ export function installWorkspaceServices(
   );
   availability.command = commands.check;
   ctx.services.ui.commands = {
-    observe: (handler) => track(() => ({ dispose: commands.observe(handler) })),
     list: async () => {
       lifecycle.assertActive("services.ui.commands.list");
       return commands.list(lifecycle.signal);

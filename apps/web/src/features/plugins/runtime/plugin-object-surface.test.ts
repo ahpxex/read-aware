@@ -112,7 +112,6 @@ test("the production plugin context exposes the permitted book conversation with
     const conversations = actor.context.domains.conversations!;
     expect(conversations.commands).toBeUndefined();
     expect((await conversations.queries.getBookThread("book-a"))[0]?.content).toBe("book-a");
-    expect((await conversations.queries.runtime()).selectedGlobalThreadId).toBeNull();
     expect(() => conversations.queries.getBookThread("book-b")).toThrow(
       expect.objectContaining({ code: "plugin/object-access-denied" }),
     );

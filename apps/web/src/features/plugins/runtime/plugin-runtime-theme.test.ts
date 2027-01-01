@@ -29,8 +29,7 @@ const input: PluginRuntimeTheme = {
 const cleanups: (() => void)[] = [];
 let native: NativeShell;
 beforeEach(() => {
-  // A promoted plugin recovers its durable jobs; these have none.
-  native = installNativeShell().answer("durable_job_list", []);
+  native = installNativeShell();
 });
 afterEach(() => {
   for (const cleanup of cleanups.splice(0).reverse()) cleanup();

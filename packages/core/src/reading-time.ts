@@ -28,9 +28,6 @@ export type ReadingTimeSnapshot = {
   pending: PendingReadingTime[];
   nextCursor: ReadingTimeCursor | null;
 };
-export type ReadingTimeObservation =
-  | { revision: number; status: "ready"; snapshot: ReadingTimeSnapshot }
-  | { revision: number; status: "error"; errorCode: string };
 
 export function normalizeReadingTimeQuery(input: ReadingTimeQuery = {}): ReadingTimeQuery & { limit: number } {
   const fail = (): never => {

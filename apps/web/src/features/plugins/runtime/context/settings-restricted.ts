@@ -43,8 +43,6 @@ export function restrictSettingsDomain(kit: PluginActorKit, ctx: PluginContext):
     });
     ctx.domains.settings = restrictSurface<PluginContext["domains"]["settings"]>(lifecycle, "domains.settings", {
       queries: {
-        // Public model metadata carries no book object.
-        modelCatalog: restricted.read(rawSettings.queries.modelCatalog),
         snapshot: restricted.read((query) => {
           const bookId = settingsTargetBook(query?.target, "settings.queries.snapshot");
           return bookId
@@ -108,9 +106,6 @@ export function restrictSettingsDomain(kit: PluginActorKit, ctx: PluginContext):
         }),
       },
       commands: {
-        refreshModelCatalog: rawSettings.commands.refreshModelCatalog
-          ? restricted.command(rawSettings.commands.refreshModelCatalog)
-          : restricted.absent,
         update: restricted.command(async (changes) => {
           const bookIds = new Set<string>();
           for (const change of changes) {
@@ -131,24 +126,6 @@ export function restrictSettingsDomain(kit: PluginActorKit, ctx: PluginContext):
                 },
               ).then((result) => sanitizeSettingsUpdate(result, { kind: "book", bookId }))
             : rawSettings.commands.update(changes).then((result) => sanitizeSettingsUpdate(result, { kind: "global" }));
-        }),
-        resetReading: restricted.command(async (request) => {
-          if (request.target.kind === "all-books") throw pluginObjectAccessDenied("settings.commands.resetReading");
-          const bookId = settingsTargetBook(request.target, "settings.commands.resetReading");
-          return bookId
-            ? scopedCommand(
-                bookId,
-                "settings.commands.resetReading",
-                (signal) => settingsDomain.commands.resetReading(request, signal),
-                undefined,
-                true,
-                (result) => {
-                  sanitizeSettingsSnapshot(result.settings, { kind: "book", bookId });
-                },
-              ).then((result) => sanitizeSettingsUpdate(result, { kind: "book", bookId }))
-            : rawSettings.commands
-                .resetReading(request)
-                .then((result) => sanitizeSettingsUpdate(result, { kind: "global" }));
         }),
       },
       events: {

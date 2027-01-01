@@ -302,6 +302,34 @@ export class BookTextTaskOwner {
     };
     void work.then(settled, settled);
   }
+  /** Start, and answer with the text's state once it is ready; a failed or cancelled preparation rejects. */
+  async prepare(
+    bookId: string,
+    options?: BookTextPrepareOptions,
+    origin?: DomainActor,
+    signal?: AbortSignal,
+    isAllowed: () => boolean = () => true,
+  ): Promise<BookTextTaskSnapshot["textState"]> {
+    const { taskId } = await this.start(bookId, options, origin, signal && { signal, isAllowed, dispose: () => {} });
+    let stop: (() => void) | undefined;
+    const ended = new Promise<void>((resolve) => {
+      stop = this.observe(bookId, taskId, (state) => {
+        if (!active(state)) resolve();
+      });
+    });
+    try {
+      // A cancelled or overdue request ends here at once, while extraction already under way drains on its own.
+      await Promise.race([ended, this.whenSettled(bookId, taskId)]);
+    } finally {
+      stop?.();
+    }
+    const { state } = this.lookup(bookId, taskId);
+    // Called off by the caller: it is told its own reason.
+    if (state.status === "cancelled") signal?.throwIfAborted();
+    if (state.status !== "completed")
+      throw new AppError(state.errorCode ?? "library/text-cancelled", "The text was not prepared");
+    return structuredClone(state.textState);
+  }
   /** A cancelled snapshot releases a lease; physical extraction may still drain. */
   async whenSettled(bookId: string, taskId: string): Promise<void> {
     const task = this.lookup(bookId, taskId);

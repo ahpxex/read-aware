@@ -5,14 +5,8 @@ import {
   type PluginContributionPage,
   type PluginContributionQuery,
 } from "@read-aware/core";
-import { inspectContributions, subscribeContributions } from "../features/plugins/state/contribution-registry";
-import { listSyncTransports, onSyncTransportsChanged } from "../platform/sync/transport-registry";
-import { createLogger } from "../platform/logger";
-import { observeSnapshot } from "../domain/snapshot-observation";
-import type { DomainActor } from "../platform/domain-actor";
-
-const log = createLogger("plugin-contributions");
-let observers = 0;
+import { inspectContributions } from "../features/plugins/state/contribution-registry";
+import { listSyncTransports } from "../platform/sync/transport-registry";
 
 /** All registered extension points, not declarations or an execution grant.
  * The transport registry has a distinct session owner; merge its identities,
@@ -61,44 +55,5 @@ export function pluginContributionPage(
   return { contributions, total: matches.length, offset, nextOffset: next < matches.length ? next : null };
 }
 
-export const pluginContributions = {
-  list: async (query?: PluginContributionQuery) => pluginContributionPage(registeredPluginContributions(), query),
-  observe(
-    query: PluginContributionQuery,
-    handler: (page: PluginContributionPage, source?: object) => unknown,
-    origin?: DomainActor,
-  ): () => void {
-    const accepted = normalizePluginContributionQuery(query);
-    if (observers >= 64) throw new AppError("ui/observer-limit", "Too many contribution observers");
-    let stopped = false;
-    // Reserve before the initial callback, which may synchronously subscribe.
-    observers++;
-    let off: () => void;
-    try {
-      off = observeSnapshot(
-        () => pluginContributionPage(registeredPluginContributions(), accepted),
-        (notify) => {
-          const registry = subscribeContributions(notify),
-            transport = onSyncTransportsChanged(notify);
-          return () => {
-            registry();
-            transport();
-          };
-        },
-        handler,
-        (error) => log.warn("Contribution directory observer failed", error),
-        origin,
-      );
-    } catch (error) {
-      observers--;
-      throw error;
-    }
-    return () => {
-      if (!stopped) {
-        stopped = true;
-        observers--;
-        off();
-      }
-    };
-  },
-};
+export const listPluginContributions = async (query?: PluginContributionQuery) =>
+  pluginContributionPage(registeredPluginContributions(), query);

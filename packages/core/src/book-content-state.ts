@@ -38,6 +38,3 @@ export type BookFileCheckResult = { checks: BookFileCheck[]; remaining: number }
 
 /** Books one check may name; a larger shelf is checked in several calls. */
 export const MAX_BOOK_FILE_CHECK = 200;
-
-export type BookContentObservation =
-  { status: "ready"; snapshot: BookContentState } | { status: "error"; errorCode: string };

@@ -335,7 +335,7 @@ test("text prerequisites authorize before source reads, use the real owner, and 
   }
 });
 
-test("current-book text query and real task admission share scope fences through pause/resume and terminal cleanup", async () => {
+test("text being prepared for the open book ends when the reader leaves it, before or after it has begun", async () => {
   const { BookTextRepository } = await import("../features/library/lib/book-text-repository");
   const { BookTextTaskHistory } = await import("../features/library/lib/book-text-task-history");
   const state = {
@@ -380,19 +380,14 @@ test("current-book text query and real task admission share scope fences through
     const input = { operation: "library.text.prepare" as const, bookId: "book" };
     expect((await client.context.services.session.operationAvailability(input)).state).toBe("unknown");
     const commands = client.context.domains.library!.commands!.books;
-    const task = await commands.prepareText("book");
-    expect(task.status).toBe("running");
-    expect((await commands.pauseTextTask("book", task.taskId)).status).toBe("paused");
-    expect(signals[0]!.aborted).toBe(true);
-    expect((await commands.resumeTextTask("book", task.taskId)).status).toBe("running");
-    expect(signals[1]!.aborted).toBe(false);
+    const running = commands.prepareText("book");
+    while (!signals.length) await Bun.sleep(0);
+    expect(signals[0]!.aborted).toBe(false);
     readingRuntime.begin("foreign");
-    expect(signals[1]!.aborted).toBe(true);
+    expect(signals[0]!.aborted).toBe(true);
+    await expect(running).rejects.toMatchObject({ code: "plugin/object-access-denied" });
     await expect(commands.prepareText("book")).rejects.toMatchObject({ code: "plugin/object-access-denied" });
     readingRuntime.begin("book");
-    expect((await client.context.domains.library!.queries.books.getTextTask("book", task.taskId))!.status).toBe(
-      "cancelled",
-    );
     const wait = Promise.withResolvers<void>();
     gate = wait.promise;
     const pending = commands.prepareText("book");
@@ -400,7 +395,7 @@ test("current-book text query and real task admission share scope fences through
     readingRuntime.begin("foreign");
     wait.resolve();
     await expect(pending).rejects.toMatchObject({ code: "plugin/object-access-denied" });
-    expect(signals).toHaveLength(2);
+    expect(signals).toHaveLength(1);
   } finally {
     readingRuntime.closed();
     client.lifecycle.stop();
@@ -409,7 +404,7 @@ test("current-book text query and real task admission share scope fences through
   }
 });
 
-test("maintenance prerequisites hide native state from plugins without required permissions", async () => {
+test("what plugins do not have is refused by name, and the rest says which permission is missing", async () => {
   const client = buildPluginContext(
     { id: "update-read", name: "Read", version: "1", schemaVersion: 1, requires: {}, permissions: [] },
     "1",
@@ -417,10 +412,6 @@ test("maintenance prerequisites hide native state from plugins without required 
   );
   client.lifecycle.promote();
   try {
-    expect(
-      (await client.context.services.session.operationAvailability({ operation: "maintenance.checkForUpdates" }))
-        .conditions,
-    ).toEqual([{ kind: "permission", state: "unavailable", reason: "service:network-required" }]);
     expect(
       (
         await client.context.services.session.operationAvailability({
@@ -430,13 +421,13 @@ test("maintenance prerequisites hide native state from plugins without required 
       ).conditions,
     ).toEqual([{ kind: "permission", state: "unavailable", reason: "service:sync-required" }]);
     for (const query of [
-      { operation: "diagnostics.verifyProjections" },
-      { operation: "diagnostics.requestProjectionRepair" },
+      { operation: "maintenance.checkForUpdates" },
       { operation: "diagnostics.requestReport", action: "send" },
-    ] as const)
-      expect((await client.context.services.session.operationAvailability(query)).conditions).toEqual([
-        { kind: "permission", state: "unavailable", reason: "service:diagnostics-required" },
-      ]);
+      { operation: "window.control", request: { action: "restore" } },
+    ])
+      await expect(client.context.services.session.operationAvailability(query as never)).rejects.toMatchObject({
+        code: "plugin/invalid-argument",
+      });
   } finally {
     client.lifecycle.stop();
     await client.lifecycle.drainCleanups();

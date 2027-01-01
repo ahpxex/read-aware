@@ -1,9 +1,4 @@
-import { stampEventCause } from "../platform/domain-actor";
-import { getDefaultStore } from "jotai";
-import { softwareUpdateAtom } from "../features/update/state/software-update";
 import { softwareUpdater } from "../features/update/lib/software-update-runtime";
-import { subscribeUpdateChannel } from "@/platform/update-channel";
-import { createLogger } from "../platform/logger";
 import { HostMaintenanceService } from "./maintenance-controller";
 import { workspace } from "./workspace";
 import { AppError, type BackupAction } from "@read-aware/core";
@@ -11,7 +6,6 @@ import { HostActionFlow } from "./host-action-flow";
 import { isTauri } from "../platform/environment";
 import { unavailableMaintenanceSurface } from "../platform/maintenance-surfaces";
 
-const log = createLogger("maintenance");
 export const hostConnectionTestFlows = new HostActionFlow<{ action: "test" }, "responded" | "empty">({
   navigate: async (signal, origin) => {
     if (!isTauri()) throw new AppError("ui/unavailable", "Connection testing requires the desktop app");
@@ -55,24 +49,12 @@ export const hostBackupFlows = new HostActionFlow<{ action: BackupAction }, "imp
     throw new AppError("internal", "Invalid native backup completion");
   },
 });
-export const hostMaintenance = new HostMaintenanceService(
-  {
-    requestConnectionTest: (signal, origin) => hostConnectionTestFlows.request({ action: "test" }, signal, origin),
-    requestBackup: (action, signal, origin) => hostBackupFlows.request({ action }, signal, origin),
-    snapshot: () => softwareUpdater.snapshot(),
-    check: (signal, origin) => softwareUpdater.checkForUpdates(signal, origin),
-    subscribe: (handler) => {
-      const store = getDefaultStore();
-      const state = store.sub(softwareUpdateAtom, () => handler(store.get(softwareUpdateAtom))),
-        channel = subscribeUpdateChannel((origin) => handler(stampEventCause({}, origin)));
-      return () => {
-        state();
-        channel();
-      };
-    },
-    navigate: (section, signal, origin) =>
-      workspace.navigate({ surface: "settings", section }, undefined, signal, false, undefined, origin),
-    unavailable: unavailableMaintenanceSurface,
-  },
-  (error) => log.warn("Maintenance observer failed", error),
-);
+export const hostMaintenance = new HostMaintenanceService({
+  requestConnectionTest: (signal, origin) => hostConnectionTestFlows.request({ action: "test" }, signal, origin),
+  requestBackup: (action, signal, origin) => hostBackupFlows.request({ action }, signal, origin),
+  snapshot: () => softwareUpdater.snapshot(),
+  check: (signal, origin) => softwareUpdater.checkForUpdates(signal, origin),
+  navigate: (section, signal, origin) =>
+    workspace.navigate({ surface: "settings", section }, undefined, signal, false, undefined, origin),
+  unavailable: unavailableMaintenanceSurface,
+});

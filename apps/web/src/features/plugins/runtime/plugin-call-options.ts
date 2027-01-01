@@ -6,14 +6,6 @@ import type { PluginCallOptions } from "@read-aware/plugin-types";
 export const PLUGIN_CALL_OPTIONS = {
   "services.changes.open": 1,
   "services.changes.read": 3,
-  "services.jobs.start": 1,
-  "services.jobs.get": 1,
-  "services.jobs.list": 1,
-  "services.jobs.control": 2,
-  "services.transactions.preview": 1,
-  "services.transactions.commit": 1,
-  "services.transactions.previewUndo": 1,
-  "services.transactions.receipt": 1,
   "services.plugins.listServices": 1,
   "services.plugins.callService": 1,
   "services.session.operationAvailability": 1,
@@ -21,33 +13,16 @@ export const PLUGIN_CALL_OPTIONS = {
   "services.schedules.cancelDeferred": 2,
   "domains.annotations.queries.document": 1,
   "domains.annotations.queries.documentBooks": 0,
-  "domains.memory.queries.entities": 1,
-  "domains.memory.queries.profileContext": 1,
-  "domains.memory.commands.decideEntity": 1,
-  "domains.memory.commands.completeOnboarding": 1,
-  "domains.memory.queries.context.history": 1,
-  "domains.memory.queries.context.read": 1,
-  "domains.memory.queries.context.export": 1,
-  "domains.memory.commands.context.capture": 1,
-  "services.maintenance.requestConnectionTest": 0,
-  "domains.settings.commands.refreshModelCatalog": 1,
-  "services.maintenance.requestBackup": 1,
-  "services.diagnostics.verifyProjections": 0,
-  "services.diagnostics.requestReport": 1,
-  "services.diagnostics.requestProjectionRepair": 0,
-  "services.resources.assets.policy": 0,
-  "services.resources.openAssociated": 1,
   "services.resources.assets.list": 1,
   "services.resources.assets.get": 1,
   "services.resources.assets.store": 2,
   "services.resources.assets.open": 2,
   "services.resources.assets.delete": 2,
   "services.sync.requestFlow": 1,
-  "domains.library.queries.books.inspectResource": 1,
+  "domains.library.commands.books.prepareText": 2,
+  "domains.memory.commands.buildGraph": 2,
   "domains.library.commands.books.importBook": 1,
   "domains.library.commands.books.importResource": 1,
-  "domains.library.commands.books.startImport": 1,
-  "domains.library.queries.books.getImportTask": 2,
   "domains.library.queries.books.getNavigationToc": 1,
   "domains.library.queries.books.listNavigationTargets": 1,
   "domains.library.queries.books.searchLocations": 1,
@@ -79,21 +54,13 @@ export const PLUGIN_CALL_OPTIONS = {
  * A deadline or lost realm still leaves the outcome unknown; never retry blindly. */
 export function pluginCallDrainsCancellation(method: string): boolean {
   return (
-    method === "services.jobs.start" ||
-    method === "services.jobs.control" ||
-    method === "services.transactions.commit" ||
     method === "services.plugins.callService" ||
-    method === "domains.memory.commands.decideEntity" ||
-    method === "domains.memory.commands.context.capture" ||
-    method === "domains.memory.commands.completeOnboarding" ||
     method === "services.schedules.defer" ||
     method === "services.schedules.cancelDeferred" ||
     method === "domains.library.commands.books.importBook" ||
     method === "domains.library.commands.books.importResource" ||
-    method === "domains.library.commands.books.startImport" ||
     method === "services.resources.assets.store" ||
-    method === "services.resources.assets.delete" ||
-    method === "services.resources.openAssociated"
+    method === "services.resources.assets.delete"
   );
 }
 

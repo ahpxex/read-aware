@@ -140,7 +140,6 @@
     "scheduleLine": "{{label}}：ReadAware 打开时，大约每 {{minutes}} 分钟运行一次",
     "deferredScheduleLine": "{{label}}：ReadAware 打开时，需要时才运行",
     "permissionName": {
-      "service_diagnostics": "问题报告",
       "service_sync": "同步",
       "reader_modes": "阅读模式",
       "reader_page": "书页上的内容",
@@ -172,7 +171,6 @@
       "library_metadata": "书籍信息"
     },
     "permission": {
-      "service_diagnostics": "查看数据检查的结果，并提议保存或发送问题报告。报告会先给你看，插件自己读不到，也不能修复数据",
       "service_sync": "查看同步情况和账号用了多少空间，发起同步，打开套餐页面。连接或删除账号前一定会先问你",
       "reader_modes": "添加一种带着你逐段阅读的模式",
       "reader_page": "在书页、页眉页脚和目录里显示内容。插件会知道你打开了哪本书、读到哪里；译文这类内容开着的时候，还会拿到你正在读的段落",

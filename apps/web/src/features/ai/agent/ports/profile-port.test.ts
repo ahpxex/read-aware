@@ -5,15 +5,14 @@ import { identityHost } from "@tests/helpers/identity-host";
 import { createProfilePort } from "./profile-port";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 import type { PluginPermission } from "@read-aware/plugin-types";
-import { deferred, profileHost } from "@tests/helpers/profile-host";
+import { profileHost } from "@tests/helpers/profile-host";
 
-test("prompt, onboarding, plugin pages and observations share the profile service with permission and retirement guards", async () => {
+test("prompt, onboarding, and a plugin's pages and observations read one profile, with permission and retirement guards", async () => {
   const host = await profileHost("Reader profile");
   const spies = [
     spyOn(domain, "readUserProfile").mockImplementation(host.service.read),
     spyOn(domain, "readUserProfilePage").mockImplementation(host.service.page),
     spyOn(domain, "putUserProfile").mockImplementation(host.service.put),
-    spyOn(domain, "changeUserProfile").mockImplementation(host.service.change),
   ];
   const runtimes: ReturnType<typeof buildPluginContext>[] = [];
   const actor = (permissions: PluginPermission[]) => {
@@ -58,32 +57,8 @@ test("prompt, onboarding, plugin pages and observations share the profile servic
     await port.putProfileSummary("Onboarding");
     expect(await port.getProfileSummary()).toBe("Onboarding");
 
-    const writer = actor(["memory:write"]),
-      commands = writer.context.domains.memory!.commands!;
-    expect(Object.keys(commands)).not.toContain("restore");
-    expect(Object.keys(commands)).not.toContain("initialize");
-    const observed = await writer.context.domains.memory!.queries.profile();
-    const entered = deferred(),
-      gate = deferred();
-    host.controls.beforeCommit = () => {
-      entered.resolve();
-      return gate.promise;
-    };
-    const pending = commands.updateProfile({ summary: "Written", expectedRevision: observed.revision });
-    await entered.promise;
-    writer.lifecycle.stop();
-    let drained = false;
-    const draining = writer.lifecycle.drainCleanups().then(() => {
-      drained = true;
-    });
-    await Promise.resolve();
-    expect(drained).toBe(false);
-    gate.resolve();
-    expect(await pending).toMatchObject({ changed: true, persistence: "event-log" });
-    await draining;
-    expect(host.current().summary).toBe("Written");
-    expect(host.calls.at(-1)).toMatchObject({ args: { event: { origin: "plugin:profile-test" } } });
-    expect(() => commands.updateProfile({ summary: "Late", expectedRevision: observed.revision })).toThrow();
+    // A plugin reads the profile and never changes it.
+    expect(Object.keys(actor(["memory:write"]).context.domains.memory!.commands!)).toEqual(["mutate", "buildGraph"]);
   } finally {
     for (const runtime of runtimes) runtime.lifecycle.stop();
     for (const spy of spies) spy.mockRestore();

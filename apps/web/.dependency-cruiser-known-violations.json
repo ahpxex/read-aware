@@ -4078,23 +4078,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/domain/book-content-state.ts",
-    "to": "src/features/plugins/runtime.ts",
-    "unresolvedTo": "@/features/plugins/runtime",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/domain/book-context-sources.ts",
     "to": "src/features/library/lib/virtual-text-source.ts",
     "unresolvedTo": "../features/library/lib/virtual-text-source",
@@ -4421,20 +4404,6 @@
     "from": "src/domain/library-import-tasks.ts",
     "to": "src/features/library/lib/book-import-tasks.ts",
     "unresolvedTo": "../features/library/lib/book-import-tasks",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/domain/library-import-tasks.ts",
-    "to": "src/features/library/lib/book-import.ts",
-    "unresolvedTo": "../features/library/lib/book-import",
     "dependencyTypes": [
       "local",
       "import"
@@ -5129,7 +5098,6 @@
       "aliased-tsconfig",
       "aliased-tsconfig-paths",
       "local",
-      "type-only",
       "import"
     ],
     "rule": {
@@ -6052,20 +6020,6 @@
     "from": "src/services/maintenance.ts",
     "to": "src/features/update/lib/software-update-runtime.ts",
     "unresolvedTo": "../features/update/lib/software-update-runtime",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/services/maintenance.ts",
-    "to": "src/features/update/state/software-update.ts",
-    "unresolvedTo": "../features/update/state/software-update",
     "dependencyTypes": [
       "local",
       "import"
@@ -7070,76 +7024,6 @@
           "import"
         ]
       },
-      {
-        "name": "src/domain/library.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/domain/actor-owners.ts",
-        "dependencyTypes": [
-          "local",
-          "type-only",
-          "import"
-        ]
-      },
-      {
-        "name": "src/domain/book-graph-tasks.ts",
-        "dependencyTypes": [
-          "local",
-          "type-only",
-          "import"
-        ]
-      },
-      {
-        "name": "src/features/ai/agent/agent-runtime.ts",
-        "dependencyTypes": [
-          "local",
-          "dynamic-import"
-        ]
-      },
-      {
-        "name": "src/features/ai/agent/ports/index.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/features/ai/agent/ports/library-port.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/domain/library-import-tasks.ts",
-        "dependencyTypes": [
-          "aliased",
-          "aliased-tsconfig",
-          "aliased-tsconfig-paths",
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
-    "from": "src/domain/library-import-tasks.ts",
-    "to": "src/domain/library.ts",
-    "unresolvedTo": "./library",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
       {
         "name": "src/domain/library.ts",
         "dependencyTypes": [
@@ -8608,20 +8492,6 @@
         ]
       }
     ]
-  },
-  {
-    "type": "dependency",
-    "from": "src/domain/book-content-state.ts",
-    "to": "../../node_modules/.bun/jotai@2.20.3+7ca5abfd38488945/node_modules/jotai/esm/index.d.mts",
-    "unresolvedTo": "jotai",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-jotai-in-domain-or-platform"
-    }
   },
   {
     "type": "dependency",

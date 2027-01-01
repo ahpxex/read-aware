@@ -67,68 +67,50 @@ test("event contexts retain the activation's permissions and resource owner, and
   }
 });
 
-test("book-scoped emphasis can clear its own marks through a live reaction and rejects feedback loops", async () => {
+test("a book's marks are its own plugin's to clear, and only in that book", async () => {
   const { readingEmphasis } = await import("@/domain/reading-emphasis");
   const range = { bookId: "b", contentVersion: "v", cfi: "epubcfi(/6/2)" };
   const session = readingRuntime.begin("b");
   const detach = readingRuntime.attach(session, { navigate: async () => range, step: async () => range }, range);
+  const shown: string[] = [];
   const unbind = readingEmphasis.bind(session, "b", "v", {
     validate: async () => {},
-    put: (_id, ranges) => ({ attached: ranges.length, status: "attached" }),
-    remove: () => {},
+    put: (id, ranges) => {
+      shown.push(id);
+      return { attached: ranges.length, status: "attached" };
+    },
+    remove: (id) => void shown.splice(shown.indexOf(id), 1),
     observe: () => () => {},
     retire: () => {},
   });
-  const make = (id: string, bookId: string) =>
-    buildPluginContext(
+  const make = (id: string, bookId: string) => {
+    const runtime = buildPluginContext(
       { id, name: id, version: "1", schemaVersion: 1, requires: {}, permissions: ["reading:write"] },
       "1",
       [],
       { mode: "book", bookId },
     );
-  const runtime = make("emphasis-reaction", "b"),
-    foreign = make("emphasis-foreign", "other"),
-    done = deferred();
-  let failure: unknown,
-    cycle = false;
-  try {
     runtime.lifecycle.promote();
-    foreign.lifecycle.promote();
-    const subscription = runtime.context.domains.reading!.events.observeEmphasis(async (marks, delivery) => {
-      if (delivery?.reaction?.status === "cycle") {
-        cycle = true;
-        return;
-      }
-      if (!marks.length) return;
-      try {
-        await Promise.resolve();
-        await runtime.context
-          .withEvent(delivery)
-          .domains.reading!.commands!.removeEmphasis({ id: marks[0]!.id, expectedRevision: marks[0]!.revision });
-      } catch (error) {
-        failure = error;
-      } finally {
-        done.resolve();
-      }
+    return runtime;
+  };
+  const own = make("emphasis-own", "b"),
+    foreign = make("emphasis-foreign", "other");
+  try {
+    const { emphasis } = await own.context.domains.reading!.commands!.putEmphasis({ ranges: [range] });
+    expect(shown).toHaveLength(1);
+    const mark = { id: emphasis.id, expectedRevision: emphasis.revision };
+    await expect(foreign.context.domains.reading!.commands!.removeEmphasis(mark)).rejects.toMatchObject({
+      code: "plugin/object-access-denied",
     });
-    const receipt = await runtime.context.domains.reading!.commands!.putEmphasis({ ranges: [range] });
-    await done.promise;
-    expect(failure).toBeUndefined();
-    expect(cycle).toBe(true);
-    expect(await runtime.context.domains.reading!.queries.emphasis()).toEqual([]);
-    await expect(
-      foreign.context.domains.reading!.commands!.removeEmphasis({
-        id: receipt.emphasis.id,
-        expectedRevision: receipt.emphasis.revision,
-      }),
-    ).rejects.toMatchObject({ code: "plugin/object-access-denied" });
-    subscription.dispose();
+    expect(shown).toHaveLength(1);
+    await own.context.domains.reading!.commands!.removeEmphasis(mark);
+    expect(shown).toEqual([]);
   } finally {
     unbind();
     detach();
-    runtime.lifecycle.stop();
+    own.lifecycle.stop();
     foreign.lifecycle.stop();
-    await Promise.all([runtime.lifecycle.drainCleanups(), foreign.lifecycle.drainCleanups()]);
+    await Promise.all([own.lifecycle.drainCleanups(), foreign.lifecycle.drainCleanups()]);
     readingRuntime.closed();
   }
 });
@@ -398,8 +380,6 @@ test("public document observation follows an event-bound transaction and refuses
     };
   };
   const native = installNativeShell()
-    // A promoted plugin recovers its durable jobs; this one has none.
-    .answer("durable_job_list", [])
     .answer("plugin_docs_get", (args: DocumentArgs) => {
       expect(args.pluginId).toBe("document-reaction");
       return row;
@@ -457,68 +437,6 @@ test("public document observation follows an event-bound transaction and refuses
     runtime.lifecycle.stop();
     await runtime.lifecycle.drainCleanups();
     native.restore();
-  }
-});
-
-test("scoped time sampling keeps the public reaction lease until async delivery finishes", async () => {
-  const { readingTimeObserver } = await import("@/domain/reading-time");
-  const { ReadingTimeObserver } = await import("@/domain/reading-time-observer");
-  const errors: unknown[] = [],
-    entered = deferred(),
-    gate = deferred();
-  const observer = new ReadingTimeObserver({
-    read: async () => ({
-      bookId: "b",
-      localDay: null,
-      observedAtEpochMs: 1,
-      settledMs: 0,
-      pendingMs: 0,
-      totalMs: 0,
-      pendingBucketCount: 0,
-      pending: [],
-      nextCursor: null,
-    }),
-    schedule: () => () => {},
-    report: (error) => errors.push(error),
-  });
-  const sample = spyOn(readingTimeObserver, "observe").mockImplementation((...args) => observer.observe(...args));
-  const runtime = buildPluginContext(
-    { id: "time-reaction", name: "Time", version: "1", schemaVersion: 1, requires: {}, permissions: ["reading:read"] },
-    "1",
-    [],
-    { mode: "book", bookId: "b" },
-  );
-  let retained: PluginContext | undefined;
-  try {
-    runtime.lifecycle.promote();
-    expect(() => runtime.context.domains.reading!.events.observeTime({ bookId: "other" }, () => {})).toThrow();
-    const subscription = runtime.context.domains.reading!.events.observeTime(
-      { bookId: "b" },
-      async (_event, delivery) => {
-        retained = runtime.context.withEvent(delivery);
-        entered.resolve();
-        await gate.promise;
-        retained.services.storage.collection("sample");
-      },
-      { ruleId: "time-display" },
-    );
-    await entered.promise;
-    expect(() => retained!.services.storage.collection("during")).not.toThrow();
-    gate.resolve();
-    for (let i = 0; i < 12; i++) await Promise.resolve();
-    expect(errors).toEqual([]);
-    expect(() => retained!.services.storage.collection("expired")).toThrow(
-      expect.objectContaining({ code: "plugin/invalid-cause" }),
-    );
-    subscription.dispose();
-    runtime.context.domains
-      .reading!.events.observeTime({ bookId: "b" }, () => {}, { ruleId: "time-display" })
-      .dispose();
-  } finally {
-    gate.resolve();
-    runtime.lifecycle.stop();
-    await runtime.lifecycle.drainCleanups();
-    sample.mockRestore();
   }
 });
 
@@ -588,55 +506,6 @@ test("workspace reactions survive await and retain their cycle on retirement nul
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(statuses.at(-1)).toBe("null:cycle");
     subscription.dispose();
-  } finally {
-    binding.dispose();
-    runtime.lifecycle.stop();
-    await runtime.lifecycle.drainCleanups();
-  }
-});
-
-test("conversation runtime stop feedback retains the public reaction across await", async () => {
-  const { conversationRuntime } = await import("@/domain/conversation-control");
-  const target = { kind: "global" as const, id: "thread-reaction-proof" };
-  const binding = conversationRuntime.bind(target);
-  const runtime = buildPluginContext(
-    {
-      id: "conversation-reaction",
-      name: "Conversation",
-      version: "1",
-      schemaVersion: 1,
-      requires: {},
-      permissions: ["conversations:write"],
-    },
-    "1",
-    [],
-  );
-  const statuses: string[] = [],
-    failures: unknown[] = [];
-  let retained: PluginContext | undefined;
-  try {
-    runtime.lifecycle.promote();
-    const off = runtime.context.domains.conversations!.events.observeRuntime(
-      async (_snapshot, delivery) => {
-        statuses.push(delivery!.reaction!.status);
-        if (delivery?.reaction?.status === "cycle") return;
-        try {
-          retained = runtime.context.withEvent(delivery);
-          await Promise.resolve();
-          await retained.domains.conversations!.commands!.stop(target);
-        } catch (error) {
-          failures.push(error);
-        }
-      },
-      { ruleId: "stop-follow" },
-    );
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(failures).toEqual([]);
-    expect(statuses).toEqual(["ready", "cycle"]);
-    expect(() => retained!.domains.conversations!.queries.runtime()).toThrow(
-      expect.objectContaining({ code: "plugin/invalid-cause" }),
-    );
-    off.dispose();
   } finally {
     binding.dispose();
     runtime.lifecycle.stop();

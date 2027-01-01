@@ -94,9 +94,6 @@ if (process.env.READAWARE_SERVICE_WORKER_PROOF !== "1") {
       const commands = getDefaultStore()
         .get(pluginCommandsAtom)
         .filter((command) => command.pluginId === "service-caller");
-      expect(await commands.find((command) => command.id === "transaction-denied")!.run()).toMatchObject({
-        toast: "plugin/permission-denied",
-      });
       const result = await commands.find((command) => command.id === "book")!.run();
       expect(JSON.parse(result?.toast as string)).toEqual({
         activated: false,

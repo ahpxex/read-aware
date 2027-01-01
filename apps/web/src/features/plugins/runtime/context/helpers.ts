@@ -44,10 +44,3 @@ export function guardMutationTree<T extends object>(
     }),
   ) as T;
 }
-
-export function combinePluginSignals(...signals: Array<AbortSignal | undefined>): AbortSignal | undefined {
-  const live = signals.filter((signal): signal is AbortSignal => signal !== undefined);
-  if (live.length === 0) return undefined;
-  if (live.length === 1) return live[0];
-  return AbortSignal.any(live);
-}

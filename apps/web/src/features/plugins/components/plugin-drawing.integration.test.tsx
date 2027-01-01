@@ -48,7 +48,6 @@ async function start(own: PluginManifest = manifest): Promise<SandboxedPlugin> {
 }
 beforeEach(async () => {
   app = await installAppDom();
-  app.native.answer("durable_job_list", []);
 });
 afterEach(async () => {
   page?.close();

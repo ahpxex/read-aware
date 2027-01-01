@@ -1,12 +1,36 @@
 import { pluginServices } from "../plugin-services";
-import { canUseHostService, normalizeOperationAvailability, operationAvailability } from "@read-aware/core";
+import {
+  canUseHostService,
+  normalizePluginOperationAvailability,
+  operationAvailability,
+  type HostServiceId,
+  type PluginOperation,
+  type PluginPermission,
+} from "@read-aware/core";
 import { hostEnvironment } from "@/platform/host-environment";
 import { checkOperationAvailability } from "@/services/operation-availability";
 import { pluginSchedules } from "../plugin-scheduler";
 import type { PluginContext } from "@/features/plugins/lib/plugin-types";
 import type { PluginActorKit } from "./kit";
 
-/** Session queries: operation availability for every gated host operation, and the host environment. */
+type PluginQuery = ReturnType<typeof normalizePluginOperationAvailability>;
+
+const SERVICE_OF: Partial<Record<PluginOperation, HostServiceId>> = {
+  "clipboard.writeText": "clipboard",
+  "ui.openExternal": "network",
+  "sync.now": "sync",
+  "sync.requestFlow": "sync",
+  "llm.infer": "llm",
+};
+const PERMISSION_OF: Partial<Record<PluginOperation, PluginPermission>> = {
+  "ui.commands.execute": "library:write",
+  "library.text.prepare": "library:write",
+  "memory.graph.generate": "memory:write",
+  "reading.mode.configure": "reading:write",
+  "reading.playback": "reading:write",
+};
+
+/** Session queries: whether an operation would be refused now, and the host environment. */
 export function sessionServiceFacet(kit: PluginActorKit): PluginContext["services"]["session"] {
   const {
     manifest,
@@ -19,208 +43,83 @@ export function sessionServiceFacet(kit: PluginActorKit): PluginContext["service
     owners,
     serviceParticipant,
     operationActor,
-    settingsDomain,
     track,
     availability,
   } = kit;
+  const method = "services.session.operationAvailability";
+  const refused = (query: PluginQuery, reason: string, errorCode?: string) =>
+    operationAvailability(query, [
+      { kind: "permission", state: "unavailable", reason, ...(errorCode ? { errorCode } : {}) },
+    ]);
+
+  /** The permission the operation needs and the plugin lacks. */
+  const missingPermission = (query: PluginQuery): string | null => {
+    const service = SERVICE_OF[query.operation];
+    if (service && !canUseHostService(service, permissions)) return `service:${service}-required`;
+    const permission = PERMISSION_OF[query.operation];
+    if (permission && !permissions.has(permission)) return `${permission}-required`;
+    if (query.operation === "memory.graph.generate" && !canUseHostService("llm", permissions))
+      return "service:llm-required";
+    return null;
+  };
+
   return {
-    operationAvailability: (input, options) => {
-      lifecycle.assertActive("services.session.operationAvailability");
+    operationAvailability: async (input, options) => {
+      lifecycle.assertActive(method);
       const signal = callSignal(options);
       signal.throwIfAborted();
-      const query = normalizeOperationAvailability(input);
-      if (query.operation === "clipboard.writeText" || query.operation === "ui.openExternal") {
-        const service = query.operation === "clipboard.writeText" ? "clipboard" : "network";
-        if (!canUseHostService(service, permissions))
-          return Promise.resolve(
-            operationAvailability(query, [
-              { kind: "permission", state: "unavailable", reason: `service:${service}-required` },
-            ]),
+      const query = normalizePluginOperationAvailability(input);
+      const missing = missingPermission(query);
+      if (missing) return refused(query, missing);
+      switch (query.operation) {
+        case "resources.pickDirectory":
+        case "resources.save":
+          return lifecycle.read(
+            method,
+            async () => operationAvailability(query, await resources.conditions(query, signal)),
+            signal,
           );
-        return lifecycle.read(
-          "services.session.operationAvailability",
-          () => checkOperationAvailability(query, signal),
-          signal,
-        );
-      }
-      if (
-        query.operation === "resources.pickDirectory" ||
-        query.operation === "resources.save" ||
-        query.operation === "resources.openAssociated"
-      ) {
-        return lifecycle.read(
-          "services.session.operationAvailability",
-          async () => operationAvailability(query, await resources.conditions(query, signal)),
-          signal,
-        );
-      }
-      if (query.operation === "schedules.control") {
-        if (query.schedule.pluginId !== manifest.id)
-          return Promise.resolve(
-            operationAvailability(query, [
-              {
-                kind: "permission",
-                state: "unavailable",
-                reason: "schedule-owner-required",
-                errorCode: "plugin/permission-denied",
-              },
-            ]),
+        case "schedules.control":
+          if (query.schedule.pluginId !== manifest.id)
+            return refused(query, "schedule-owner-required", "plugin/permission-denied");
+          return lifecycle.read(
+            method,
+            async () => operationAvailability(query, pluginSchedules.conditions(query.schedule)),
+            signal,
           );
-        return lifecycle.read(
-          "services.session.operationAvailability",
-          async () => operationAvailability(query, pluginSchedules.conditions(query.schedule)),
-          signal,
-        );
-      }
-      if (query.operation === "settings.refreshModelCatalog") {
-        return lifecycle.read(
-          "services.session.operationAvailability",
-          async () =>
-            operationAvailability(query, settingsDomain.queries.modelCatalogRefreshConditions(query.provider)),
-          signal,
-        );
-      }
-      if (query.operation === "ui.commands.execute") {
-        if (!permissions.has("library:write") || !availability.command)
-          return Promise.resolve(
-            operationAvailability(query, [
-              { kind: "permission", state: "unavailable", reason: "library:write-required" },
-            ]),
-          );
-        const check = availability.command;
-        return lifecycle.read("services.session.operationAvailability", () => check(query.command, signal), signal);
-      }
-      if (query.operation === "plugins.callService") {
-        return lifecycle.read(
-          "services.session.operationAvailability",
-          async () => pluginServices.inspect(serviceParticipant(operationActor), query.serviceCall),
-          signal,
-        );
-      }
-      if (query.operation === "ui.exportFile") {
-        return lifecycle.read(
-          "services.session.operationAvailability",
-          () => checkOperationAvailability(query, signal),
-          signal,
-        );
-      }
-      if (query.operation === "window.control") {
-        return lifecycle.read(
-          "services.session.operationAvailability",
-          () => checkOperationAvailability(query, signal),
-          signal,
-        );
-      }
-      if (
-        query.operation === "maintenance.requestBackup" ||
-        query.operation === "maintenance.requestConnectionTest" ||
-        query.operation === "diagnostics.requestReport" ||
-        query.operation === "diagnostics.requestProjectionRepair"
-      ) {
-        if (query.operation.startsWith("diagnostics.") && !canUseHostService("diagnostics", permissions))
-          return Promise.resolve(
-            operationAvailability(query, [
-              { kind: "permission", state: "unavailable", reason: "service:diagnostics-required" },
-            ]),
-          );
-        return lifecycle.read(
-          "services.session.operationAvailability",
-          () => checkOperationAvailability(query, signal),
-          signal,
-        );
-      }
-      if (query.operation === "diagnostics.verifyProjections") {
-        if (!canUseHostService("diagnostics", permissions))
-          return Promise.resolve(
-            operationAvailability(query, [
-              { kind: "permission", state: "unavailable", reason: "service:diagnostics-required" },
-            ]),
-          );
-        return lifecycle.read(
-          "services.session.operationAvailability",
-          () => checkOperationAvailability(query, signal),
-          signal,
-        );
-      }
-      if (query.operation === "maintenance.checkForUpdates") {
-        if (!canUseHostService("network", permissions))
-          return Promise.resolve(
-            operationAvailability(query, [
-              { kind: "permission", state: "unavailable", reason: "service:network-required" },
-            ]),
-          );
-        return lifecycle.read(
-          "services.session.operationAvailability",
-          () => checkOperationAvailability(query, signal),
-          signal,
-        );
-      }
-      if (query.operation === "sync.now" || query.operation === "sync.requestFlow") {
-        if (!canUseHostService("sync", permissions))
-          return Promise.resolve(
-            operationAvailability(query, [
-              { kind: "permission", state: "unavailable", reason: "service:sync-required" },
-            ]),
-          );
-        return lifecycle.read(
-          "services.session.operationAvailability",
-          () => checkOperationAvailability(query, signal),
-          signal,
-        );
-      }
-      if (query.operation !== "llm.infer") {
-        const permission =
-          query.operation === "library.text.prepare"
-            ? "library:write"
-            : query.operation === "memory.graph.generate"
-              ? "memory:write"
-              : "reading:write";
-        if (!permissions.has(permission))
-          return Promise.resolve(
-            operationAvailability(query, [
-              { kind: "permission", state: "unavailable", reason: `${permission}-required` },
-            ]),
-          );
-        if (query.operation === "memory.graph.generate" && !canUseHostService("llm", permissions))
-          return Promise.resolve(
-            operationAvailability(query, [
-              { kind: "permission", state: "unavailable", reason: "service:llm-required" },
-            ]),
-          );
-        try {
-          objectAccess.assertBook(query.bookId, "services.session.operationAvailability");
-        } catch {
-          return Promise.resolve(
-            operationAvailability(query, [
-              {
-                kind: "permission",
-                state: "unavailable",
-                reason: "book-scope-required",
-                errorCode: "plugin/object-access-denied",
-              },
-            ]),
-          );
+        case "ui.commands.execute": {
+          const check = availability.command;
+          if (!check) return refused(query, "library:write-required");
+          return lifecycle.read(method, () => check(query.command, signal), signal);
         }
-        return scopedRead(
-          query.bookId,
-          "services.session.operationAvailability",
-          (signal) =>
-            checkOperationAvailability(query, signal, {
-              textPreparation: owners.textTasks,
-              graphTasks: owners.graphTasks,
-            }),
-          options,
-        );
+        case "plugins.callService":
+          return lifecycle.read(
+            method,
+            async () => pluginServices.inspect(serviceParticipant(operationActor), query.serviceCall),
+            signal,
+          );
+        case "library.text.prepare":
+        case "memory.graph.generate":
+        case "reading.mode.configure":
+        case "reading.playback":
+          try {
+            objectAccess.assertBook(query.bookId, method);
+          } catch {
+            return refused(query, "book-scope-required", "plugin/object-access-denied");
+          }
+          return scopedRead(
+            query.bookId,
+            method,
+            (signal) =>
+              checkOperationAvailability(query, signal, {
+                textPreparation: owners.textTasks,
+                graphTasks: owners.graphTasks,
+              }),
+            options,
+          );
+        default:
+          return lifecycle.read(method, () => checkOperationAvailability(query, signal), signal);
       }
-      if (!canUseHostService("llm", permissions))
-        return Promise.resolve(
-          operationAvailability(query, [{ kind: "permission", state: "unavailable", reason: "service:llm-required" }]),
-        );
-      return lifecycle.read(
-        "services.session.operationAvailability",
-        () => checkOperationAvailability(query, signal),
-        signal,
-      );
     },
     environment: async () => {
       lifecycle.assertActive("services.session.environment");

@@ -56,7 +56,6 @@ beforeEach(() => {
     })
     .answer("local_device_get", { deviceId: "reminders-test", lastHlcWallMs: null, lastHlcCounter: null })
     .answer("reminders_list", () => structuredClone(rows))
-    .answer("durable_job_list", [])
     .answer("commit_events", (args: any) => {
       for (const event of args.events as { type: string; origin: string; payloadJson?: string; payload?: any }[])
         apply(event.type, event.payloadJson ? JSON.parse(event.payloadJson) : event.payload, event.origin);

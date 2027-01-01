@@ -66,8 +66,7 @@ export function createLibraryPort(): LibraryPort {
     checkBookFiles: (bookIds, signal) => checkBookFiles(bookIds, signal),
     exportBookFiles: (bookIds, signal) => exportBookOriginals(bookIds, signal),
     retryEnrichment: library.commands.books.retryEnrichment,
-    startImportResource: (threadKey, id, signal) =>
-      agentBookImportTasks(threadKey).start({ kind: "resource", resourceId: id }, signal),
+    startImportResource: (threadKey, id, signal) => agentBookImportTasks(threadKey).start(id, signal),
     getImportTask: (threadKey, id, waitMs, signal) => agentBookImportTasks(threadKey).wait(id, waitMs, signal),
     listImportTasks: async (threadKey) => agentBookImportTasks(threadKey).list(),
     cancelImportTask: async (threadKey, id) => agentBookImportTasks(threadKey).cancel(id),

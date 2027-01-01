@@ -167,7 +167,7 @@ test("conditional writes share actor origin, require write permission, and carry
     }),
   );
   const reader = plugin("annotations:read").context.domains.annotations!;
-  expect(await reader.queries.inspect("ask")).toMatchObject({ annotation: { kind: "ask" } });
+  expect(await reader.queries.get("ask")).toMatchObject({ kind: "ask", revision: `ann1:${"a".repeat(64)}` });
   expect(reader.commands).toBeUndefined();
   const writer = plugin("annotations:write");
   const changes = [

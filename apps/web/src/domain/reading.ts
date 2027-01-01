@@ -11,7 +11,7 @@ import type {
 } from "@read-aware/core";
 import { readingRuntime } from "./reading-runtime";
 import { readingEmphasis, agentEmphasisOwner } from "./reading-emphasis";
-import { queryReadingTime, readingTimeObserver } from "./reading-time";
+import { queryReadingTime } from "./reading-time";
 import { queryReadingInsights } from "./reading-insights";
 import {
   getBookRecord,
@@ -114,13 +114,8 @@ export type ReadingDomain = {
   queries: ReadingQueries;
   commands: ReadingCommands;
   events: {
-    observeEmphasis(handler: (snapshot: import("@read-aware/core").ReadingEmphasisSnapshot[]) => unknown): () => void;
     subscribe: DomainEventSubscribe<(typeof READING_EVENTS)[number]>;
     observeSession(handler: (snapshot: ReadingSessionSnapshot) => unknown): () => void;
-    observeTime(
-      query: import("@read-aware/core").ReadingTimeQuery,
-      handler: (event: import("@read-aware/core").ReadingTimeObservation) => unknown,
-    ): () => void;
   };
 };
 
@@ -215,9 +210,7 @@ export function createReadingDomain(
     commands,
     events: {
       subscribe: domainSubscribe(READING_EVENTS, actorOrigin(origin)),
-      observeEmphasis: emphasis.observe,
       observeSession: (handler) => readingRuntime.observe(handler),
-      observeTime: (query, handler) => readingTimeObserver.observe(query, handler, origin),
     },
   };
 }

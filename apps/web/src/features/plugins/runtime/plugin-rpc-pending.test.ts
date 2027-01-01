@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import { PluginRpcPending } from "./plugin-rpc-pending";
 import { pluginCallDrainsCancellation } from "./plugin-call-options";
 
-test("conditional entity cancellation requests host arbitration, retains capacity and returns the real outcome", async () => {
-  expect(pluginCallDrainsCancellation("domains.memory.commands.decideEntity")).toBe(true);
-  expect(pluginCallDrainsCancellation("domains.memory.queries.entities")).toBe(false);
+test("a write that is called off requests host arbitration, retains capacity and returns the real outcome", async () => {
+  expect(pluginCallDrainsCancellation("domains.library.commands.books.importBook")).toBe(true);
+  expect(pluginCallDrainsCancellation("domains.library.queries.books.searchLocations")).toBe(false);
   for (const ok of [true, false]) {
     const rpc = new PluginRpcPending(120_000, 1),
       controller = new AbortController();

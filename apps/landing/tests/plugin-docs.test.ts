@@ -99,7 +99,7 @@ test("method search and combined filters find current contracts and recover from
   expect(search({ authority: "settings-grant" })).toEqual(["domains:settings"]);
   expect(search({ q: "does-not-exist" })).toEqual([]);
   expect(search({ family: "garbage", q: ["memory"], topic: "invalid" })).toHaveLength(CAPABILITIES.length);
-  expect(validateExplorerSearch({ cap: "services:jobs", q: "jobs" }).cap).toBe("services:jobs");
+  expect(validateExplorerSearch({ cap: "services:changes", q: "changes" }).cap).toBe("services:changes");
   expect(validateExplorerSearch({ cap: "services:invented" }).cap).toBeUndefined();
   expect(validateExplorerSearch({ view: "manifest" }).view).toBe("manifest");
   expect(validateExplorerSearch({ view: "unknown" }).view).toBeUndefined();

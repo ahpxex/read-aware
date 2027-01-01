@@ -8,7 +8,7 @@ import {
 } from "@read-aware/core";
 import { observeQuery, type QueryObservationSources } from "./query-observation";
 import { normalizeBookGraphQuery } from "@read-aware/agent";
-import { normalizeUserProfileQuery, normalizeMemoryPageQuery, normalizeProfileInspectionQuery } from "@read-aware/core";
+import { normalizeUserProfileQuery, normalizeMemoryPageQuery } from "@read-aware/core";
 
 export function normalizeMemoryObservation(input: MemoryObservationQuery): MemoryObservationQuery {
   const fail = (): never => {
@@ -23,41 +23,17 @@ export function normalizeMemoryObservation(input: MemoryObservationQuery): Memor
     if (Object.keys(input).some((key) => !["kind", "query"].includes(key))) return fail();
     return { kind: input.kind, query: normalizeUserProfileQuery(input.query) };
   }
-  if (input.kind === "profileContext") {
-    if (Object.keys(input).some((key) => !["kind", "query"].includes(key))) return fail();
-    return { kind: input.kind, query: normalizeProfileInspectionQuery(input.query) };
-  }
   const keys =
     input.kind === "search"
       ? ["kind", "query"]
       : input.kind === "inspect"
         ? ["kind", "memoryId"]
-        : input.kind === "graphTask"
-          ? ["kind", "bookId", "taskId"]
-          : input.kind === "classification" || input.kind === "graphTasks"
-            ? ["kind", "bookId"]
-            : ["kind", "bookId", "query"];
+        : ["kind", "bookId", "query"];
   if (Object.keys(input).some((key) => !keys.includes(key))) return fail();
   if (input.kind === "search") return { kind: input.kind, query: normalizeMemoryQuery(input.query) };
   if (input.kind === "inspect") {
     validateMemoryId(input.memoryId);
     return { kind: input.kind, memoryId: input.memoryId };
-  }
-  if (input.kind === "graphTask") {
-    if (
-      typeof input.bookId !== "string" ||
-      !input.bookId.trim() ||
-      input.bookId.length > 256 ||
-      typeof input.taskId !== "string" ||
-      !input.taskId.trim() ||
-      input.taskId.length > 256
-    )
-      return fail();
-    return { kind: input.kind, bookId: input.bookId, taskId: input.taskId };
-  }
-  if (input.kind === "classification" || input.kind === "graphTasks") {
-    if (typeof input.bookId !== "string" || !input.bookId.trim() || input.bookId.length > 256) return fail();
-    return { kind: input.kind, bookId: input.bookId };
   }
   if (
     input.kind !== "bookGraph" ||

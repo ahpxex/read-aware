@@ -3,17 +3,13 @@ import { pluginServices } from "../plugin-services";
 import { copyEventCause } from "@/platform/domain-actor";
 import { createPluginStoragePolicy } from "../plugin-storage-policy";
 import { pluginDurableKV } from "../plugin-durable-kv";
-import type { PluginCallOptions } from "@read-aware/plugin-types";
-import { pluginOperationSignal } from "../plugin-call-options";
 import { publishPluginView } from "@/features/plugins/lib/plugin-view-channels";
-import { AppError, canUseHostService } from "@read-aware/core";
+import { AppError } from "@read-aware/core";
 import { onAppEvent } from "@/platform/app-events";
 import { hostIO } from "@/services/host-io";
 import { pluginDirectory } from "@/services/plugin-directory";
 import { flushLocalKV, localKV } from "@/platform/local-store";
-import { hostWindow } from "@/services/window";
 import { hostMaintenance } from "@/services/maintenance";
-import { hostDiagnostics } from "@/services/diagnostics";
 import { createPluginAssets } from "../plugin-assets";
 import { createLiveView } from "../plugin-live-view";
 import { deletePluginSecret, getPluginSecret, setPluginSecret } from "@/platform/secret-store";
@@ -40,8 +36,6 @@ export function servicesFacet(kit: PluginActorKit, self: () => PluginContext): P
     serviceParticipant,
     operationActor,
     documents,
-    transactions,
-    jobs,
     transactionCall,
     changes,
     storagePrefix,
@@ -119,19 +113,6 @@ export function servicesFacet(kit: PluginActorKit, self: () => PluginContext): P
     ui: {
       // The sandbox has its own, beside the plugin's functions; this one serves plugins run without it.
       liveView: createLiveView((event) => (event?.reaction ? self().withEvent(event) : self()).services.ui.publishView),
-      window: {
-        snapshot: () => {
-          lifecycle.assertActive("services.ui.window.snapshot");
-          return lifecycle.read("services.ui.window.snapshot", () => hostWindow.snapshot(lifecycle.signal));
-        },
-        observe: (handler) => track(() => ({ dispose: hostWindow.observe(handler, operationActor) })),
-        control: (request) => {
-          lifecycle.assertActive("services.ui.window.control");
-          return lifecycle.read("services.ui.window.control", () =>
-            hostWindow.control(request, lifecycle.signal, operationActor),
-          );
-        },
-      },
       publishView: async (channel, update) => {
         lifecycle.assertActive("services.ui.publishView");
         return publishPluginView(lifecycle.signal, channel, update);
@@ -191,30 +172,6 @@ export function servicesFacet(kit: PluginActorKit, self: () => PluginContext): P
       read: (query, cursor, limit, options) =>
         transactionCall(() => changes.read(query, cursor, limit, callSignal(options))),
     },
-    jobs: {
-      start: (plan, options) => transactionCall(() => jobs().start(plan, callSignal(options), operationActor)),
-      get: async (id, options) => {
-        const signal = callSignal(options);
-        signal.throwIfAborted();
-        const value = await jobs().get(id, signal);
-        signal.throwIfAborted();
-        return value;
-      },
-      list: async (query, options) => {
-        const signal = callSignal(options);
-        signal.throwIfAborted();
-        const value = await jobs().list(query, signal);
-        signal.throwIfAborted();
-        return value;
-      },
-      control: (id, action, options) => transactionCall(() => jobs().control(id, action, callSignal(options))),
-    },
-    transactions: {
-      preview: (operations, options) => transactionCall(() => transactions().preview(operations, callSignal(options))),
-      commit: (id, options) => transactionCall(() => transactions().commit(id, callSignal(options))),
-      previewUndo: (id, options) => transactionCall(() => transactions().previewUndo(id, callSignal(options))),
-      receipt: (id, options) => transactionCall(() => transactions().receipt(id, callSignal(options))),
-    },
     plugins: {
       listServices: async (query, options) => {
         callSignal(options).throwIfAborted();
@@ -222,12 +179,6 @@ export function servicesFacet(kit: PluginActorKit, self: () => PluginContext): P
       },
       callService: (request, options) =>
         pluginServices.call(serviceParticipant(operationActor), request, callSignal(options)),
-      contributions: async (query) => {
-        lifecycle.assertActive("services.plugins.contributions");
-        return pluginDirectory.contributions(query);
-      },
-      observeContributions: (query, handler) =>
-        track(() => ({ dispose: pluginDirectory.observeContributions(query, handler, operationActor) })),
       list: async (query) => {
         lifecycle.assertActive("services.plugins.list");
         return pluginDirectory.list(query);
@@ -235,60 +186,11 @@ export function servicesFacet(kit: PluginActorKit, self: () => PluginContext): P
       observe: (query, handler) => track(() => ({ dispose: pluginDirectory.observe(query, handler, operationActor) })),
     },
     logging,
-    ...(canUseHostService("diagnostics", permissions)
-      ? {
-          diagnostics: {
-            requestProjectionRepair: (options) =>
-              lifecycle.read(
-                "services.diagnostics.requestProjectionRepair",
-                (signal) => hostDiagnostics.requestProjectionRepair(signal, operationActor),
-                pluginOperationSignal(lifecycle.signal, options),
-              ),
-            requestReport: (action, options) =>
-              lifecycle.read(
-                "services.diagnostics.requestReport",
-                (signal) => hostDiagnostics.requestReport(action, signal, operationActor),
-                pluginOperationSignal(lifecycle.signal, options),
-              ),
-            verifyProjections: (options?: PluginCallOptions) =>
-              lifecycle.read(
-                "services.diagnostics.verifyProjections",
-                (signal) => hostDiagnostics.verifyProjections(signal, operationActor),
-                callSignal(options),
-              ),
-          },
-        }
-      : {}),
     maintenance: {
-      requestConnectionTest: (options) =>
-        lifecycle.read(
-          "services.maintenance.requestConnectionTest",
-          (signal) => hostMaintenance.requestConnectionTest(signal, operationActor),
-          callSignal(options),
-        ),
-      requestBackup: (action, options) =>
-        lifecycle.read(
-          "services.maintenance.requestBackup",
-          (signal) => hostMaintenance.requestBackup(action, signal, operationActor),
-          callSignal(options),
-        ),
-      snapshot: async () => {
-        lifecycle.assertActive("services.maintenance.snapshot");
-        return hostMaintenance.snapshot();
-      },
-      observe: (handler) => track(() => ({ dispose: hostMaintenance.observe(handler, operationActor) })),
       openSettings: (surface) => {
         lifecycle.assertActive("services.maintenance.openSettings");
         return hostMaintenance.openSettings(surface, lifecycle.signal, operationActor);
       },
-      ...(canUseHostService("network", permissions)
-        ? {
-            checkForUpdates: () => {
-              lifecycle.assertActive("services.maintenance.checkForUpdates");
-              return hostMaintenance.checkForUpdates(lifecycle.signal, operationActor);
-            },
-          }
-        : {}),
     },
     resources: {
       pickDirectory: () => {
@@ -324,10 +226,6 @@ export function servicesFacet(kit: PluginActorKit, self: () => PluginContext): P
         lifecycle.assertActive("services.resources.create");
         return resources.create(options, lifecycle.signal);
       },
-      stat: (id) => {
-        lifecycle.assertActive("services.resources.stat");
-        return resources.stat(id, lifecycle.signal);
-      },
       read: (id, offset, length) => {
         lifecycle.assertActive("services.resources.read");
         return resources.read(id, offset, length, lifecycle.signal);
@@ -343,10 +241,6 @@ export function servicesFacet(kit: PluginActorKit, self: () => PluginContext): P
       save: (id, filename) => {
         lifecycle.assertActive("services.resources.save");
         return resources.save(id, filename, lifecycle.signal);
-      },
-      openAssociated: (id, options) => {
-        lifecycle.assertActive("services.resources.openAssociated");
-        return resources.openAssociated(id, callSignal(options));
       },
       release: (id) => {
         lifecycle.assertActive("services.resources.release");

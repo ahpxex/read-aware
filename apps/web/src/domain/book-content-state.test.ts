@@ -1,16 +1,13 @@
-import { emitAppEvent } from "../platform/app-events";
 import { expect, test } from "bun:test";
 import { installNativeShell } from "@tests/helpers/native-shell";
 import { libraryBookRow } from "@tests/fixtures/native-rows";
-import { AppError, type BookContentObservation, type BookContentState, type BookFormat } from "@read-aware/core";
-import { createContentStateObserver, getBookContentState } from "./book-content-state";
+import { type BookFormat } from "@read-aware/core";
+import { getBookContentState } from "./book-content-state";
 import { localKV, flushLocalKV } from "../platform/local-store";
 import { bindVirtualBook } from "../features/plugins/lib/virtual-books";
 import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
 import { createLibraryPort } from "../features/ai/agent/ports/library-port";
 import { readingRuntime } from "./reading-runtime";
-
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test("source queries report local metadata, provider changes and invalidation without loading content or disclosing reading", async () => {
   const bookId = "content-state",
@@ -19,11 +16,8 @@ test("source queries report local metadata, provider changes and invalidation wi
     exists = true,
     local = true;
   const row = () => libraryBookRow(bookId, { title: "Book", format, fileLocal: false });
-  const native = installNativeShell()
-    .answer("set_kv", null)
-    .answer("delete_kv", null)
-    // A promoted plugin resumes its saved jobs; these plugins have none.
-    .answer("durable_job_list", []);
+  const native = installNativeShell().answer("set_kv", null).answer("delete_kv", null);
+  // A promoted plugin resumes its saved jobs; these plugins have none.;
   const answerReads = () =>
     native
       .answer("library_get_book", () => (exists ? row() : null))
@@ -95,13 +89,6 @@ test("source queries report local metadata, provider changes and invalidation wi
       { sourceRevision: first.sourceRevision, navigate: async () => location, step: async () => location },
       location,
     );
-    const observations: BookContentObservation[] = [];
-    const subscription = reader.context.domains.library!.events.observeContentState(bookId, (event) => {
-      observations.push(event);
-    });
-    await tick();
-    subscription.dispose();
-    expect(observations).toEqual([{ status: "ready", snapshot: first }]);
     await owner.context.domains.library!.commands!.books.invalidateVirtualBook({
       providerId: "feed",
       key: "private-feed-key",
@@ -109,22 +96,6 @@ test("source queries report local metadata, provider changes and invalidation wi
     const invalidated = await query();
     expect(invalidated.sourceRevision).not.toBe(first.sourceRevision);
     expect(readingRuntime.snapshot().sourceRevision).toBe(first.sourceRevision);
-    const reactions: string[] = [];
-    const causalObservation = owner.context.domains.library!.events.observeContentState(
-      bookId,
-      async (_event, delivery) => {
-        reactions.push(delivery?.reaction?.status ?? "missing");
-        if (reactions.length === 1)
-          await owner.context
-            .withEvent(delivery)
-            .domains.library!.commands!.books.invalidateVirtualBook({ providerId: "feed", key: "private-feed-key" });
-      },
-      { ruleId: "content-refresh" },
-    );
-    await tick();
-    await Bun.sleep(1050);
-    causalObservation.dispose();
-    expect(reactions).toEqual(["ready", "cycle"]);
     provider.dispose();
     expect((await query()).availability).toBe("provider-unavailable");
     provider = register();
@@ -166,100 +137,4 @@ test("source queries report local metadata, provider changes and invalidation wi
     await flushLocalKV();
     native.restore();
   }
-});
-
-test("content observation serializes delivery, deduplicates snapshots and reports errors then recovery", async () => {
-  const lifetime = new AbortController(),
-    scheduled = new Set<() => void>(),
-    seen: BookContentObservation[] = [],
-    errors: unknown[] = [];
-  let snapshot: BookContentState = {
-    bookId: "book",
-    source: "virtual",
-    availability: "provider-registered",
-    sourceRevision: "one",
-    contentVersion: null,
-  };
-  let failure = false,
-    release!: () => void,
-    slow = true;
-  const observe = createContentStateObserver(lifetime.signal, {
-    read: async () => {
-      if (failure) throw new AppError("db/locked", "private");
-      return snapshot;
-    },
-    report: (error) => {
-      errors.push(error);
-    },
-    schedule: (work) => {
-      scheduled.add(work);
-      return () => {
-        scheduled.delete(work);
-      };
-    },
-  });
-  const off = observe("book", async (event) => {
-    seen.push(structuredClone(event));
-    if (event.status === "ready") event.snapshot.sourceRevision = "mutated";
-    if (slow)
-      await new Promise<void>((resolve) => {
-        release = resolve;
-      });
-  });
-  await tick();
-  expect(scheduled.size).toBe(0);
-  expect(snapshot.sourceRevision).toBe("one");
-  slow = false;
-  release();
-  await tick();
-  const poll = async () => {
-    const work = [...scheduled][0]!;
-    scheduled.delete(work);
-    work();
-    await tick();
-  };
-  // Nothing is re-read on a timer; an announced change of this book is.
-  expect(scheduled.size).toBe(0);
-  expect(seen).toHaveLength(1);
-  failure = true;
-  emitAppEvent("book-changed", { bookId: "book" });
-  await tick();
-  expect(seen[1]).toEqual({ status: "error", errorCode: "db/locked" });
-  // A failed read is retried, and an unchanged failure is not delivered twice.
-  await poll();
-  expect(seen).toHaveLength(2);
-  failure = false;
-  snapshot = { ...snapshot, sourceRevision: "two" };
-  await poll();
-  expect(seen[2]).toEqual({ status: "ready", snapshot });
-  expect(errors.length).toBe(2);
-  lifetime.abort();
-  expect(scheduled.size).toBe(0);
-  off();
-  expect(() => observe("book", () => {})).toThrow();
-});
-
-test("content observations cap each owner and suppress a late read after disposal", async () => {
-  let finish!: (state: BookContentState) => void;
-  const pending = new Promise<BookContentState>((resolve) => {
-    finish = resolve;
-  });
-  const observe = createContentStateObserver(undefined, {
-    read: () => pending,
-    report: () => {},
-    schedule: () => () => {},
-  });
-  let deliveries = 0;
-  const stops = Array.from({ length: 64 }, () =>
-    observe("book", () => {
-      deliveries++;
-    }),
-  );
-  expect(() => observe("book", () => {})).toThrow();
-  for (const stop of stops) stop();
-  finish({ bookId: "book", source: "file", availability: "missing", sourceRevision: "missing", contentVersion: null });
-  await tick();
-  expect(deliveries).toBe(0);
-  const stop = observe("book", () => {});
-  stop();
 });

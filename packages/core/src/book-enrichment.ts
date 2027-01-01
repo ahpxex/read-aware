@@ -20,5 +20,3 @@ export type BookEnrichmentReceipt = {
   status: "queued" | "already-running" | "not-needed" | "unavailable";
   snapshot: BookEnrichmentSnapshot;
 };
-export type BookEnrichmentObservation =
-  { status: "ready"; snapshot: BookEnrichmentSnapshot } | { status: "error"; errorCode: string };

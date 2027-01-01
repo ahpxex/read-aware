@@ -750,8 +750,6 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
   });
   test("public all/book plugin reactions retain one cause through chrome, optimistic view, durable layout and receipt", async () => {
     hold = false;
-    // A promoted plugin recovers its durable jobs; these have none.
-    native.answer("durable_job_list", []);
     for (const mode of ["all", "book"] as const) {
       const runtime = buildPluginContext(
         {
@@ -812,7 +810,6 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
   });
   test("public panel observations stop a cross-plugin cycle and accept another independent user intent", async () => {
     hold = false;
-    native.answer("durable_job_list", []);
     for (const mode of ["all", "book"] as const) {
       const make = (id: string) => {
         const runtime = buildPluginContext(

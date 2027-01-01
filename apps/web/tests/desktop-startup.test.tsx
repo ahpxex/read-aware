@@ -141,8 +141,6 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
 
   test("authorized plugin and Agent writes await durable native results; later deltas never restore stale OS settings", async () => {
     const f = environment();
-    // The actor promoted below recovers its durable jobs; it has none.
-    f.native.answer("durable_job_list", []);
     const actor = buildPluginContext(
       {
         id: "startup-test",

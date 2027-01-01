@@ -174,8 +174,15 @@ test("image observers coalesce during slow callbacks and stop on disposal", asyn
   }
 });
 
-test("plugin image metadata requires reading access and controls require reading write", async () => {
-  for (const permissions of [[], ["reading:read"], ["reading:write"], ["library:read"]] as const) {
+test("a plugin enlarges a picture of a book it may read, in a reader it may move", async () => {
+  for (const permissions of [
+    [],
+    ["reading:read"],
+    ["reading:write"],
+    ["library:read"],
+    ["library:read", "reading:read"],
+    ["library:read", "reading:write"],
+  ] as const) {
     const plugin = buildPluginContext(
       {
         id: "image-grants",
@@ -188,13 +195,15 @@ test("plugin image metadata requires reading access and controls require reading
       "1",
       [],
     );
-    const image = plugin.context.services.ui.reader?.image;
-    expect(!!image).toBe(permissions.some((value) => value.startsWith("reading:")));
-    expect(!!image?.control).toBe(permissions.some((value) => value === "reading:write"));
     plugin.lifecycle.promote();
-    if (image) expect(await image.snapshot()).toBeNull();
+    const open = plugin.context.services.ui.reader?.image?.open;
+    expect({ permissions, open: !!open }).toEqual({
+      permissions,
+      open: permissions.includes("library:read" as never) && permissions.includes("reading:write" as never),
+    });
     plugin.lifecycle.stop();
     await plugin.lifecycle.drainCleanups();
-    if (image?.control) expect(() => image.control!({ id: "old", action: "close" })).toThrow();
+    const query = { image: { bookId: "b", contentVersion: "v", sectionIndex: 0, index: 0 } };
+    if (open) expect(() => open(query)).toThrow();
   }
 });

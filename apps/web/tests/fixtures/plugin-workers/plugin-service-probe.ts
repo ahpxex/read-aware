@@ -5,20 +5,6 @@ export default {
   activate(ctx) {
     activated = true;
     if (ctx.manifest.id !== "service-caller") return;
-    ctx.contributions.commands.register({
-      id: "transaction-denied",
-      title: "Transaction denial",
-      run: async () => {
-        try {
-          await ctx.services.transactions.preview([
-            { kind: "book.metadata", bookId: "book", patch: { title: "Forbidden" } },
-          ]);
-        } catch (error) {
-          return { toast: String((error as { code: string }).code) };
-        }
-        throw new Error("A read-only caller received a write preview");
-      },
-    });
     for (const bookId of ["book", "foreign"])
       ctx.contributions.commands.register({
         id: bookId,

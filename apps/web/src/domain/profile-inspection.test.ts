@@ -1,12 +1,11 @@
 import { expect, spyOn, test } from "bun:test";
-import { AppError, type MemoryObservation, type ProfileInspectionQuery } from "@read-aware/core";
+import { AppError, type ProfileInspectionQuery } from "@read-aware/core";
 import { buildMemoryTools } from "../../../../packages/agent/src/tools/memory-tools";
 import { createInMemoryDeps } from "@read-aware/agent/testing";
 import * as domain from "./identity-consolidation";
 import { createProfilePort } from "../features/ai/agent/ports/profile-port";
 import { identityHost } from "@tests/helpers/identity-host";
 import { deferred } from "@tests/helpers/entity-host";
-import { MemoryObserver } from "./memory-observer";
 
 test("production profile port and Agent inspection read the existing atomic context command, with no writes or source text", async () => {
   const host = identityHost();
@@ -79,69 +78,6 @@ test("inspection captures queries before initialization, rejects invalid inputs 
   host.controls.snapshot.derived = { summary: "Private invalid block" };
   expect(await host.service.inspect()).toMatchObject({ derivedStatus: "invalid", text: null });
   expect(host.warnings).toHaveLength(1);
-});
-
-test("profile context observation detects source invalidation, reports errors and recovers without mixing pinned pages", async () => {
-  const host = identityHost(),
-    tasks: (() => void)[] = [],
-    errors: unknown[] = [],
-    events: MemoryObservation[] = [];
-  host.controls.snapshot.derived = {
-    version: 1,
-    summary: "Inferred",
-    sources: [{ memoryId: "a", revision: host.controls.snapshot.sources[0]!.revision }],
-    entityEvidence: [],
-  };
-  const observer = new MemoryObserver({
-    schedule: (work) => {
-      tasks.push(work);
-      return () => {
-        const index = tasks.indexOf(work);
-        if (index >= 0) tasks.splice(index, 1);
-      };
-    },
-    report: (error) => {
-      errors.push(error);
-    },
-  });
-  const stop = observer.observe(
-    { kind: "profileContext", query: { kind: "summary" } },
-    async (query) => {
-      if (query.kind !== "profileContext") throw Error("Unexpected query");
-      return { kind: query.kind, page: await host.service.inspect(query.query) };
-    },
-    (event) => {
-      events.push(event);
-    },
-  );
-  const flush = async () => {
-    for (let i = 0; i < 100 && !tasks.length; i++) await Bun.sleep(1);
-    expect(tasks).toHaveLength(1);
-  };
-  try {
-    await flush();
-    expect(events.at(-1)).toMatchObject({ status: "ready", result: { page: { derivedStatus: "current" } } });
-    host.controls.snapshot.sources = [];
-    tasks.shift()!();
-    await flush();
-    expect(events.at(-1)).toMatchObject({ status: "ready", result: { page: { derivedStatus: "stale" } } });
-    host.controls.beforeRead = async () => {
-      throw new AppError("db/locked", "private");
-    };
-    tasks.shift()!();
-    await flush();
-    expect(events.at(-1)).toMatchObject({ status: "error", errorCode: "db/locked" });
-    expect(errors).toHaveLength(1);
-    host.controls.beforeRead = async () => {};
-    host.controls.snapshot.derived = null;
-    tasks.shift()!();
-    await flush();
-    expect(events.at(-1)).toMatchObject({ status: "ready", result: { page: { derivedStatus: "absent" } } });
-    expect(events.map((event) => event.revision)).toEqual([1, 2, 3, 4]);
-  } finally {
-    stop();
-  }
-  expect(tasks).toHaveLength(0);
 });
 
 test("only an unreadable consolidated profile is worth a warning; an absent or outdated one is ordinary", async () => {

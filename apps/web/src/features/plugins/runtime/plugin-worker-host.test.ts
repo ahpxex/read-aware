@@ -6,11 +6,12 @@ import { emitAppEvent } from "@/platform/app-events";
 import { localKV } from "@/platform/local-store";
 import * as libraryDb from "@/features/library/lib/library-db";
 import * as bookImport from "@/features/library/lib/book-import";
+import { subscribeContributions } from "../state/contribution-registry";
 import { describeContext, startPluginWorker } from "./plugin-worker-host";
 import { PluginCallbackRegistry, pluginCallbackOwner, retainPluginCallbacks } from "./plugin-callback-wire";
 import { openPluginViewChannel } from "../lib/plugin-view-channels";
 import { PluginLifecycleController } from "./plugin-lifecycle";
-import { actorCause, causalActor, eventCause, type DomainActor } from "@/platform/domain-actor";
+import { actorCause, actorFromEvent, causalActor, eventCause, type DomainActor } from "@/platform/domain-actor";
 import { broadcastDomainEventDrafts } from "@/platform/domain-events";
 import type { PluginReactionToken } from "@read-aware/plugin-types";
 import * as operationConditions from "@/services/operation-availability";
@@ -19,70 +20,11 @@ import type { AgentRuntime, OneShotInput } from "@read-aware/agent";
 import type { PluginPermission } from "@read-aware/core";
 import * as contentNavigation from "@/features/library/lib/book-content-navigation";
 import { readingRuntime } from "@/domain/reading-runtime";
-import * as entityDomain from "@/domain/entity-registry";
-import * as identityDomain from "@/domain/identity-consolidation";
-import * as contextAccess from "@/domain/context-bundle-access";
 import { AppError } from "@read-aware/core";
 import { installNativeShell } from "@tests/helpers/native-shell";
-import { identityHost } from "@tests/helpers/identity-host";
-import { deferred, entityHost, entityRevision } from "@tests/helpers/entity-host";
+import { deferred } from "@tests/helpers/entity-host";
 import { PLUGIN_WIRE_LIMITS } from "./plugin-wire-budget";
 import { pluginHostBudget, pluginTrafficBudget, PLUGIN_HOST_LIMITS, PluginTrafficBudget } from "./plugin-host-budget";
-
-test.each(["read", "before-write", "committed", "conflict"])(
-  "entity Worker RPC %s keeps cancellation and native receipt boundaries",
-  async (mode) => {
-    const host = entityHost(),
-      entered = deferred(),
-      gate = deferred();
-    const wait = () => {
-      entered.resolve();
-      return gate.promise;
-    };
-    if (mode === "read") host.controls.beforeRead = wait;
-    else if (mode === "before-write") host.controls.beforeMint = wait;
-    else
-      host.controls.beforeCommit = async () => {
-        await wait();
-        if (mode === "conflict") throw Object.assign(new Error("Native conflict"), { code: "memory/conflict" });
-      };
-    const spies = [
-      spyOn(entityDomain, "queryEntities").mockImplementation(host.service.query),
-      spyOn(entityDomain, "decideEntity").mockImplementation(host.service.decide),
-    ];
-    const { worker, close } = await hostFixture(["memory:write"]);
-    try {
-      const method = mode === "read" ? "domains.memory.queries.entities" : "domains.memory.commands.decideEntity";
-      const input =
-        mode === "read"
-          ? { kind: "identities" }
-          : { op: "merge", keepId: "one", mergedId: "two", expectedRevision: entityRevision };
-      const call = worker.deliver({
-        t: "call",
-        id: 995,
-        method,
-        args: worker.callbacks.encode([input, { signal: { forged: true } }]),
-      });
-      await entered.promise;
-      await worker.deliver({ t: "cancel", id: 995 });
-      gate.resolve();
-      await call;
-      const response = worker.sent.find((message) => message.t === "result" && message.id === 995);
-      if (mode === "committed") expect(response).toMatchObject({ ok: true, value: host.controls.receipt });
-      else
-        expect(response).toMatchObject({
-          ok: false,
-          code: mode === "conflict" ? "memory/conflict" : "plugin/cancelled",
-        });
-      expect(host.broadcasts).toHaveLength(mode === "committed" ? 1 : 0);
-      if (mode === "before-write") expect(host.calls).toHaveLength(0);
-    } finally {
-      gate.resolve();
-      await close();
-      for (const spy of spies) spy.mockRestore();
-    }
-  },
-);
 
 // Every test runs the same plugin, and some use up much of its traffic budget:
 // each starts from a full one. A test that needs its own meter sets it.
@@ -110,10 +52,7 @@ test("storage policy Worker RPC stamps its own namespace and propagates storage 
     syncedDocuments: { items: 0, valueBytes: 0 },
     assets: { items: 0, valueBytes: 0 },
   };
-  const native = installNativeShell()
-    // The promoted plugin recovers its durable jobs; it has none.
-    .answer("durable_job_list", [])
-    .answer("plugin_storage_usage", usage);
+  const native = installNativeShell().answer("plugin_storage_usage", usage);
   const { worker, close } = await hostFixture();
   try {
     await worker.deliver({
@@ -299,109 +238,6 @@ test("a host call still waiting when the plugin stops fails and is never sent", 
   }
   expect(pluginHostBudget.snapshot()).toEqual(baseline);
 });
-
-test.each(["read", "cancel", "denied"])(
-  "profile inspection Worker RPC %s uses actor grants and request cancellation",
-  async (mode) => {
-    const host = identityHost(),
-      entered = deferred(),
-      gate = deferred();
-    if (mode === "cancel")
-      host.controls.beforeRead = () => {
-        entered.resolve();
-        return gate.promise;
-      };
-    const spy = spyOn(identityDomain, "inspectProfileContext").mockImplementation(host.service.inspect);
-    const { worker, close } = await hostFixture(mode === "denied" ? [] : ["memory:read"]);
-    try {
-      const pending = worker.deliver({
-        t: "call",
-        id: 996,
-        method: "domains.memory.queries.profileContext",
-        args: worker.callbacks.encode([{ kind: "summary" }, { signal: { forged: true } }]),
-      });
-      if (mode === "cancel") {
-        await entered.promise;
-        await worker.deliver({ t: "cancel", id: 996 });
-        gate.resolve();
-      }
-      await pending;
-      const result = worker.sent.find((message) => message.t === "result" && message.id === 996);
-      expect(result).toMatchObject(
-        mode === "read"
-          ? { ok: true, value: { derivedStatus: "absent", text: null } }
-          : { ok: false, code: mode === "denied" ? "plugin/unavailable" : "plugin/cancelled" },
-      );
-      expect(host.calls).toHaveLength(mode === "denied" ? 0 : 1);
-      expect(host.minted).toHaveLength(0);
-    } finally {
-      gate.resolve();
-      await close();
-      spy.mockRestore();
-    }
-  },
-);
-
-test.each(["read", "cancel", "denied"])(
-  "context bundle Worker RPC %s resolves the nested memory path with actor grants and cancellation",
-  async (mode) => {
-    const entered = deferred(),
-      gate = deferred(),
-      signals: AbortSignal[] = [];
-    const spy = spyOn(contextAccess, "contextBundleAccess").mockImplementation(() => ({
-      capture: async () => {
-        throw new AppError("ui/unavailable", "unexpected");
-      },
-      history: async (query, signal) => {
-        signals.push(signal!);
-        entered.resolve();
-        if (mode === "cancel") await gate.promise;
-        return {
-          selector: { kind: query.kind, scope: query.scope },
-          items: [],
-          offset: 0,
-          nextOffset: null,
-          total: 0,
-          revision: `cbhist1:${"a".repeat(64)}`,
-        };
-      },
-      read: async () => null,
-      export: async () => {
-        throw new AppError("ui/unavailable", "unexpected");
-      },
-    }));
-    const { worker, close } = await hostFixture(mode === "denied" ? [] : ["memory:read"]);
-    try {
-      const pending = worker.deliver({
-        t: "call",
-        id: 997,
-        method: "domains.memory.queries.context.history",
-        args: worker.callbacks.encode([
-          { kind: "user_profile_context", scope: { kind: "user" } },
-          { signal: { forged: true } },
-        ]),
-      });
-      if (mode === "cancel") {
-        await entered.promise;
-        await worker.deliver({ t: "cancel", id: 997 });
-        gate.resolve();
-      }
-      await pending;
-      const result = worker.sent.find((message) => message.t === "result" && message.id === 997);
-      expect(result).toMatchObject(
-        mode === "read"
-          ? { ok: true, value: { total: 0, nextOffset: null } }
-          : { ok: false, code: mode === "denied" ? "plugin/unavailable" : "plugin/cancelled" },
-      );
-      expect(signals).toHaveLength(mode === "denied" ? 0 : 1);
-      if (mode === "cancel") expect(signals[0]!.aborted).toBe(true);
-    } finally {
-      gate.resolve();
-      await close();
-      spy.mockRestore();
-    }
-  },
-);
 
 /** Deterministic transport faults, with the real host context and registration path. */
 class FaultWorker {
@@ -623,7 +459,13 @@ test("host contribution RPC rejects repeated, expired and foreign leases before 
       { id: "causal-handle", title: "Causal handle", run: () => {} },
     ]);
     const handle = registered.disposable;
-    const observer = await call(1801, "services.plugins.observeContributions", [{}, () => {}]);
+    let changed: object = {};
+    const unsubscribe = subscribeContributions((source) => (changed = source));
+    /** The plugin's storage changes: by the reader, or by what `event` led to. */
+    const store = (event?: object) =>
+      emitAppEvent("plugin-storage-changed", { pluginId: "callback-host-test" }, event && actorFromEvent(event));
+    const observer = await call(1801, "services.storage.onChange", [() => {}]);
+    store();
     const initial = delivery(),
       initialToken = token();
     expect(initialToken.status).toBe("ready");
@@ -647,6 +489,7 @@ test("host contribution RPC rejects repeated, expired and foreign leases before 
       ),
     ).toMatchObject({ ok: true });
     expect(current()?.state?.enabled).toBe(false);
+    store(changed);
     await complete(initial.id!);
     const repeated = delivery(),
       repeatedToken = token();
@@ -665,6 +508,7 @@ test("host contribution RPC rejects repeated, expired and foreign leases before 
     expect(
       await call(1806, "$registration.updateState", [handle, { revision: 2, visible: true, enabled: true }]),
     ).toMatchObject({ ok: true });
+    store();
     const independent = delivery(),
       independentToken = token();
     expect(independentToken.status).toBe("ready");
@@ -675,7 +519,7 @@ test("host contribution RPC rejects repeated, expired and foreign leases before 
     expect(await call(1808, "$registration.dispose", [handle], independentToken)).toMatchObject({ ok: true });
     expect(current()).toBeUndefined();
     await complete(independent.id!);
-    await complete(delivery().id!);
+    unsubscribe();
     expect(worker.callbacks.size).toBe(1); // Only the still-live observer callback.
     await worker.deliver({ t: "dispose", handle: observer.disposable });
     expect(worker.callbacks.size).toBe(0);
@@ -686,154 +530,6 @@ test("host contribution RPC rejects repeated, expired and foreign leases before 
 });
 
 describe("plugin worker capability bridge", () => {
-  test("import task RPC exposes progress, actor isolation, cancellation and the eventual receipt", async () => {
-    const gate = deferred(),
-      entered = deferred();
-    const list = spyOn(libraryDb, "listLibraryBooks").mockResolvedValue([]);
-    const book = bookImport.pendingImportPlaceholder(
-      "imported-task",
-      { kind: "file", file: new File(["text"], "book.txt") },
-      "txt",
-    );
-    const source = spyOn(bookImport, "importBook").mockImplementation(async (_input, options) => {
-      options.onProgress?.("staging");
-      entered.resolve();
-      await gate.promise;
-      return { status: "imported", book };
-    });
-    const { worker, close } = await hostFixture(["library:write"]),
-      foreign = await hostFixture(["library:read"]);
-    try {
-      await worker.deliver({
-        t: "call",
-        id: 955,
-        method: "domains.library.commands.books.startImport",
-        args: worker.callbacks.encode([{ kind: "file", fileName: "book.txt", data: new TextEncoder().encode("text") }]),
-      });
-      const task = worker.sent.find((message) => message.t === "result" && message.id === 955)!.value as {
-        taskId: string;
-        phase: string;
-      };
-      expect(task.phase).toBe("queued");
-      await entered.promise;
-      await foreign.worker.deliver({
-        t: "call",
-        id: 956,
-        method: "domains.library.queries.books.getImportTask",
-        args: foreign.worker.callbacks.encode([task.taskId]),
-      });
-      expect(foreign.worker.sent.find((message) => message.t === "result" && message.id === 956)).toMatchObject({
-        ok: false,
-        code: "ui/invalid-target",
-      });
-      await foreign.worker.deliver({
-        t: "call",
-        id: 957,
-        method: "domains.library.commands.books.startImport",
-        args: foreign.worker.callbacks.encode([{ kind: "resource", resourceId: "unknown" }]),
-      });
-      expect(foreign.worker.sent.find((message) => message.t === "result" && message.id === 957)).toMatchObject({
-        ok: false,
-      });
-      await worker.deliver({
-        t: "call",
-        id: 958,
-        method: "domains.library.events.observeImportTask",
-        args: worker.callbacks.encode([task.taskId, () => undefined]),
-      });
-      const observation = worker.sent.find((message) => message.t === "invoke")!;
-      expect(observation).toBeDefined();
-      await worker.deliver({
-        t: "result",
-        id: observation.id,
-        ok: true,
-        value: worker.callbacks.encode({ extra: () => "release" }),
-      });
-      await Bun.sleep(0);
-      expect(worker.sent.some((message) => message.t === "release")).toBe(true);
-      expect(worker.callbacks.size).toBe(1);
-      await worker.deliver({
-        t: "dispose",
-        handle: worker.sent.find((message) => message.t === "result" && message.id === 958)!.disposable,
-      });
-      expect(worker.callbacks.size).toBe(0);
-      await worker.deliver({
-        t: "call",
-        id: 959,
-        method: "domains.library.commands.books.cancelImportTask",
-        args: worker.callbacks.encode([task.taskId]),
-      });
-      expect(worker.sent.find((message) => message.t === "result" && message.id === 959)).toMatchObject({
-        ok: true,
-        value: { phase: "staging", cancellable: false, cancelRequested: true },
-      });
-      const finished = worker.deliver({
-        t: "call",
-        id: 960,
-        method: "domains.library.queries.books.getImportTask",
-        args: worker.callbacks.encode([task.taskId, 30_000]),
-      });
-      gate.resolve();
-      await finished;
-      expect(worker.sent.find((message) => message.t === "result" && message.id === 960)).toMatchObject({
-        ok: true,
-        value: { phase: "completed", cancelRequested: true, receipt: { status: "imported", book: { id: book.id } } },
-      });
-    } finally {
-      gate.resolve();
-      for (const message of worker.sent.filter((message) => message.t === "invoke")) {
-        await worker.deliver({ t: "result", id: message.id, ok: true, value: worker.callbacks.encode(null) });
-      }
-      await foreign.close();
-      await close();
-      source.mockRestore();
-      list.mockRestore();
-    }
-  });
-  test("retiring a plugin drains byte-import tasks even after the start RPC has completed", async () => {
-    const gate = deferred(),
-      entered = deferred();
-    let signal!: AbortSignal;
-    const list = spyOn(libraryDb, "listLibraryBooks").mockResolvedValue([]);
-    const book = bookImport.pendingImportPlaceholder(
-      "draining-task",
-      { kind: "file", file: new File(["text"], "book.txt") },
-      "txt",
-    );
-    const source = spyOn(bookImport, "importBook").mockImplementation(async (_input, options) => {
-      signal = options.signal!;
-      options.onProgress?.("staging");
-      entered.resolve();
-      await gate.promise;
-      return { status: "imported", book };
-    });
-    const { worker, close } = await hostFixture(["library:write"]);
-    let closing: Promise<void> | undefined;
-    try {
-      await worker.deliver({
-        t: "call",
-        id: 961,
-        method: "domains.library.commands.books.startImport",
-        args: worker.callbacks.encode([{ kind: "file", fileName: "book.txt", data: new Uint8Array([1]) }]),
-      });
-      await entered.promise;
-      let retired = false;
-      closing = close().then(() => {
-        retired = true;
-      });
-      await Bun.sleep(0);
-      expect(signal.aborted).toBe(true);
-      expect(retired).toBe(false);
-      gate.resolve();
-      await closing;
-      expect(retired).toBe(true);
-    } finally {
-      gate.resolve();
-      await (closing ?? close());
-      source.mockRestore();
-      list.mockRestore();
-    }
-  });
   test.each(["before-write", "accepted"])(
     "import RPC %s forwards cancellation and preserves the accepted result",
     async (mode) => {
@@ -930,7 +626,7 @@ describe("plugin worker capability bridge", () => {
       write.mockRestore();
     }
   });
-  test.each(["stop", "crash"])("%s drains graph execution after its task receipt has returned", async (mode) => {
+  test.each(["stop", "crash"])("%s waits for the graph it was building to end", async (mode) => {
     const entered = deferred(),
       finish = deferred();
     let executionSignal!: AbortSignal;
@@ -965,18 +661,15 @@ describe("plugin worker capability bridge", () => {
     const { worker, close } = await hostFixture(["memory:write", "service:llm"]);
     let closing: Promise<void> | undefined;
     try {
-      await worker.deliver({
+      const pending = worker.deliver({
         t: "call",
         id: 932,
-        method: "domains.memory.commands.startGraphTask",
-        args: worker.callbacks.encode(["book", "catch-up"]),
+        method: "domains.memory.commands.buildGraph",
+        args: worker.callbacks.encode(["book", { maxChapters: 1 }]),
       });
-      expect(worker.sent.find((message) => message.t === "result" && message.id === 932)).toMatchObject({
-        ok: true,
-        value: { status: "queued", bookId: "book" },
-      });
-      await entered.promise;
-      if (mode === "crash") worker.onerror?.({ message: "Crash after graph task receipt" } as ErrorEvent);
+      await Promise.race([entered.promise, pending]);
+      expect(executionSignal.aborted).toBe(false);
+      if (mode === "crash") worker.onerror?.({ message: "Crash while the graph is built" } as ErrorEvent);
       let retired = false;
       closing = close().then(() => {
         retired = true;
@@ -1235,15 +928,15 @@ describe("plugin worker capability bridge", () => {
   );
 
   test("host result preflight rejects oversized payloads, bounds failures and recovers", async () => {
-    const spy = spyOn(identityDomain, "inspectProfileContext").mockResolvedValue(new Array(1_000_001) as never);
-    const { worker, close } = await hostFixture(["memory:read"]);
+    const spy = spyOn(contentNavigation, "searchBookLocations").mockResolvedValue(new Array(1_000_001) as never);
+    const { worker, close } = await hostFixture(["library:read"]);
     try {
       const call = (id: number) =>
         worker.deliver({
           t: "call",
           id,
-          method: "domains.memory.queries.profileContext",
-          args: worker.callbacks.encode([{ kind: "summary" }]),
+          method: "domains.library.queries.books.searchLocations",
+          args: worker.callbacks.encode([{ bookId: "b", query: "q" }]),
         });
       await call(701);
       expect(worker.sent.find((message) => message.id === 701)).toMatchObject({
@@ -1393,22 +1086,25 @@ describe("plugin worker capability bridge", () => {
   test("fatal failure aborts a running domain read and waits for its cleanup without posting a late result", async () => {
     const entered = deferred(),
       gate = deferred();
-    const host = identityHost();
-    host.controls.beforeRead = () => {
+    let signal: AbortSignal | undefined;
+    const spy = spyOn(contentNavigation, "searchBookLocations").mockImplementation(async (_input, inputSignal) => {
+      signal = inputSignal;
       entered.resolve();
-      return gate.promise;
-    };
-    const spy = spyOn(identityDomain, "inspectProfileContext").mockImplementation(host.service.inspect);
-    const { worker, close } = await hostFixture(["memory:read"]);
+      await gate.promise;
+      inputSignal!.throwIfAborted();
+      throw new Error("Unexpected search");
+    });
+    const { worker, close } = await hostFixture(["library:read"]);
     try {
       const pending = worker.deliver({
         t: "call",
         id: 20,
-        method: "domains.memory.queries.profileContext",
-        args: worker.callbacks.encode([{ kind: "summary" }]),
+        method: "domains.library.queries.books.searchLocations",
+        args: worker.callbacks.encode([{ bookId: "b", query: "q" }]),
       });
       await entered.promise;
       worker.onerror?.({ message: "runtime crashed" } as ErrorEvent);
+      expect(signal!.aborted).toBe(true);
       const count = worker.sent.length;
       let closed = false;
       const closing = close().then(() => {
@@ -1822,10 +1518,7 @@ test("ordinary API arguments can transfer callback ownership to a live view with
 
 test("plugin failures crossing the Worker boundary name the plugin in the log", async () => {
   const warn = spyOn(console, "warn").mockImplementation(() => {});
-  const native = installNativeShell()
-    // The promoted plugin recovers its durable jobs; it has none.
-    .answer("durable_job_list", [])
-    .fail("plugin_storage_usage", "db/locked", "Storage locked");
+  const native = installNativeShell().fail("plugin_storage_usage", "db/locked", "Storage locked");
   const { worker, close } = await hostFixture();
   try {
     // A host service the plugin called fails: logged once, with the host error, at the boundary.

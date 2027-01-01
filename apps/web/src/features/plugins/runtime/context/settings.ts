@@ -3,11 +3,9 @@ import type { PluginActorKit } from "./kit";
 
 /** The settings domain as seen by one actor: queries, commands and tracked change events. */
 export function settingsDomainFacet(kit: PluginActorKit): PluginContext["domains"]["settings"] {
-  const { permissions, selfOrigin, lifecycle, callSignal, settingsDomain, track, deliverSettingsEvent } = kit;
+  const { selfOrigin, lifecycle, settingsDomain, track, deliverSettingsEvent } = kit;
   return {
     queries: {
-      modelCatalog: (query) =>
-        lifecycle.read("settings.modelCatalog", () => settingsDomain.queries.modelCatalog(query)),
       snapshot: async (query) => {
         lifecycle.signal.throwIfAborted();
         const result = await settingsDomain.queries.snapshot(query);
@@ -35,23 +33,6 @@ export function settingsDomainFacet(kit: PluginActorKit): PluginContext["domains
       },
     },
     commands: {
-      ...(permissions.has("service:network")
-        ? {
-            refreshModelCatalog: (provider: string, options?: import("@read-aware/plugin-types").PluginCallOptions) => {
-              // A shared network refresh is an external effect, so it waits for promotion like every other command.
-              lifecycle.assertActive("domains.settings.commands.refreshModelCatalog");
-              return lifecycle.read(
-                "settings.refreshModelCatalog",
-                (signal) => settingsDomain.commands.refreshModelCatalog(provider, signal),
-                callSignal(options),
-              );
-            },
-          }
-        : {}),
-      resetReading: (request) => {
-        lifecycle.assertActive("domains.settings.commands.resetReading");
-        return settingsDomain.commands.resetReading(request, lifecycle.signal);
-      },
       update: (changes) => {
         lifecycle.assertActive("domains.settings.commands.update");
         return settingsDomain.commands.update(changes, lifecycle.signal);

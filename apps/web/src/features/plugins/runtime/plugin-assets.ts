@@ -23,14 +23,6 @@ export function createPluginAssets(
   const signal = (options?: PluginCallOptions) => pluginOperationSignal(lifecycle.signal, options);
   const active = () => lifecycle.assertActive("services.resources.assets");
   return {
-    policy: (options) => {
-      active();
-      return lifecycle.read(
-        "resources.assets.policy",
-        () => invoke("plugin_asset_policy", { pluginId }),
-        signal(options),
-      );
-    },
     get: (input, options) => {
       active();
       const callSignal = signal(options),

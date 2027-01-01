@@ -29,13 +29,15 @@ let events: EventRowWire[];
 let removeEngine: () => void;
 let stops: Array<() => Promise<unknown>>;
 let silent: Array<{ mockRestore(): void }>;
+/** While set, the books' provider has not answered yet. */
+let loading: Promise<void> | undefined;
 
 beforeEach(async () => {
   silent = [spyOn(console, "warn").mockImplementation(() => {}), spyOn(console, "error").mockImplementation(() => {})];
   events = [];
+  loading = undefined;
   native = installNativeShell()
     .answer("local_device_get", { deviceId: "device-test", lastHlcWallMs: null, lastHlcCounter: null })
-    .answer("durable_job_list", [])
     .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     .answer("library_load", () => [...store.books.values()])
     .answer("set_kv", null)
@@ -109,14 +111,17 @@ function shelf() {
   });
   feeds.context.contributions.contentProviders.register({
     id: "feed",
-    load: async () => ({
-      sections: [1, 2].map((n) => ({
-        id: `part${n}`,
-        title: `Part ${n}`,
-        html: `<p>The lighthouse of part ${n} stood on enough rock to be worth a chapter of its own.</p>
+    load: async () => {
+      await loading;
+      return {
+        sections: [1, 2].map((n) => ({
+          id: `part${n}`,
+          title: `Part ${n}`,
+          html: `<p>The lighthouse of part ${n} stood on enough rock to be worth a chapter of its own.</p>
           <p><a href="https://example.com/${n}">A link</a></p>`,
-      })),
-    }),
+        })),
+      };
+    },
   });
   for (const id of [MINE, THEIRS]) {
     store.addBook(id, { title: id, format: "virtual", fileLocal: false });
@@ -149,7 +154,6 @@ async function readsOf(id: string) {
     getToc: (library) => books(library).getToc(id),
     getMetadata: (library) => books(library).getMetadata(id),
     getTextState: (library) => books(library).getTextState(id),
-    getEnrichment: (library) => books(library).getEnrichment(id),
     getContentState: (library) => books(library).getContentState(id),
     getChapterText: (library) => books(library).getChapterText(id, 1),
     getNavigationToc: (library) => books(library).getNavigationToc(id),
@@ -160,8 +164,6 @@ async function readsOf(id: string) {
     readReference: (library) => books(library).readReference({ reference: link!.reference }),
     listImages: (library) => books(library).listImages({ ...page, sectionIndex: 0 }),
     searchText: (library) => books(library).searchText({ bookId: id, queries: ["lighthouse"] }),
-    listTextTasks: (library) => books(library).listTextTasks(id),
-    listTextTaskHistory: (library) => books(library).listTextTaskHistory(id),
   };
   return reads;
 }
@@ -206,7 +208,6 @@ test("it changes that book as an unlimited plugin does, and never another", () =
       changeTags: (library, id) => commands(library).changeTags([id], { add: ["sea"] }),
       rate: (library, id) => commands(library).rate(id, 4),
       setStarred: (library, id) => commands(library).setStarred(id, true),
-      retryEnrichment: (library, id) => commands(library).retryEnrichment(id),
       remove: (library, id) => commands(library).remove(id),
     };
     const written = async (change: () => Promise<unknown>) => {
@@ -218,7 +219,7 @@ test("it changes that book as an unlimited plugin does, and never another", () =
       expect({ [name]: await written(() => change(one, MINE)) }).toEqual({
         [name]: await written(() => change(all, MINE)),
       });
-      expect({ [name]: events.length }).toEqual({ [name]: name === "retryEnrichment" ? 0 : 1 });
+      expect({ [name]: events.length }).toEqual({ [name]: 1 });
       events.length = 0;
       expect({ [name]: await code(() => change(one, THEIRS)) }).toEqual({ [name]: outside.code });
       expect(events).toEqual([]);
@@ -229,44 +230,35 @@ test("it changes that book as an unlimited plugin does, and never another", () =
     expect(events).toEqual([]);
   }));
 
-test("its text tasks can be watched, paused, resumed and cancelled; another book's cannot", () =>
+test("it has its own book's text prepared and waits for the result; another book's is refused", () =>
   withDom(async () => {
     shelf();
     const one = plugin("one", mine);
-    const seen: string[] = [];
-    const task = await commands(one).prepareText(MINE);
-    expect(task.bookId).toBe(MINE);
-    one.events.observeTextTask(MINE, task.taskId, (state) => void seen.push(state.status));
-    while (seen.at(-1) !== "completed") await new Promise((resolve) => setTimeout(resolve, 1));
-    expect(await books(one).getTextTask(MINE, task.taskId)).toMatchObject({ status: "completed" });
-    expect((await books(one).listTextTasks(MINE)).map((each) => each.taskId)).toEqual([task.taskId]);
-    expect((await books(one).listTextTaskHistory(MINE)).items.map((each) => each.snapshot.taskId)).toEqual([
-      task.taskId,
-    ]);
+    const ready = await commands(one).prepareText(MINE);
+    expect(ready).toMatchObject({ bookId: MINE, status: "ready" });
+    expect(await books(one).getTextState(MINE)).toEqual(ready);
+    expect(await commands(one).prepareText(MINE, { rebuild: true })).toMatchObject({ bookId: MINE, status: "ready" });
+    expect(await code(() => commands(one).prepareText(THEIRS))).toBe(outside.code);
+    expect((await books(plugin("all")).getTextState(THEIRS)).status).toBe("unprepared");
+  }));
 
-    const again = await commands(one).prepareText(MINE, { rebuild: true });
-    expect(await commands(one).pauseTextTask(MINE, again.taskId)).toMatchObject({ status: "paused" });
-    expect(await commands(one).setTextTaskPriority(MINE, again.taskId, "background")).toMatchObject({
-      priority: "background",
-    });
-    expect((await commands(one).resumeTextTask(MINE, again.taskId)).status).not.toBe("paused");
-    expect(await commands(one).cancelTextTask(MINE, again.taskId)).toMatchObject({ status: "cancelled" });
-
-    const theirs = await commands(plugin("all")).prepareText(THEIRS);
-    for (const call of [
-      () => commands(one).prepareText(THEIRS),
-      () => commands(one).pauseTextTask(THEIRS, theirs.taskId),
-      () => commands(one).resumeTextTask(THEIRS, theirs.taskId),
-      () => commands(one).cancelTextTask(THEIRS, theirs.taskId),
-      () => commands(one).setTextTaskPriority(THEIRS, theirs.taskId, "background"),
-      () => books(one).getTextTask(THEIRS, theirs.taskId),
-      () => one.events.observeTextTask(THEIRS, theirs.taskId, () => {}),
-      () => one.events.observeContentState(THEIRS, () => {}),
-      () => one.events.observeEnrichment(THEIRS, () => {}),
-    ])
-      expect(await code(call)).toBe(outside.code);
-    // Naming its own book does not reach the other's task.
-    expect(await code(() => commands(one).cancelTextTask(MINE, theirs.taskId))).toBe("library/text-task-not-found");
+test("text being prepared stops when the plugin calls it off, or when the reader leaves the book", () =>
+  withDom(async () => {
+    shelf();
+    const wait = Promise.withResolvers<void>();
+    loading = wait.promise;
+    const stop = new AbortController();
+    const calledOff = commands(plugin("all")).prepareText(THEIRS, undefined, { signal: stop.signal });
+    readingRuntime.begin(MINE);
+    const left = commands(plugin("open", { mode: "current" })).prepareText(MINE);
+    const outcomes = Promise.allSettled([calledOff, left]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    stop.abort();
+    readingRuntime.begin(THEIRS);
+    expect(await outcomes).toMatchObject([{ reason: { name: "AbortError" } }, { reason: outside }]);
+    wait.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    for (const id of [MINE, THEIRS]) expect((await books(plugin("after")).getTextState(id)).status).not.toBe("ready");
   }));
 
 test("a store that answers with another book than the one asked for shows the plugin nothing", async () => {
@@ -310,33 +302,7 @@ test("a plugin limited to the open book keeps nothing it asked for once the read
   // A write cannot be taken back when the reader moves on mid-way, so the open book is not written to.
   for (const id of [MINE, THEIRS]) expect(await code(() => commands(open).rate(id, 3))).toBe(outside.code);
   expect(events).toEqual([]);
-  expect((await commands(open).retryEnrichment(THEIRS)).snapshot.bookId).toBe(THEIRS);
 });
-
-test("what it watches falls silent when the reader leaves the book", () =>
-  withDom(async () => {
-    shelf();
-    readingRuntime.begin(MINE);
-    const open = plugin("open", { mode: "current" });
-    const all = plugin("all");
-    const heard: string[] = [];
-    const control: string[] = [];
-    open.events.observeContentState(MINE, (event) => void heard.push(event.status));
-    all.events.observeContentState(MINE, (event) => void control.push(event.status));
-    const settled = async (list: string[], length: number) => {
-      while (list.length < length) await new Promise((resolve) => setTimeout(resolve, 1));
-    };
-    await settled(heard, 1);
-    await settled(control, 1);
-    readingRuntime.begin(THEIRS);
-    unbindVirtualBook(MINE);
-    await settled(control, 2);
-    // Neither does it learn that reading the book it no longer has fails.
-    native.fail("library_get_book", "db/error", "disk error");
-    bindVirtualBook(MINE, { pluginId: "feeds", providerId: "feed", key: MINE });
-    while (control.at(-1) !== "error") await new Promise((resolve) => setTimeout(resolve, 1));
-    expect(heard).toEqual(["ready"]);
-  }));
 
 // ─── Virtual books ────────────────────────────────────────────────────────
 

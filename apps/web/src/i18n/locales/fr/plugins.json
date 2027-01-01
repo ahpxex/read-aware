@@ -142,7 +142,6 @@
     "scheduleLine": "{{label}} : s’exécute environ toutes les {{minutes}} min tant que ReadAware est ouvert",
     "deferredScheduleLine": "{{label}} : s’exécute au besoin, tant que ReadAware est ouvert",
     "permissionName": {
-      "service_diagnostics": "Rapports de problème",
       "service_sync": "Synchronisation",
       "reader_modes": "Modes de lecture",
       "reader_page": "Contenu sur la page",
@@ -174,7 +173,6 @@
       "library_metadata": "Informations sur les livres"
     },
     "permission": {
-      "service_diagnostics": "Voir si vos données ont passé la vérification et proposer d’enregistrer ou d’envoyer un rapport de problème. Vous voyez le rapport avant ; l’extension ne peut ni le lire ni réparer quoi que ce soit.",
       "service_sync": "Voir l’état de la synchronisation et l’espace utilisé par votre compte, lancer une synchronisation et ouvrir les pages d’abonnement. Vous êtes toujours consulté avant de connecter ou de supprimer un compte.",
       "reader_modes": "Ajouter un mode de lecture qui vous guide dans la page",
       "reader_page": "Afficher du contenu sur la page, dans l’en-tête et le pied de page et dans la table des matières. L’extension sait quel livre est ouvert et où vous en êtes ; tant qu’un contenu comme une traduction est affiché, elle reçoit aussi les paragraphes que vous lisez",

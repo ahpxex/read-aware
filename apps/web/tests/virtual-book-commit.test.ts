@@ -18,8 +18,6 @@ test("public virtual creation waits for its atomic receipt, coalesces duplicate 
   const refused = (message: string) => ({ code: "db/locked", message });
   const native = installNativeShell()
     .answer("local_device_get", { deviceId: "binding-test", lastHlcWallMs: 0, lastHlcCounter: 0 })
-    // Each promoted plugin recovers its durable jobs; these have none.
-    .answer("durable_job_list", [])
     .answer("set_kv", (args: { key: string; value: string }) => {
       kv.set(args.key, args.value);
       return null;

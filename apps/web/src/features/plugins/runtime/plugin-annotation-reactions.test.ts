@@ -37,8 +37,6 @@ test.each(["all", "book"] as const)(
       });
     const native = installNativeShell()
       .answer("local_device_get", { deviceId: "annotations-reaction", lastHlcWallMs: null, lastHlcCounter: null })
-      // A promoted plugin recovers its durable jobs; these have none.
-      .answer("durable_job_list", [])
       .answer("annotations_page", (args: any) => {
         expect(args.input.bookId).toBe("book");
         // A page carries the rows alone; a writer reads its revision through `annotation_inspect`.
@@ -88,7 +86,7 @@ test.each(["all", "book"] as const)(
       errors: unknown[] = [];
     const write = async (ctx: PluginContext, id: string, body: string) => {
       const domain = ctx.domains.annotations!,
-        row = await domain.queries.inspect(id);
+        row = await domain.queries.get(id);
       await domain.commands!.applyChanges([
         { op: "updateNote", annotationId: id, expectedRevision: row!.revision, body },
       ]);

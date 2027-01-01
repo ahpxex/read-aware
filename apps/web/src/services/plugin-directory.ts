@@ -11,7 +11,6 @@ import { getDefaultStore } from "jotai";
 import { installedPluginsAtom } from "@/features/plugins/runtime";
 import type { InstalledPlugin } from "../features/plugins/lib/plugin-types";
 import { createLogger } from "../platform/logger";
-import { pluginContributions } from "./plugin-contributions";
 
 const log = createLogger("plugin-directory");
 let observers = 0;
@@ -39,8 +38,6 @@ export function pluginDirectoryPage(
   };
 }
 export const pluginDirectory = {
-  contributions: pluginContributions.list,
-  observeContributions: pluginContributions.observe,
   list: async (query?: PluginDirectoryQuery) => pluginDirectoryPage(getDefaultStore().get(installedPluginsAtom), query),
   observe: (
     query: PluginDirectoryQuery,

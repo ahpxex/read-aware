@@ -18,9 +18,8 @@ test("formal plugin invalidation bypasses stale active content and rejects a rea
     .answer("library_get_book", row)
     .answer("library_load", [row])
     .answer("set_kv", null)
-    .answer("delete_kv", null)
-    // A promoted plugin resumes its saved jobs; these plugins have none.
-    .answer("durable_job_list", []);
+    .answer("delete_kv", null);
+  // A promoted plugin resumes its saved jobs; these plugins have none.;
   const saved = localKV.getItem(key);
   const plugin = buildPluginContext(
     {

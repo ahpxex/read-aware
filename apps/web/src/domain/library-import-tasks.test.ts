@@ -84,7 +84,6 @@ function fixture() {
     resources,
     book,
     staged,
-    list,
     put,
     native,
     commit,
@@ -106,12 +105,8 @@ test("resource task milestones follow native staging and commit; cancellation ca
   try {
     const ref = await f.resources.create({ name: "book.txt" });
     await f.resources.commit(ref.id);
-    const task = await f.tasks.start({ kind: "resource", resourceId: ref.id });
+    const task = await f.tasks.start(ref.id);
     expect(task.phase).toBe("queued");
-    const phases: string[] = [];
-    f.tasks.observe(task.taskId, (value) => {
-      phases.push(value.phase);
-    });
     await entered.promise;
     expect(f.tasks.get(task.taskId)).toMatchObject({ phase: "staging", cancellable: false, receipt: null });
     expect(f.tasks.cancel(task.taskId).cancelRequested).toBe(true);
@@ -125,8 +120,6 @@ test("resource task milestones follow native staging and commit; cancellation ca
       cancelRequested: true,
       receipt: { status: "imported", book: { id: f.book.id } },
     });
-    expect(phases).toContain("staging");
-    expect(phases.at(-1)).toBe("completed");
     // The native import committed it; the host announces it with the task's actor.
     expect(f.commit.mock.calls[0]?.[0]?.[0]).toMatchObject({ type: "book.imported" });
     expect(actorOrigin(f.commit.mock.calls[0]![0][0]!.origin!)).toBe("plugin:import-test");
@@ -138,29 +131,18 @@ test("resource task milestones follow native staging and commit; cancellation ca
   }
 });
 
-test("preparation cancellation has no native writes and input bytes are snapshotted before task admission returns", async () => {
-  const f = fixture(),
-    gate = Promise.withResolvers<void>();
-  f.list.mockImplementation(async () => {
-    await gate.promise;
-    return [];
-  });
+test("cancelling while the import is still being prepared writes nothing", async () => {
+  const f = fixture();
   try {
-    const cancelled = await f.tasks.start({ kind: "file", fileName: "cancel.txt", data: new Uint8Array([1]) });
-    f.tasks.cancel(cancelled.taskId);
-    gate.resolve();
+    const ref = await f.resources.create({ name: "cancel.txt" });
+    await f.resources.commit(ref.id);
+    const task = await f.tasks.start(ref.id);
+    f.tasks.cancel(task.taskId);
     await f.tasks.drain();
-    expect(f.tasks.get(cancelled.taskId)).toMatchObject({ phase: "cancelled", receipt: null });
+    expect(f.tasks.get(task.taskId)).toMatchObject({ phase: "cancelled", receipt: null });
     expect(f.put).not.toHaveBeenCalled();
     expect(f.native.calls).toEqual([]);
-    const bytes = new Uint8Array([1, 2, 3]);
-    const task = await f.tasks.start({ kind: "file", fileName: "snapshot.txt", data: bytes });
-    bytes.fill(9);
-    await f.tasks.drain();
-    expect(f.put.mock.calls[0][1]).toEqual(new Uint8Array([1, 2, 3]));
-    expect(f.tasks.get(task.taskId).phase).toBe("completed");
   } finally {
-    gate.resolve();
     await f.resources.dispose();
     await f.tasks.drain();
   }
@@ -170,18 +152,16 @@ test("only an owned sealed input can start; admission cancellation and owner ret
   const f = fixture();
   try {
     const ref = await f.resources.create({ name: "book.txt" });
-    await expect(f.tasks.start({ kind: "resource", resourceId: ref.id })).rejects.toMatchObject({
+    await expect(f.tasks.start(ref.id)).rejects.toMatchObject({
       code: "ui/invalid-target",
     });
-    await expect(f.tasks.start({ kind: "resource", resourceId: "other-owner" })).rejects.toMatchObject({
+    await expect(f.tasks.start("other-owner")).rejects.toMatchObject({
       code: "fs/not-found",
     });
-    await expect(
-      f.tasks.start({ kind: "file", fileName: "a.txt", data: new ArrayBuffer(1) }, AbortSignal.abort()),
-    ).rejects.toBeDefined();
+    await expect(f.tasks.start(ref.id, AbortSignal.abort())).rejects.toBeDefined();
     expect(f.tasks.list()).toEqual([]);
     await f.resources.dispose();
-    await expect(f.tasks.start({ kind: "file", fileName: "a.txt", data: new ArrayBuffer(1) })).rejects.toMatchObject({
+    await expect(f.tasks.start(ref.id)).rejects.toMatchObject({
       code: "ui/superseded",
     });
     expect(f.native.calls).toEqual([]);

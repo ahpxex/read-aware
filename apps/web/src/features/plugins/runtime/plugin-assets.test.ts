@@ -8,8 +8,7 @@ import { installNativeShell, type NativeShell } from "@tests/helpers/native-shel
 const revision = "a".repeat(32);
 let native: NativeShell;
 beforeEach(() => {
-  // A promoted plugin recovers its durable jobs; these have none.
-  native = installNativeShell().answer("durable_job_list", []);
+  native = installNativeShell();
 });
 afterEach(() => native.restore());
 const metadata = { key: "cover:book", revision, name: "cover.png", mimeType: "image/png", size: 3, updatedAt: "now" };
@@ -49,7 +48,7 @@ test("asset methods bind the owner, hide native IDs and reject staging, foreign 
   native
     .answer("resource_store_plugin_asset", { asset: metadata, cleanupPending: false })
     .answer("resource_open_plugin_asset", { id: "opened-native", size: 3, name: "cover.png", mimeType: "image/png" });
-  const assetCalls = () => native.calls.filter((call) => call.command !== "durable_job_list");
+  const assetCalls = () => native.calls;
   try {
     expect(() => a.assets.get("cover:book")).toThrow();
     expect(native.calls).toHaveLength(0);

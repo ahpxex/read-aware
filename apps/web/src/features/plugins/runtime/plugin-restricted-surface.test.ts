@@ -34,9 +34,7 @@ const recordTree = <T extends object>(value: T, path: string): T =>
     ]),
   ) as T;
 const fakeResult = (key: string, args: unknown[]) =>
-  key === "update" || key === "resetReading"
-    ? { changed: args[0], settings: { settings: [], overrides: [], revision: 1 } }
-    : undefined;
+  key === "update" ? { changed: args[0], settings: { settings: [], overrides: [], revision: 1 } } : undefined;
 
 const spies: { mockRestore(): void }[] = [];
 const runtimes: PluginContextRuntime[] = [];
@@ -146,7 +144,7 @@ test.each(
   const commands = Object.entries(runtime.context.domains).flatMap(([id, entry]) =>
     entry && "commands" in entry && entry.commands ? leaves(entry.commands, `domains.${id}.commands`) : [],
   );
-  expect(commands.length).toBeGreaterThan(50);
+  expect(commands.length).toBeGreaterThan(40);
   for (const command of commands) {
     const error = await outcome(command.fn);
     expect({ method: command.path, refused: isLifecycleOrDenied(error) }).toEqual({
@@ -164,9 +162,6 @@ test.each(grants.map((access) => ({ access })))(
     const settings = runtime.context.domains.settings.commands;
     const change = [{ path: "appearance.theme", value: "dark" }];
     expect(() => settings.update(change)).toThrow("is unavailable while plugin is activating");
-    expect(() => settings.resetReading({ target: { kind: "global" }, mode: "defaults" } as never)).toThrow(
-      "is unavailable while plugin is activating",
-    );
     runtime.lifecycle.beginMigration();
     expect(() => settings.update(change)).toThrow("is unavailable while plugin is migrating");
     runtime.lifecycle.finishMigration();

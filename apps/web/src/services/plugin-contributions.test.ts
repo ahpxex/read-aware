@@ -4,10 +4,10 @@ import * as registry from "../features/plugins/state/contributions";
 import { registerSyncTransport } from "../platform/sync/transport-registry";
 import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
 import { pluginUriRegistry } from "../features/plugins/lib/plugin-uri";
-import { pluginContributions, pluginContributionPage } from "./plugin-contributions";
+import { listPluginContributions, pluginContributionPage } from "./plugin-contributions";
 import { hostIO } from "./host-io";
-import { actorCause, causalActor, eventCause, stampEventCause } from "../platform/domain-actor";
-import type { PluginActionRegistration, PluginEventRegistration, PluginReactionEvent } from "@read-aware/plugin-types";
+import { stampEventCause } from "../platform/domain-actor";
+import type { PluginActionRegistration, PluginEventRegistration } from "@read-aware/plugin-types";
 
 test("every current contribution point is discoverable without invoking or exposing a provider", async () => {
   let calls = 0;
@@ -63,18 +63,6 @@ test("every current contribution point is discoverable without invoking or expos
     } as never),
   );
   const transport = registerSyncTransport("discovery", { id: "main", label: "PRIVATE LABEL", open: forbidden });
-  const actor = buildPluginContext(
-    {
-      id: "discovery-consumer",
-      name: "Consumer",
-      version: "1",
-      schemaVersion: 1,
-      requires: { services: { plugins: "^1.1.0" } },
-      permissions: [],
-    },
-    "1",
-    [],
-  );
   const uriHandler = pluginUriRegistry.register({
     id: "main",
     open: forbidden,
@@ -82,78 +70,25 @@ test("every current contribution point is discoverable without invoking or expos
     pluginName: "Name",
     key: "discovery:main",
   });
-  actor.lifecycle.promote();
   try {
-    const page = await actor.context.services.plugins.contributions({ pluginId: "discovery" });
+    const page = await listPluginContributions({ pluginId: "discovery" });
     expect(Object.keys(CONTRIBUTION_CATALOG).sort()).toEqual(page.contributions.map((item) => item.point).sort());
     expect(page.total).toBe(Object.keys(CONTRIBUTION_CATALOG).length);
     expect(calls).toBe(0);
     expect(JSON.stringify(page)).not.toMatch(/PRIVATE|secret|\/private\/|execute|synthesize|label/);
     expect(page.contributions.find((item) => item.point === "syncTransports")?.key).toBe("plugin:discovery:main");
     expect(await hostIO.listPluginContributions({ pluginId: "discovery" })).toEqual(page);
-    const first = await pluginContributions.list({ pluginId: "discovery", limit: 1 });
+    const first = await listPluginContributions({ pluginId: "discovery", limit: 1 });
     expect(first.nextOffset).toBe(1);
-    expect((await pluginContributions.list({ pluginId: "discovery", point: "settingsOptions" })).contributions).toEqual(
-      [{ pluginId: "discovery", point: "settingsOptions", key: "discovery:main" }],
-    );
+    expect((await listPluginContributions({ pluginId: "discovery", point: "settingsOptions" })).contributions).toEqual([
+      { pluginId: "discovery", point: "settingsOptions", key: "discovery:main" },
+    ]);
     page.contributions[0]!.key = "changed";
-    expect(JSON.stringify(await pluginContributions.list({ pluginId: "discovery" }))).not.toContain("changed");
-    actor.lifecycle.stop();
-    await expect(actor.context.services.plugins.contributions()).rejects.toThrow();
+    expect(JSON.stringify(await listPluginContributions({ pluginId: "discovery" }))).not.toContain("changed");
   } finally {
-    actor.lifecycle.stop();
     uriHandler.dispose();
     for (const item of registrations) item.dispose();
     await transport();
-  }
-});
-
-test("observation is initial, serial, coalesced and retired with its consumer", async () => {
-  const actor = buildPluginContext(
-    { id: "observe-contributions", name: "Observe", version: "1", schemaVersion: 1, requires: {}, permissions: [] },
-    "1",
-    [],
-  );
-  actor.lifecycle.promote();
-  const gate = Promise.withResolvers<void>(),
-    seen: number[] = [];
-  const observer = actor.context.services.plugins.observeContributions({ pluginId: "observed" }, async (page) => {
-    seen.push(page.total);
-    if (seen.length === 1) await gate.promise;
-  });
-  const one = registry.registerContentProviderContribution({
-    pluginId: "observed",
-    key: "observed:a",
-    providerId: "a",
-    load: async () => {
-      throw Error("not called");
-    },
-  });
-  const two = registerSyncTransport("observed", {
-    id: "b",
-    label: "Backend",
-    open: async () => {
-      throw Error("not called");
-    },
-  });
-  try {
-    expect(seen).toEqual([0]);
-    gate.resolve();
-    await Bun.sleep(0);
-    expect(seen).toEqual([0, 2]);
-    one.dispose();
-    await Bun.sleep(0);
-    expect(seen).toEqual([0, 2, 1]);
-    actor.lifecycle.stop();
-    await two();
-    await Bun.sleep(0);
-    expect(seen).toEqual([0, 2, 1]);
-  } finally {
-    gate.resolve();
-    observer.dispose();
-    actor.lifecycle.stop();
-    one.dispose();
-    await two();
   }
 });
 
@@ -185,7 +120,7 @@ test("filters and entry budgets cannot produce broken identities or endless empt
   );
 });
 
-test("public contribution observations bind existing handles, stop A/B loops and preserve later independent actions", async () => {
+test("a contribution is updated and withdrawn within an event, by the plugin that made it and only until it ends", async () => {
   for (const mode of ["all", "book"] as const) {
     const make = (name: string) => {
       const runtime = buildPluginContext(
@@ -197,94 +132,38 @@ test("public contribution observations bind existing handles, stop A/B loops and
       runtime.lifecycle.promote();
       return runtime;
     };
-    const a = make(`causal-a-${mode}`),
-      b = make(`causal-b-${mode}`);
-    const register = (runtime: typeof a) =>
-      runtime.context.contributions.commands.register({ id: "command", title: "Command", run: () => {} });
-    const ha = register(a),
-      hb = register(b),
-      subscriptions: { dispose(): void }[] = [];
-    let armed = false,
-      writes = 0,
-      cycles = 0,
-      revision = 0;
-    let expired: PluginEventRegistration<PluginActionRegistration> | undefined;
+    const mine = make(`owner-${mode}`),
+      other = make(`other-${mode}`);
+    const command = { title: "Command", run: () => {} };
+    const handle = mine.context.contributions.commands.register({ id: "command", ...command });
+    const foreign = other.context.contributions.commands.register({ id: "command", ...command });
+    const invalid = expect.objectContaining({ code: "plugin/invalid-cause" });
+    const keys = async () =>
+      (await listPluginContributions({ pluginId: `owner-${mode}` })).contributions.map((item) => item.key);
+    let expired!: PluginEventRegistration<PluginActionRegistration>;
     try {
-      for (const [runtime, handle] of [
-        [a, ha],
-        [b, hb],
-      ] as const) {
-        subscriptions.push(
-          runtime.context.services.plugins.observeContributions({}, async (page, delivery) => {
-            if (!armed) return;
-            expect(JSON.stringify(page)).not.toMatch(/reaction|cause/);
-            if (delivery?.reaction?.status === "cycle") {
-              cycles++;
-              return;
-            }
-            const bound = runtime.context.withEvent(delivery, handle);
-            expired = bound;
-            expect(() => runtime.context.withEvent(delivery, runtime === a ? hb : ha)).toThrow(
-              expect.objectContaining({ code: "plugin/invalid-cause" }),
-            );
-            if (++writes > 20) return; // Bound a regression without hiding a failed loop assertion.
-            await Promise.resolve();
-            expect(await bound.updateState({ revision: ++revision, visible: true, enabled: true })).toEqual({
-              status: "applied",
-            });
-          }),
-        );
-      }
-      await Bun.sleep(0);
-      armed = true;
-      await ha.updateState({ revision: ++revision, visible: true, enabled: false });
-      await Bun.sleep(0);
-      expect(writes).toBeGreaterThanOrEqual(2);
-      expect(writes).toBeLessThan(20);
-      expect(cycles).toBeGreaterThan(0);
-      expect(() => expired!.updateState({ revision: ++revision, visible: true, enabled: false })).toThrow(
-        expect.objectContaining({ code: "plugin/invalid-cause" }),
-      );
-      await expect(expired!.dispose()).rejects.toMatchObject({ code: "plugin/invalid-cause" });
-      const before = writes;
-      await ha.updateState({ revision: ++revision, visible: true, enabled: false });
-      await Bun.sleep(0);
-      expect(writes).toBeGreaterThan(before);
-      expect(writes).toBeLessThan(20);
-      armed = false;
-      let source: object | undefined;
-      const off = pluginContributions.observe({}, (_page, event) => {
-        source = event;
-      });
-      const event = stampEventCause({}, causalActor("user")),
-        rule = {};
-      try {
-        await a.reactions.deliver(rule, event, async (reaction) => {
-          const delivery: PluginReactionEvent = { reaction },
-            origin = a.reactions.actor(reaction);
-          const created = a.context
-            .withEvent(delivery)
-            .contributions.commands.register({ id: "new", title: "New", run: () => {} });
-          await Bun.sleep(0);
-          expect(eventCause(source!)).toBe(actorCause(origin));
-          await a.context.withEvent(delivery, created).dispose();
-          await Bun.sleep(0);
-          expect(eventCause(source!)).toBe(actorCause(origin));
-          expect(() => a.context.withEvent(delivery, subscriptions[0]!)).toThrow(
-            expect.objectContaining({ code: "plugin/invalid-cause" }),
-          );
+      await mine.reactions.deliver({}, stampEventCause({}), async (reaction) => {
+        expired = mine.context.withEvent({ reaction }, handle);
+        expect(() => mine.context.withEvent({ reaction }, foreign)).toThrow(invalid);
+        await Promise.resolve();
+        expect(await expired.updateState({ revision: 1, visible: true, enabled: false })).toEqual({
+          status: "applied",
         });
-      } finally {
-        off();
-      }
+        const added = mine.context.withEvent({ reaction }).contributions.commands.register({ id: "added", ...command });
+        expect(await keys()).toHaveLength(2);
+        await mine.context.withEvent({ reaction }, added).dispose();
+        expect(await keys()).toHaveLength(1);
+      });
+      expect(() => expired.updateState({ revision: 2, visible: true, enabled: true })).toThrow(invalid);
+      await expect(expired.dispose()).rejects.toMatchObject({ code: "plugin/invalid-cause" });
+      expect(await keys()).toHaveLength(1);
     } finally {
-      armed = false;
-      for (const subscription of subscriptions) subscription.dispose();
-      ha.dispose();
-      hb.dispose();
-      a.lifecycle.stop();
-      b.lifecycle.stop();
-      await Promise.all([a.lifecycle.drainCleanups(), b.lifecycle.drainCleanups()]);
+      handle.dispose();
+      foreign.dispose();
+      for (const runtime of [mine, other]) {
+        runtime.lifecycle.stop();
+        await runtime.lifecycle.drainCleanups();
+      }
     }
   }
 });

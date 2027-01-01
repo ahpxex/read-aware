@@ -1,7 +1,6 @@
-import { stampEventCause } from "@/platform/domain-actor";
 import { expect, test } from "bun:test";
-import type { ConversationRuntimeSnapshot, DomainEventType } from "@read-aware/core";
-import type { PluginBookAccess, PluginConversationRuntimeSnapshot } from "@read-aware/plugin-types";
+import type { DomainEventType } from "@read-aware/core";
+import type { PluginBookAccess } from "@read-aware/plugin-types";
 import { createConversationsDomain } from "@/domain/conversations";
 import { ConversationTurnRequests } from "@/domain/conversation-turn-requests";
 import { createPluginBookAccessPolicy, type CurrentBookSnapshot } from "@/domain/plugin-object-access";
@@ -12,8 +11,7 @@ import { deferred } from "@tests/helpers/entity-host";
 
 function fixture(grant: PluginBookAccess = { mode: "current" }) {
   let current: CurrentBookSnapshot = { bookId: "a", sessionId: "a1" };
-  const readers = new Set<() => void>(),
-    runtimeListeners = new Set<(value: ConversationRuntimeSnapshot) => unknown>();
+  const readers = new Set<() => void>();
   const reader = {
     current: () => current,
     observe: (handler: () => void) => {
@@ -32,36 +30,6 @@ function fixture(grant: PluginBookAccess = { mode: "current" }) {
   const lifecycle = new PluginLifecycleController([]);
   lifecycle.promote();
   const raw = createConversationsDomain("plugin:conversation-proof", lifecycle.signal);
-  const snapshot: ConversationRuntimeSnapshot = {
-    revision: 42,
-    selectedGlobalThreadId: "thread-private",
-    sessions: [
-      ...["a", "b"].map((id) => ({
-        kind: "book" as const,
-        id,
-        sessionId: id,
-        loading: false,
-        streaming: false,
-        messageCount: 2,
-      })),
-      {
-        kind: "global",
-        id: "thread-private",
-        sessionId: "global-session",
-        loading: false,
-        streaming: false,
-        messageCount: 100,
-      },
-    ],
-  };
-  raw.queries.runtime = async () => snapshot;
-  raw.events.observeRuntime = (handler) => {
-    runtimeListeners.add(handler);
-    handler(stampEventCause({ ...snapshot }));
-    return () => {
-      runtimeListeners.delete(handler);
-    };
-  };
   const requests = new ConversationTurnRequests(() => {}),
     sends: string[] = [];
   const unbind = ["a", "b"].map((id) =>
@@ -81,10 +49,8 @@ function fixture(grant: PluginBookAccess = { mode: "current" }) {
       },
     ),
   );
-  raw.queries.turnRequests = async () => requests.list("plugin:conversation-proof");
   raw.commands.requestTurn = async (input, signal, release) =>
     requests.request("plugin:conversation-proof", input, signal, release);
-  raw.commands.cancelTurnRequest = async (id) => requests.cancel("plugin:conversation-proof", id);
   const api = scopePluginConversations(raw, policy, lifecycle, reader, "plugin:conversation-proof");
   return {
     api,
@@ -92,11 +58,7 @@ function fixture(grant: PluginBookAccess = { mode: "current" }) {
     requests,
     sends,
     readers,
-    snapshot,
     lifecycle,
-    changed: async () => {
-      for (const handler of [...runtimeListeners]) await handler(stampEventCause({ ...snapshot }));
-    },
     switchBook: (bookId: string | null, sessionId = `${bookId}1`) => {
       current = { bookId, sessionId };
       for (const handler of [...readers]) handler();
@@ -109,7 +71,7 @@ function fixture(grant: PluginBookAccess = { mode: "current" }) {
   };
 }
 
-test("fixed-book transcript and summaries work while another book is open, and global access remains explicit", async () => {
+test("a fixed book's transcript can be read while another book is open, and global access remains explicit", async () => {
   const f = fixture({ mode: "book", bookId: "a" });
   f.switchBook("b");
   const calls: string[] = [];
@@ -117,23 +79,17 @@ test("fixed-book transcript and summaries work while another book is open, and g
     calls.push(id);
     return [{ id: "message", role: "user", content: "Question", createdAt: "t" }];
   };
-  f.raw.queries.getInsights = async (target) => {
-    calls.push(target.id);
-    return "Summary";
-  };
   try {
     expect((await f.api.queries.getBookThread("a"))[0]?.content).toBe("Question");
-    expect(await f.api.queries.getInsights({ kind: "book", id: "a" })).toBe("Summary");
     for (const action of [
       () => f.api.queries.getBookThread("b"),
-      () => f.api.queries.getInsights({ kind: "global", id: "thread-private" }),
       () => f.api.queries.listThreads(),
       () => f.api.queries.getThread("thread-private"),
       () => f.api.commands!.createThread(),
     ]) {
       expect(action).toThrow(expect.objectContaining({ code: "plugin/object-access-denied" }));
     }
-    expect(calls).toEqual(["a", "a"]);
+    expect(calls).toEqual(["a"]);
   } finally {
     await f.close();
   }
@@ -162,36 +118,29 @@ test("current-book transcript reads reject after session replacement and still d
   }
 });
 
-test("runtime snapshots and revisions reveal only the authorized book, including reader closure", async () => {
-  const f = fixture(),
-    seen: PluginConversationRuntimeSnapshot[] = [];
-  const subscription = f.api.events.observeRuntime((value) => {
-    seen.push(value);
+test("what is open is told of the granted book alone, and nothing once it is closed", async () => {
+  const f = fixture();
+  const session = (kind: "book" | "global", id: string) => ({
+    kind,
+    id,
+    sessionId: id,
+    loading: false,
+    streaming: false,
+    messageCount: 2,
+  });
+  f.raw.queries.runtime = async () => ({
+    revision: 42,
+    selectedGlobalThreadId: "thread-private",
+    sessions: [session("book", "a"), session("book", "b"), session("global", "a")],
   });
   try {
-    expect(seen).toHaveLength(1);
-    expect(seen[0]?.selectedGlobalThreadId).toBeNull();
-    expect(seen[0]?.sessions.map((value) => value.id)).toEqual(["a"]);
-    const initial = await f.api.queries.runtime();
-    f.snapshot.revision += 100;
-    f.snapshot.selectedGlobalThreadId = "thread-another";
-    f.snapshot.sessions[2]!.messageCount++;
-    await f.changed();
-    expect(seen).toHaveLength(1);
-    expect((await f.api.queries.runtime()).revision).toBe(initial.revision);
+    const { runtime } = f.api.queries;
+    expect(await runtime()).toEqual({ selectedGlobalThreadId: null, sessions: [session("book", "a")] });
     f.switchBook("b");
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(seen.at(-1)?.sessions.map((value) => value.id)).toEqual(["b"]);
+    expect(await runtime()).toEqual({ selectedGlobalThreadId: null, sessions: [session("book", "b")] });
     f.switchBook(null);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(seen.at(-1)?.sessions).toEqual([]);
-    expect((await f.api.queries.runtime()).selectedGlobalThreadId).toBeNull();
-    subscription.dispose();
-    const count = seen.length;
-    await f.changed();
-    expect(seen).toHaveLength(count);
+    expect(await runtime()).toEqual({ selectedGlobalThreadId: null, sessions: [] });
   } finally {
-    subscription.dispose();
     await f.close();
   }
 });
@@ -222,10 +171,6 @@ test("pending proposals retain the original book fence; host acceptance releases
     expect(f.readers.size).toBe(0);
     f.switchBook("b");
     expect(f.requests.list("plugin:conversation-proof").at(-1)?.status).toBe("started");
-    expect(await f.api.queries.turnRequests()).toEqual([]);
-    await expect(f.api.commands!.cancelTurnRequest(accepted.id)).rejects.toMatchObject({
-      code: "plugin/object-access-denied",
-    });
   } finally {
     await f.close();
   }
@@ -267,12 +212,12 @@ test("canonical conversation events filter books and ignoreSelf before invoking 
   }
 });
 
-test("stop and clear freeze the authorized target, and writes admitted before scope retirement are drained", async () => {
+test("stopping a reply names the book it was asked about, and stays refused once the reader has left it", async () => {
   const f = fixture(),
     entered = deferred(),
     gate = deferred();
   let captured: unknown, signal: AbortSignal | undefined;
-  f.raw.commands.clear = async (target, inputSignal) => {
+  f.raw.commands.stop = async (target, inputSignal) => {
     captured = target;
     signal = inputSignal;
     entered.resolve();
@@ -281,7 +226,7 @@ test("stop and clear freeze the authorized target, and writes admitted before sc
   };
   try {
     const target = { kind: "book" as const, id: "a" };
-    const pending = f.api.commands!.clear(target);
+    const pending = f.api.commands!.stop(target);
     target.id = "b";
     await entered.promise;
     expect(captured).toEqual({ kind: "book", id: "a" });

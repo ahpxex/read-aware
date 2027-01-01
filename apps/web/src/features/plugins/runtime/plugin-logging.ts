@@ -89,18 +89,6 @@ export function createPluginLogging(
   const logger = options.logger ?? createLogger(`plugin:${pluginId}`);
   const development = options.development ?? import.meta.env.DEV;
   return {
-    async policy() {
-      lifecycle.signal.throwIfAborted();
-      return {
-        levels: development ? ["debug", "info", "warn", "error"] : ["info", "warn", "error"],
-        maxEntryChars: MAX_ENTRY_CHARS,
-        maxFields: MAX_FIELDS,
-        perPluginLimit: PLUGIN_LIMIT,
-        appLimit: APP_LIMIT,
-        windowMs: WINDOW_MS,
-        delivery: "best-effort",
-      };
-    },
     async write(entry): Promise<PluginLogReceipt> {
       lifecycle.signal.throwIfAborted();
       const { level, payload } = normalize(entry, version, lifecycle.phase);

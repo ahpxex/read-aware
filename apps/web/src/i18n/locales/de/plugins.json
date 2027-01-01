@@ -141,7 +141,6 @@
     "scheduleLine": "{{label}}: läuft etwa alle {{minutes}} Min., solange ReadAware geöffnet ist",
     "deferredScheduleLine": "{{label}}: läuft bei Bedarf, solange ReadAware geöffnet ist",
     "permissionName": {
-      "service_diagnostics": "Problemberichte",
       "service_sync": "Synchronisierung",
       "reader_modes": "Lesemodi",
       "reader_page": "Inhalte auf der Seite",
@@ -173,7 +172,6 @@
       "library_metadata": "Buchangaben"
     },
     "permission": {
-      "service_diagnostics": "Sehen, ob deine Daten die Prüfung bestanden haben, und anbieten, einen Problembericht zu speichern oder zu senden. Du siehst den Bericht zuerst; das Plugin selbst kann ihn nicht lesen und nichts reparieren.",
       "service_sync": "Sehen, wie es um die Synchronisierung und den Speicherplatz deines Kontos steht, eine Synchronisierung starten und Tarifseiten öffnen. Vor dem Verbinden oder Löschen eines Kontos wirst du immer gefragt.",
       "reader_modes": "Einen Lesemodus hinzufügen, der dich durch die Seite führt",
       "reader_page": "Inhalte auf der Seite, in Kopf- und Fußzeile und im Inhaltsverzeichnis anzeigen. Das Plugin erfährt, welches Buch an welcher Stelle geöffnet ist; solange etwas wie eine Übersetzung eingeschaltet ist, erhält es auch die Absätze, die gerade gelesen werden",

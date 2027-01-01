@@ -88,31 +88,19 @@ export function attachPluginEventReactions(context: PluginContext, reactions: Pl
     [context.domains.annotations?.events, "observe", 1],
     [context.domains.memory?.events, "observe", 1],
     [context.domains.reading?.events, "observeSession", 0],
-    [context.domains.reading?.events, "observeEmphasis", 0],
-    [context.domains.reading?.events, "observeTime", 1],
     [context.domains.library?.events, "observeInvalidation", 0],
-    [context.domains.library?.events, "observeTextTask", 2],
-    [context.domains.library?.events, "observeEnrichment", 1],
-    [context.domains.library?.events, "observeContentState", 1],
-    [context.domains.library?.events, "observeImportTask", 1],
     [context.domains.conversations?.events, "observeInvalidation", 0],
-    [context.domains.conversations?.events, "observeRuntime", 0],
     [context.domains.reminders?.events, "observeInvalidation", 0],
     [context.services.storage, "observeDocuments", 1],
     [context.services.storage, "onChange", 0],
     [context.services.schedules, "observe", 1],
-    [context.services.maintenance, "observe", 0],
     [context.services.sync, "observe", 0],
     [context.services.folders, "observe", 0],
     [context.services.reminderDelivery, "observe", 0],
     [context.services.session, "observeEnvironment", 0],
-    [context.services.ui.window, "observe", 0],
     [context.services.ui.workspace, "observe", 1],
-    [context.services.ui.commands, "observe", 0],
     [context.services.ui.reader, "observe", 0],
-    [context.services.ui.reader?.image, "observe", 0],
     [context.services.plugins, "observe", 1],
-    [context.services.plugins, "observeContributions", 1],
   ];
   for (const [namespace, key, index] of observations) {
     const methods = namespace as Record<string, (...args: any[]) => unknown> | undefined;
@@ -127,19 +115,10 @@ export function attachPluginEventReactions(context: PluginContext, reactions: Pl
         namespace !== context.services.sync &&
         namespace !== context.services.folders &&
         namespace !== context.services.reminderDelivery &&
-        namespace !== context.services.maintenance &&
         namespace !== context.services.schedules &&
         namespace !== context.services.plugins &&
-        namespace !== context.services.ui.window &&
         namespace !== context.services.ui.workspace &&
-        namespace !== context.services.ui.commands &&
-        key !== "observeImportTask" &&
-        key !== "observeContentState" &&
-        key !== "observeEnrichment" &&
-        key !== "observeTextTask" &&
-        key !== "observeRuntime" &&
         key !== "observeSession" &&
-        key !== "observeTime" &&
         key !== "observeEnvironment" &&
         key !== "onChange"
       )

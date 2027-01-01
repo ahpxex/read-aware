@@ -44,20 +44,8 @@
  */
 
 import { PLUGIN_PERMISSIONS as CORE_PLUGIN_PERMISSIONS } from "@read-aware/core";
-export type {
-  BookRemovalReceipt,
-  BookFileReleaseReceipt,
-  BookRemovalCleanupPage,
-  BookRemovalCleanupQuery,
-} from "@read-aware/core";
-export type {
-  ReadingTimeQuery,
-  ReadingTimeCursor,
-  ReadingTimeSnapshot,
-  ReadingTimeObservation,
-  PendingReadingTime,
-} from "@read-aware/core";
-export type { ReadingInsights, ReadingInsightsQuery, ReadingPeriod } from "@read-aware/core";
+export type { BookRemovalReceipt, BookFileReleaseReceipt } from "@read-aware/core";
+export type { ReadingTimeQuery, ReadingTimeCursor, ReadingTimeSnapshot, PendingReadingTime } from "@read-aware/core";
 export type {
   ReadingEmphasisWrite,
   ReadingEmphasisRef,
@@ -84,7 +72,6 @@ export type {
 } from "@read-aware/core";
 export type { MemoryPage, MemoryPageQuery } from "@read-aware/core";
 export type { MemorySnapshot, MemoryMutation, MemoryMutationReceipt } from "@read-aware/core";
-export type { BookClassificationSnapshot, BookClassificationChange, BookClassificationReceipt } from "@read-aware/core";
 export type { MemoryObservationQuery, MemoryObservationResult, MemoryObservation } from "@read-aware/core";
 export type {
   ContextBundle,
@@ -93,12 +80,6 @@ export type {
   ContextBundleOmission,
   ContextBundleKind,
   ContextBundleScope,
-  ContextBundleSelector,
-  ContextBundleHistoryQuery,
-  ContextBundleHistoryPage,
-  ContextBundleHistoryEntry,
-  ContextBundleReadQuery,
-  ContextBundleCaptureReceipt,
 } from "@read-aware/core";
 export type {
   HostCommandId,
@@ -106,7 +87,6 @@ export type {
   HostCommandDescriptor,
   HostCommandSnapshot,
   HostCommandReceipt,
-  HostCommandObservation,
 } from "@read-aware/core";
 import type {
   AnnotationItem,
@@ -150,19 +130,14 @@ import type {
 // Re-exported so plugin authors can name the underlying vocabulary without
 // depending on @read-aware/core directly.
 export type { BookTextSearch, BookTextHit } from "@read-aware/core";
-export type { BookImportPhase, BookImportReceipt, BookImportRequest, BookImportTaskSnapshot } from "@read-aware/core";
+export type { BookImportReceipt } from "@read-aware/core";
 export type {
   BookTextRange,
   BookRangeQuery,
   BookRangePage,
   BookTextSnapshot,
-  BookTextTaskSnapshot,
   BookTextPrepareOptions,
-  BookTextTaskHistoryEntry,
-  BookTextTaskHistoryPage,
-  BookTextTaskHistoryQuery,
   BookTextPriority,
-  BookTextWaitReason,
   AnnotationSnapshot,
   AnnotationMutation,
   AnnotationCommitResult,
@@ -2172,45 +2147,15 @@ export type PluginLibraryDomain = {
       list(): Promise<PluginBook[]>;
       /** Library 1.11: import routing hints; extensions alone do not prove readability. */
       listFormats(): Promise<import("@read-aware/core").BookFormatCapability[]>;
-      /** Initialize this activation's sealed resource with the reader parser; no import. */
-      inspectResource(id: string, options?: PluginCallOptions): Promise<import("@read-aware/core").BookInspection>;
-      /** Library 1.10: same-content groups; live offset pages, limit 1-50. */
-      listDuplicates(
-        query?: import("@read-aware/core").DuplicateBookQuery,
-      ): Promise<import("@read-aware/core").DuplicateBookPage>;
-      previewMerge(bookId: string): Promise<import("@read-aware/core").BookMergePreview | null>;
-      /** Current book ID or merge redirect, null if neither points to a living book. */
-      resolveId(bookId: string): Promise<string | null>;
-      /** Durable device-local pending file cleanup, including after view/plugin restart. Live keyset page, limit 1-100 (default 50). */
-      listRemovalCleanup(
-        query?: import("@read-aware/core").BookRemovalCleanupQuery,
-      ): Promise<import("@read-aware/core").BookRemovalCleanupPage>;
       get(bookId: string): Promise<PluginBook | null>;
       getToc(bookId: string): Promise<PluginChapterRef[]>;
       /** Read-only derived-text state. Never starts parsing, fetching, or extraction. */
       getTextState(bookId: string): Promise<import("@read-aware/core").BookTextSnapshot>;
-      /** Library 1.9: local cover/source state and the latest process-local enrichment attempt. */
-      getEnrichment(bookId: string): Promise<import("@read-aware/core").BookEnrichmentSnapshot>;
       /** Source metadata only; never loads a provider or reveals reading state. Library 1.16. */
       getContentState(
         bookId: string,
         options?: PluginCallOptions,
       ): Promise<import("@read-aware/core").BookContentState>;
-      listTextTaskHistory(
-        bookId: string,
-        query?: import("@read-aware/core").BookTextTaskHistoryQuery,
-      ): Promise<import("@read-aware/core").BookTextTaskHistoryPage>;
-      getTextTask(bookId: string, taskId: string): Promise<import("@read-aware/core").BookTextTaskSnapshot>;
-      listTextTasks(bookId: string): Promise<import("@read-aware/core").BookTextTaskSnapshot[]>;
-      /** Library 1.20: this activation's in-memory import handles (64 retained). */
-      /** waitMs (0..30000) waits for terminal state or returns current progress at the deadline.
-       * Cancelling this query stops observation only. */
-      getImportTask(
-        taskId: string,
-        waitMs?: number,
-        options?: PluginCallOptions,
-      ): Promise<import("@read-aware/core").BookImportTaskSnapshot>;
-      listImportTasks(): Promise<import("@read-aware/core").BookImportTaskSnapshot[]>;
       getChapterText(bookId: string, chapterIndex: number): Promise<string | null>;
       getNavigationToc(
         bookId: string,
@@ -2273,30 +2218,14 @@ export type PluginLibraryDomain = {
   };
   commands?: {
     books: {
-      /** Library 1.31: starts an actor-owned background request. A receipt is not completion.
-       * Current-book grants fence admission and the lease through pause/resume;
-       * switching books cancels only this request, without undoing accepted writes. */
+      /** Extract a book's text now (`options.rebuild` from scratch), fetching the file when it is not here yet.
+       * Answers when the text is ready, and rejects when it cannot be. Cancelling stops this request alone.
+       * A plugin limited to the open book is cut off when the reader leaves it. */
       prepareText(
         bookId: string,
         options?: import("@read-aware/core").BookTextPrepareOptions,
-      ): Promise<import("@read-aware/core").BookTextTaskSnapshot>;
-      /** Retry unchecked covers and missing/filename-derived metadata using the shared queue, without forcing replacement or download. */
-      retryEnrichment(bookId: string): Promise<import("@read-aware/core").BookEnrichmentReceipt>;
-      /** Conditional record merge with the host's deterministic keeper; not file deletion or undo. */
-      mergeDuplicates(
-        input: import("@read-aware/core").BookMergeRequest,
-      ): Promise<import("@read-aware/core").BookMergeReceipt>;
-      /** Library 1.21: pauses only this request by releasing its lease; other consumers and dispatched I/O may continue. */
-      setTextTaskPriority(
-        bookId: string,
-        taskId: string,
-        priority: import("@read-aware/core").BookTextPriority,
-      ): Promise<import("@read-aware/core").BookTextTaskSnapshot>;
-      pauseTextTask(bookId: string, taskId: string): Promise<import("@read-aware/core").BookTextTaskSnapshot>;
-      /** Library 1.21: reacquires this paused request using saved checkpoints and the same handle. */
-      resumeTextTask(bookId: string, taskId: string): Promise<import("@read-aware/core").BookTextTaskSnapshot>;
-      /** Cancels only this activation's request; shared work or dispatched writes may continue. */
-      cancelTextTask(bookId: string, taskId: string): Promise<import("@read-aware/core").BookTextTaskSnapshot>;
+        call?: PluginCallOptions,
+      ): Promise<import("@read-aware/core").BookTextSnapshot>;
       importBook(
         input: {
           fileName: string;
@@ -2308,23 +2237,11 @@ export type PluginLibraryDomain = {
        * cancellation prevents admission; afterward await the actual imported/duplicate
        * receipt or failure. No whole-file transfer, opening or resource release. */
       importResource(id: string, options?: PluginCallOptions): Promise<import("@read-aware/core").BookImportReceipt>;
-      /** Start a task over owned sealed resources or <=64 MiB file bytes (wire limits still apply).
-       * Queued is not imported. options.signal cancels admission only; use cancelImportTask
-       * after the receipt. At most 2 physical task executions per activation, 4 in the app;
-       * direct imports/picker jobs are outside this task quota.
-       * Tasks do not resume after restart. Accepted writes finish despite cancellation. */
-      startImport(
-        input: import("@read-aware/core").BookImportRequest,
-        options?: PluginCallOptions,
-      ): Promise<import("@read-aware/core").BookImportTaskSnapshot>;
-      cancelImportTask(taskId: string): Promise<import("@read-aware/core").BookImportTaskSnapshot>;
       editMetadata(bookId: string, patch: { title?: string; author?: string }): Promise<void>;
       setStarred(bookId: string, starred: boolean): Promise<void>;
       remove(bookId: string): Promise<void>;
       /** 1-1000 IDs, deduplicated. Atomic record deletion; local file release is separately reported. */
       removeMany(bookIds: string[]): Promise<import("@read-aware/core").BookRemovalReceipt>;
-      /** Retry file release only. Refuses any ID now present in the library; never deletes records. */
-      retryRemovalCleanup(bookIds: string[]): Promise<import("@read-aware/core").BookFileReleaseReceipt>;
       addVirtualBook(input: { providerId: string; key: string; title: string; author?: string }): Promise<PluginBook>;
       /**
        * Library 1.39: a virtual book reaches the reader's other devices through
@@ -2374,29 +2291,6 @@ export type PluginLibraryDomain = {
   };
   events: {
     subscribe: DomainSubscribe<LibraryDomainEventType>;
-    /** Library 1.32: serial reaction deliveries retain task and history-write sources. */
-    observeTextTask(
-      bookId: string,
-      taskId: string,
-      handler: PluginObservationHandler<import("@read-aware/core").BookTextTaskSnapshot>,
-      options?: { ruleId?: string },
-    ): PluginDisposable;
-    /** Initial snapshot and coalesced monotonic revisions, including terminal failures. */
-    observeImportTask(
-      taskId: string,
-      handler: PluginObservationHandler<import("@read-aware/core").BookImportTaskSnapshot>,
-      options?: { ruleId?: string },
-    ): PluginDisposable;
-    observeEnrichment(
-      bookId: string,
-      handler: PluginObservationHandler<import("@read-aware/core").BookEnrichmentObservation>,
-      options?: { ruleId?: string },
-    ): PluginDisposable;
-    observeContentState(
-      bookId: string,
-      handler: PluginObservationHandler<import("@read-aware/core").BookContentObservation>,
-      options?: { ruleId?: string },
-    ): PluginDisposable;
     /** Initial and coalesced reload hints, including remote projection changes.
      * Re-query authorized data; not an event log or a conditional-write token. */
     observeInvalidation(
@@ -2412,17 +2306,12 @@ export type PluginCallOptions = { signal?: AbortSignal };
 
 export type PluginReadingDomain = {
   queries: {
-    /** This activation's temporary marks only; attached does not mean visible in the viewport. */
-    emphasis(): Promise<import("@read-aware/core").ReadingEmphasisSnapshot[]>;
     session(): Promise<import("@read-aware/core").ReadingSessionSnapshot>;
     stats: {
       /** Atomic settled + pending time, with native sampling clock. Reading >=2.7. */
       time(
         query?: import("@read-aware/core").ReadingTimeQuery,
       ): Promise<import("@read-aware/core").ReadingTimeSnapshot>;
-      insights(
-        query?: import("@read-aware/core").ReadingInsightsQuery,
-      ): Promise<import("@read-aware/core").ReadingInsights>;
       forBook(bookId: string): Promise<PluginBookStats | null>;
       list(): Promise<PluginBookStats[]>;
       overview(): Promise<PluginStatsOverview>;
@@ -2521,23 +2410,6 @@ export type PluginReadingDomain = {
       ) => void | Promise<void>,
       options?: { ruleId?: string },
     ): PluginDisposable;
-    observeEmphasis(
-      handler: (
-        snapshot: import("@read-aware/core").ReadingEmphasisSnapshot[],
-        delivery?: PluginReactionEvent,
-      ) => void | Promise<void>,
-    ): PluginDisposable;
-    /** Immediate sample then a 1s minimum gap after each delivery. Errors are explicit; dispose stops further delivery.
-     * Reading 2.24: delivery retains sampling subscription ancestry across timers.
-     * It does not identify historical writers of the aggregate. */
-    observeTime(
-      query: import("@read-aware/core").ReadingTimeQuery,
-      handler: (
-        event: import("@read-aware/core").ReadingTimeObservation,
-        delivery?: PluginReactionEvent,
-      ) => void | Promise<void>,
-      options?: { ruleId?: string },
-    ): PluginDisposable;
   };
 };
 
@@ -2550,12 +2422,10 @@ export type { AnnotationObservationQuery, AnnotationObservationResult, Annotatio
  */
 export type PluginAnnotationsDomain = {
   queries: {
-    /** annotations >=1.3.0. Read an item and its conditional-write token atomically. */
-    inspect(annotationId: string): Promise<import("@read-aware/core").AnnotationSnapshot | null>;
     /** annotations >=1.2.0. Live keyset page, not a frozen snapshot across calls. */
     page(input?: import("@read-aware/core").AnnotationPageQuery): Promise<import("@read-aware/core").AnnotationPage>;
-    /** annotations >=1.1.0. Missing IDs return null; read failures reject. */
-    get(annotationId: string): Promise<PluginAnnotation | null>;
+    /** One item, with the `revision` a change to it has to name. A missing one is null; a failed read rejects. */
+    get(annotationId: string): Promise<(PluginAnnotation & { revision: string }) | null>;
     /** One bounded read, not a whole-collection export: it covers at most one page
      * (100 items, fewer when the 1 MiB page budget ends it sooner) and rejects with
      * `annotations/read-budget-exceeded` when more items match. Use `page` and
@@ -2611,50 +2481,36 @@ export type PluginAnnotationsDomain = {
   };
 };
 
-/**
- * Conversations 1.5 supports current/specified-book grants for book transcripts,
- * summaries, runtime, actor-owned turn requests, events and stop/clear controls.
- * listThreads/getThread/createThread/selectThread are global-thread operations
- * requiring an all-books grant. Restricted runtime revisions reflect only the
- * visible book/session state, and selectedGlobalThreadId is null. Pending proposals
- * retire on a current-book/session change; only host acceptance starts a turn.
- * Message generation stays with the host chat runtime.
- */
-/** A book-scoped installation receives no selected global thread identity. */
-export type PluginConversationRuntimeSnapshot = Omit<
-  import("@read-aware/core").ConversationRuntimeSnapshot,
-  "selectedGlobalThreadId"
-> & {
+/** The global thread that is open, and the conversations on screen with whether each is loading or being answered. */
+export type PluginConversationRuntimeSnapshot = {
+  /** Null without one, and for a plugin limited to a book. */
   selectedGlobalThreadId: string | null;
+  sessions: import("@read-aware/core").ConversationSessionState[];
 };
 
+/**
+ * A plugin limited to a book has that book's conversation only: the global
+ * threads and everything about them need the whole library. A turn it proposes
+ * is withdrawn when the reader leaves the book; only the reader starts one.
+ */
 export type PluginConversationsDomain = {
   queries: {
-    /** Conversations 1.4: stored rolling summary of a book/global thread, or null.
-     * No generation, freshness guarantee, raw runtime state or summary writes. */
-    getInsights(target: import("@read-aware/core").ConversationTarget): Promise<string | null>;
-    /** Up to 128 recently retained host requests, filtered to this actor; no text or other actors' requests. */
-    turnRequests(): Promise<import("@read-aware/core").ConversationTurnRequestSnapshot[]>;
-    runtime(): Promise<PluginConversationRuntimeSnapshot>;
     getBookThread(bookId: string): Promise<PluginChatMessage[]>;
     listThreads(): Promise<PluginThreadSummary[]>;
     getThread(threadId: string): Promise<PluginChatMessage[]>;
+    /** What is open now: the thread to propose a turn to, and whether an answer is under way. */
+    runtime(): Promise<PluginConversationRuntimeSnapshot>;
   };
   commands?: {
     /** Requires a mounted conversation. Only a host UI confirmation can adopt/send/retry; receipt is not a completed turn. */
     requestTurn(
       request: import("@read-aware/core").ConversationTurnRequest,
     ): Promise<import("@read-aware/core").ConversationTurnRequestSnapshot>;
-    cancelTurnRequest(id: string): Promise<import("@read-aware/core").ConversationTurnRequestSnapshot>;
     /** Creates and selects a global draft; no transcript row until the first message. Does not navigate the app. */
     createThread(): Promise<import("@read-aware/core").ConversationControlReceipt & { draft: true }>;
     selectThread(threadId: string): Promise<import("@read-aware/core").ConversationControlReceipt>;
     /** Stops live UI turns and waits for their final transcript writes. Does not undo tool effects. */
     stop(
-      target: import("@read-aware/core").ConversationTarget,
-    ): Promise<import("@read-aware/core").ConversationControlReceipt>;
-    /** Clears transcript/hidden thread state after draining turns, not long-term memory or event history. */
-    clear(
       target: import("@read-aware/core").ConversationTarget,
     ): Promise<import("@read-aware/core").ConversationControlReceipt>;
   };
@@ -2663,20 +2519,11 @@ export type PluginConversationsDomain = {
     observeInvalidation(
       handler: PluginObservationHandler<import("@read-aware/core").ProjectionInvalidation>,
     ): PluginDisposable;
-    /** Conversations 1.6: serial reaction deliveries, with an optional stable rule ID. */
-    observeRuntime(
-      handler: PluginObservationHandler<PluginConversationRuntimeSnapshot>,
-      options?: { ruleId?: string },
-    ): PluginDisposable;
   };
 };
 
 export type PluginSettingsDomain = {
   queries: {
-    /** Settings 1.9: cached public model metadata; discover access to primaryModel or fastModel. No network. */
-    modelCatalog(
-      query: import("@read-aware/core").ModelCatalogQuery,
-    ): Promise<import("@read-aware/core").ModelCatalogPage>;
     /** Since settings 1.3: one host snapshot after prior queued writes settle, filtered by exact path grants. */
     snapshot(query?: SettingsQuery): Promise<import("@read-aware/core").SettingsSnapshot>;
     /** Settled snapshots after native, domain, remote, restore and catalog changes. Coalesces slow callbacks. */
@@ -2703,15 +2550,7 @@ export type PluginSettingsDomain = {
     read(path: string, target?: SettingsQueryTarget): Promise<SettingReadResult>;
   };
   commands: {
-    /** Settings 1.9: additionally requires service:network. Shared native refresh, not a connection test. */
-    refreshModelCatalog?(
-      provider: string,
-      options?: PluginCallOptions,
-    ): Promise<import("@read-aware/core").ModelCatalogPage>;
     update(changes: SettingChange[]): Promise<SettingsUpdateResult>;
-    /** Settings 1.7: reset the whole reader-preference bundle; every reading path must be writable.
-     * defaults restores built-ins; inherit deletes active and remembered book overrides. */
-    resetReading(request: import("@read-aware/core").ReadingSettingsReset): Promise<SettingsUpdateResult>;
   };
   events: {
     subscribe(
@@ -2722,7 +2561,7 @@ export type PluginSettingsDomain = {
   };
 };
 
-export type { BookGraphTaskOptions, BookGraphTaskSnapshot, BookGraphTaskStatus, DigestReport } from "@read-aware/core";
+export type { DigestReport } from "@read-aware/core";
 
 /** Reminders 1.0: the reader's reminders and alarms (`reminders:read` / `reminders:write`).
  * Reminders are library data: they sync, and each one rings on every device that receives
@@ -2786,52 +2625,10 @@ export type PluginDomains = {
    * if a later scope change prevents disclosure of their result; inspect before retry. */
   memory?: {
     queries: {
-      /** Memory 2.4: the versioned context-bundle archive (`docs/architecture/context-bundles.md`). Every recipe also needs
-       * read access to the domains it draws on: book_memory_context needs annotations and library, book scopes
-       * need library, conversation_insights_context needs conversations. History pages carry versions and
-       * publication times only. A pinned read delivers the exact immutable cb1 artifact; a retained
-       * book_memory_context is delivered only when the host can place its recorded fence within the reader's
-       * current boundary, otherwise it fails rather than being redacted. export seals the same artifact into this
-       * activation's resource queue as a read-only `context` ResourceRef bound to the durable source clock: any
-       * later tracked source change, reading-position change or retirement revokes reads/saves of that handle,
-       * while a native write already dispatched keeps its receipt. Aborted/retired callers receive no late result. */
-      context: {
-        history(
-          query: import("@read-aware/core").ContextBundleHistoryQuery,
-          options?: PluginCallOptions,
-        ): Promise<import("@read-aware/core").ContextBundleHistoryPage>;
-        read(
-          query: import("@read-aware/core").ContextBundleReadQuery,
-          options?: PluginCallOptions,
-        ): Promise<import("@read-aware/core").ContextBundle | null>;
-        export(
-          query: import("@read-aware/core").ContextBundleReadQuery,
-          options?: PluginCallOptions,
-        ): Promise<import("@read-aware/core").ResourceRef>;
-      };
-      /** Memory 2.3: inspect the generated summary and provenance, separately from curated profile().
-       * Summary pages count UTF-16 units (4000 default, 16000 max); provenance pages count rows
-       * (25 default, 100 max; historical ID sizes are unbounded). Pin every page kind to pctx1.
-       * Stale text is inspectable, never current context. Invalid blocks expose no content.
-       * Current means source-consistent, not semantic verification or completed consolidation.
-       * entityEvidence IDs include proposed no-ops, not proof of emitted events. Read grant;
-       * no source text, transcripts, raw traits, registry writes or automatic inference. */
-      profileContext(
-        query?: import("@read-aware/core").ProfileInspectionQuery,
-        options?: PluginCallOptions,
-      ): Promise<import("@read-aware/core").ProfileInspectionPage>;
-      /** Global explicit identities, not book-digest characters. Row-bounded, revision-pinned pages.
-       * Memory 2.2 adds canonicalDefinition from the same snapshot. Historical field sizes are not bounded. Aborted/retired callers receive no late page. */
-      entities(
-        query?: import("@read-aware/core").EntityQuery,
-        options?: PluginCallOptions,
-      ): Promise<import("@read-aware/core").EntityPage>;
       /** The event-backed summary projection; read grant, bounded revision-pinned pages. */
       profile(query?: import("@read-aware/core").UserProfileQuery): Promise<import("@read-aware/core").UserProfilePage>;
-      inspect(id: string): Promise<import("@read-aware/core").MemorySnapshot | null>;
-      classification(bookId: string): Promise<import("@read-aware/core").BookClassificationSnapshot | null>;
-      getGraphTask(bookId: string, taskId: string): Promise<import("@read-aware/core").BookGraphTaskSnapshot>;
-      listGraphTasks(bookId: string): Promise<import("@read-aware/core").BookGraphTaskSnapshot[]>;
+      /** One memory with the `revision` a change to it has to name. */
+      get(id: string): Promise<(import("@read-aware/core").MemoryRecord & { revision: string }) | null>;
       search(input: import("@read-aware/core").MemoryQuery): Promise<import("@read-aware/core").MemoryRecord[]>;
       page(input: import("@read-aware/core").MemoryPageQuery): Promise<import("@read-aware/core").MemoryPage>;
       /** memory >=2.6 only exposes current-source digests; chapter results carry contentVersion for navigation. */
@@ -2841,57 +2638,17 @@ export type PluginDomains = {
       ): Promise<import("@read-aware/core").BookGraphResult>;
     };
     commands?: {
-      /** Memory 2.1: resolve an original member or merge known resolved classes using an observed
-       * entities1 revision. Present the exact change for confirmation first. Retains original
-       * definitions/aliases, may sync to other devices. No blind conflict retry. Cancellation
-       * prevents dispatch only; dispatched writes drain to their actual receipt. A transport
-       * timeout or lost Worker leaves the outcome unknown: reread, never retry blindly. */
-      decideEntity(
-        input: import("@read-aware/core").EntityDecision,
-        options?: PluginCallOptions,
-      ): Promise<import("@read-aware/core").EntityDecisionReceipt>;
-      /** Memory 2.4: assemble one recipe from its current durable sources behind the host's own scope, privacy
-       * and spoiler authority, publish it as an immutable `context.bundlePublished` version and return the
-       * artifact. Requires memory:write plus read access to the recipe's source domains. changed=false means the
-       * identical content version already existed. Concurrent source changes reject assembly instead of mixing
-       * reads; cancellation before native dispatch prevents publication, afterwards the call drains to the real
-       * receipt. This is a versioned export artifact, not a backup, transcript or prompt. May sync. */
-      context: {
-        capture(
-          selector: import("@read-aware/core").ContextBundleSelector,
-          options?: PluginCallOptions,
-        ): Promise<import("@read-aware/core").ContextBundleCaptureReceipt>;
-      };
-      /** Replace the event-backed summary using the observed profile2 revision.
-       * Present the complete candidate for user confirmation before calling.
-       * Empty text clears the summary, not memories or historical copies. */
-      updateProfile(
-        input: import("@read-aware/core").UserProfileChange,
-      ): Promise<import("@read-aware/core").UserProfileReceipt>;
-      /** Memory 2.5: confirm the full summary AND seeds before calling. Reuse the same
-       * owner-local submissionId and exact candidate after a lost receipt; a different
-       * candidate requires a new id and renewed confirmation. Atomic, event-backed. */
-      completeOnboarding(
-        input: import("@read-aware/core").OnboardingChange,
-        options?: PluginCallOptions,
-      ): Promise<import("@read-aware/core").OnboardingReceipt>;
       mutate(
         input: import("@read-aware/core").MemoryMutation,
       ): Promise<import("@read-aware/core").MemoryMutationReceipt>;
-      classify(
-        input: import("@read-aware/core").BookClassificationChange,
-      ): Promise<import("@read-aware/core").BookClassificationReceipt>;
-      startGraphTask(
+      /** Have AI work out the people and relations of a book's chapters, up to where the reader may know them:
+       * those still missing, or all again with `rebuild`. Needs `service:llm`. Answers when the pass has ended,
+       * with what it covered and what is left; cancelling keeps the chapters already done. */
+      buildGraph(
         bookId: string,
-        mode: "catch-up" | "rebuild",
-        options?: import("@read-aware/core").BookGraphTaskOptions,
-      ): Promise<import("@read-aware/core").BookGraphTaskSnapshot>;
-      cancelGraphTask(bookId: string, taskId: string): Promise<import("@read-aware/core").BookGraphTaskSnapshot>;
-      retryGraphTask(
-        bookId: string,
-        taskId: string,
-        options?: import("@read-aware/core").BookGraphTaskOptions,
-      ): Promise<import("@read-aware/core").BookGraphTaskSnapshot>;
+        input?: { rebuild?: boolean; maxChapters?: number },
+        options?: PluginCallOptions,
+      ): Promise<import("@read-aware/core").DigestReport>;
     };
     events: {
       /** Initial snapshot, then changed results/errors; re-read when the store announces a change, not an event log.
@@ -3469,15 +3226,6 @@ export type PluginLoggingService = {
    * not durably stored or uploaded. Allowed during activation and migration.
    * Debug is development-console-only. Retired activations cannot write. */
   write(entry: PluginLogEntry): Promise<PluginLogReceipt>;
-  policy(): Promise<{
-    levels: PluginLogEntry["level"][];
-    maxEntryChars: number;
-    maxFields: number;
-    perPluginLimit: number;
-    appLimit: number;
-    windowMs: number;
-    delivery: "best-effort";
-  }>;
 };
 
 export type PluginInferenceInput = {
@@ -3486,10 +3234,6 @@ export type PluginInferenceInput = {
    * Native PNG decode, 8 MiB each/16 MiB total; original-book/context exports rejected.
    * Sends pixels to the selected vision-capable model, never URLs or arbitrary bytes. */
   images?: { resourceId: string }[];
-  /** llm 1.4: optional caller-generated ID (1..64 ASCII letters/digits/_/-).
-   * Retains metadata independently of the cancellable RPC. IDs must be unique
-   * among retained requests; this is not a retry/idempotency key. */
-  requestId?: string;
   system?: string;
   /** The app's Fast (default) or Smart model, or llm 1.8: a model choice the
    * manifest declares, which uses the user's pick for the current AI provider
@@ -3626,26 +3370,9 @@ export type PluginHostServices = {
     remove(key: string): Promise<void>;
   };
   ui: {
-    /** UI 1.11: main-window metadata and explicit user intents. No close, paths, title or arbitrary windows. */
-    window?: {
-      snapshot(): Promise<import("@read-aware/core").HostWindowSnapshot>;
-      /** UI 1.17: reaction delivery remains valid until the callback settles. */
-      observe(
-        handler: PluginObservationHandler<import("@read-aware/core").HostWindowObservation>,
-        options?: { ruleId?: string },
-      ): PluginDisposable;
-      control(
-        request: import("@read-aware/core").HostWindowRequest,
-      ): Promise<import("@read-aware/core").HostWindowReceipt>;
-    };
     /** UI 1.4: native navigation/shelf commands. UI 1.5: typed open-book/open-collection args. Never arbitrary menu/plugin IDs. */
     commands?: {
       list(): Promise<import("@read-aware/core").HostCommandSnapshot>;
-      /** UI 1.16: serial/coalesced snapshots with a reaction delivery and optional stable ruleId. */
-      observe(
-        handler: PluginObservationHandler<import("@read-aware/core").HostCommandObservation>,
-        options?: { ruleId?: string },
-      ): PluginDisposable;
       /** Library write plus each command's setting grant; opening/leaving a reader needs reading:write. */
       execute?(
         request: import("@read-aware/core").HostCommandRequest,
@@ -3699,15 +3426,6 @@ export type PluginHostServices = {
     reader?: {
       /** UI 1.12: already-open native image viewer. No URL, bytes, alt text or implicit opening. */
       image?: {
-        snapshot(): Promise<import("@read-aware/core").ReaderImageSnapshot | null>;
-        /** Plugins 1.6 supplies a separate reaction delivery, including closed/null snapshots. */
-        observe(
-          handler: PluginObservationHandler<import("@read-aware/core").ReaderImageSnapshot | null>,
-        ): PluginDisposable;
-        /** reading:write; exact current viewer ID required. Pan deltas are fractions of its viewport. */
-        control?(
-          request: import("@read-aware/core").ReaderImageRequest,
-        ): Promise<import("@read-aware/core").ReaderImageReceipt>;
         /** UI 1.13: library read + reading write; opens an embedded image in the current book. */
         open?(
           query: import("@read-aware/core").BookImageQuery,
@@ -3736,25 +3454,6 @@ export type PluginHostServices = {
         open: boolean,
         guard?: import("@read-aware/core").ReadingSessionGuard,
       ): Promise<import("@read-aware/core").ReaderPluginPanelReceipt>;
-      /** Persist a shared TOC/chat width (integer 240..640 CSS px); does not open it or focus. */
-      setWidth?(
-        panel: import("@read-aware/core").ResizableReaderPanel,
-        width: number,
-        guard?: import("@read-aware/core").ReadingSessionGuard,
-      ): Promise<import("@read-aware/core").ReaderPanelReceipt>;
-      /** UI 1.14, reading:write. Focus an already visible semantic target, without opening or dismissing UI.
-       * not-focused is not success; close your own dialog before returning focus. */
-      focus?(
-        target: import("@read-aware/core").ReaderFocusTarget,
-        guard?: import("@read-aware/core").ReadingSessionGuard,
-      ): Promise<import("@read-aware/core").ReaderFocusReceipt>;
-      /** UI 1.8: also needs library:read. Open book only; resolved preview waits for DOM commit. */
-      previewReference?(
-        query: import("@read-aware/core").BookReferenceQuery,
-        guard?: import("@read-aware/core").ReadingSessionGuard,
-      ): Promise<import("@read-aware/core").ReaderReferencePreviewReceipt>;
-      /** Only this activation's current preview ID; never closes a native or other owner's note. */
-      closeReferencePreview?(id: string): Promise<import("@read-aware/core").ReaderReferenceCloseReceipt>;
     };
   };
   schedules: {
@@ -3804,16 +3503,6 @@ export type PluginHostServices = {
       request: import("@read-aware/core").PluginServiceCall,
       options?: PluginCallOptions,
     ): Promise<import("@read-aware/core").PluginServiceReceipt>;
-    /** Registered identities across extension points, never provider callbacks,
-     * data, settings or a grant to invoke another plugin. Offset pages may change. */
-    contributions(
-      query?: import("@read-aware/core").PluginContributionQuery,
-    ): Promise<import("@read-aware/core").PluginContributionPage>;
-    observeContributions(
-      query: import("@read-aware/core").PluginContributionQuery,
-      handler: PluginObservationHandler<import("@read-aware/core").PluginContributionPage>,
-      options?: { ruleId?: string },
-    ): PluginDisposable;
     /** Public installed metadata only, no settings, paths, secrets or raw errors. */
     list(
       query?: import("@read-aware/core").PluginDirectoryQuery,
@@ -3826,21 +3515,6 @@ export type PluginHostServices = {
     ): PluginDisposable;
   };
   maintenance: {
-    /** Maintenance 1.3: reveal native AI test controls; only the user's click starts inference. */
-    requestConnectionTest(options?: PluginCallOptions): Promise<import("@read-aware/core").ConnectionTestReceipt>;
-    /** Reveals a host backup button and awaits the user's click and file dialog.
-     * Both directions use the complete encrypted archive (host-only password);
-     * import adds host review and confirmation, then reload. Retired v1 JSON
-     * library backups are rejected. No passwords, bytes or paths are returned. */
-    requestBackup(
-      action: import("@read-aware/core").BackupAction,
-      options?: PluginCallOptions,
-    ): Promise<import("@read-aware/core").BackupReceipt>;
-    snapshot(): Promise<import("@read-aware/core").HostMaintenanceSnapshot>;
-    observe(
-      handler: PluginObservationHandler<import("@read-aware/core").HostMaintenanceSnapshot>,
-      options?: { ruleId?: string },
-    ): PluginDisposable;
     /** Reveals the host's controls only; export/send/install still require native user actions. */
     /** Maintenance 1.4 adds data-location: shows the directory in host UI, never returns its path or opens the file manager.
      * Also reveals updates/diagnostics/plugins/backup-import/backup-export/delete-data/ai-connection.
@@ -3848,18 +3522,6 @@ export type PluginHostServices = {
     openSettings(
       surface: import("@read-aware/core").HostMaintenanceSurface,
     ): ReturnType<import("@read-aware/core").HostMaintenancePort["openSettings"]>;
-    /** Requires service:network. Uses the host release feed; no caller-supplied URL or silent installation. */
-    checkForUpdates?(): Promise<import("@read-aware/core").HostMaintenanceSnapshot>;
-  };
-  /** Requires service:diagnostics. Counts or host-confirmed report outcomes only. */
-  diagnostics?: {
-    /** Diagnostics 1.2: opens host confirmation; a committed repair requires reload. */
-    requestProjectionRepair(options?: PluginCallOptions): Promise<import("@read-aware/core").ProjectionRepairReceipt>;
-    requestReport(
-      action: import("@read-aware/core").DiagnosticsReportAction,
-      options?: PluginCallOptions,
-    ): Promise<import("@read-aware/core").DiagnosticsReportReceipt>;
-    verifyProjections(options?: PluginCallOptions): Promise<import("@read-aware/core").ProjectionVerification>;
   };
   resources: {
     /** Resources 1.4: reader-selected, read-only directory grants; four per activation, one hour.
@@ -3877,7 +3539,6 @@ export type PluginHostServices = {
     /** Resources 1.3: own local binary assets, retained across activations.
      * Only full backups include them; uninstall deletes them. No sync. */
     assets: {
-      policy(options?: PluginCallOptions): Promise<import("@read-aware/core").PluginAssetPolicy>;
       list(
         query?: import("@read-aware/core").PluginAssetQuery,
         options?: PluginCallOptions,
@@ -3907,14 +3568,10 @@ export type PluginHostServices = {
     /** Resources 1.1; requires library:read. No extraction/download when the cover is unavailable. */
     openCover?(bookId: string): Promise<import("@read-aware/core").ResourceRef | null>;
     create(options: import("@read-aware/core").ResourceCreateOptions): Promise<import("@read-aware/core").ResourceRef>;
-    stat(id: string): Promise<import("@read-aware/core").ResourceRef>;
     read(id: string, offset: number, length: number): Promise<import("@read-aware/core").ResourceChunk>;
     append(id: string, offset: number, data: Uint8Array | ArrayBuffer): Promise<import("@read-aware/core").ResourceRef>;
     commit(id: string): Promise<import("@read-aware/core").ResourceRef>;
     save(id: string, filename?: string): Promise<{ saved: boolean }>;
-    /** Resources 1.5: host confirmation then OS association for a temporary document/media copy.
-     * No edit-back, arbitrary program/path, or context bundles. True is dispatch, not rendering. */
-    openAssociated(id: string, options?: PluginCallOptions): Promise<{ opened: boolean }>;
     /** Also aborts uncommitted writes. */
     release(id: string): Promise<void>;
   };
@@ -3961,42 +3618,12 @@ export type PluginHostServices = {
       options?: PluginCallOptions,
     ): Promise<import("@read-aware/core").ChangesPage>;
   };
-  jobs: {
-    /** jobs 1.1: event-bound starts preserve their source through restart. Every
-     * causal event subscription must have a stable ruleId. Unnamed reactions
-     * and isolated service invocations cannot create saved jobs. */
-    start(
-      plan: import("@read-aware/core").DurableJobPlan,
-      options?: PluginCallOptions,
-    ): Promise<import("@read-aware/core").DurableJobSnapshot>;
-    get(id: string, options?: PluginCallOptions): Promise<import("@read-aware/core").DurableJobSnapshot>;
-    list(
-      query?: { offset?: number; limit?: number },
-      options?: PluginCallOptions,
-    ): Promise<{ jobs: import("@read-aware/core").DurableJobSnapshot[]; nextOffset: number | null }>;
-    control(
-      id: string,
-      action: import("@read-aware/core").DurableJobControl,
-      options?: PluginCallOptions,
-    ): Promise<import("@read-aware/core").DurableJobSnapshot>;
-  };
-  /** Local semantic transactions. Preview does not execute; commit consumes the
-   * frozen preview once. Query the receipt after an unknown response before retrying. */
-  transactions: {
-    preview(
-      operations: import("@read-aware/core").AtomicOperation[],
-      options?: PluginCallOptions,
-    ): Promise<import("@read-aware/core").AtomicPreview>;
-    commit(previewId: string, options?: PluginCallOptions): Promise<import("@read-aware/core").AtomicReceipt>;
-    previewUndo(receiptId: string, options?: PluginCallOptions): Promise<import("@read-aware/core").AtomicPreview>;
-    receipt(receiptId: string, options?: PluginCallOptions): Promise<import("@read-aware/core").AtomicReceipt | null>;
-  };
   session: {
-    /** Session 2.11: inspect host command permissions/workspace guards and plugin service contract/authority/capacity (Agent approval remains required), export metadata/save entry and clipboard/browser entry availability (no OS access probe), window support/capacity/target state, sync connection/credentials/provider, inference, book-targeted playback/mode, text preparation and graph prerequisites without executing
-     * or probing. Missing permission returns only the permission condition.
-     * Unknown remote health is not a local refusal or a success guarantee. */
+    /** Whether an operation this plugin may start would be refused right now, and why, without starting
+     * it or asking anything over the network. A missing permission answers with that condition alone.
+     * An unknown remote state is neither a refusal nor a promise. */
     operationAvailability(
-      query: import("@read-aware/core").OperationAvailabilityQuery,
+      query: import("@read-aware/core").PluginOperationAvailabilityQuery,
       options?: PluginCallOptions,
     ): Promise<import("@read-aware/core").OperationAvailability>;
     /** Fresh non-sensitive metadata; contains no reading or account state. */
@@ -4012,30 +3639,6 @@ export type PluginHostServices = {
     ): PluginDisposable;
   };
   network?: {
-    /** Network 2.0: this activation's immutable authorization and transport limits.
-     * `origins` holds the declared entries as written, subdomain patterns
-     * included. All-origins authorization is ["*"], not a guarantee of endpoint
-     * reachability. */
-    policy(): Promise<
-      PluginNetworkAccess & {
-        maxRedirects: number;
-        maxBodyBytes: number;
-        timeoutMs: number;
-        maxStreamBytes: number;
-        maxChunkBytes: number;
-        maxConcurrentRequests: number;
-        maxHostConcurrentRequests: number;
-        cumulative: {
-          windowMs: number;
-          maxOwnerRequests: number;
-          maxHostRequests: number;
-          maxOwnerBytes: number;
-          maxHostBytes: number;
-          maxOwners: number;
-        };
-        retry: { maxRetries: number; baseDelayMs: number; maxDelayMs: number; statuses: readonly number[] };
-      }
-    >;
     /** Native HTTP; Request/init semantics and cancellation survive the Worker bridge.
      * Bodies are buffered up to 64 MiB per direction. Calls have a 120s deadline;
      * an abort does not undo a remote side effect already committed by the server.
@@ -4077,20 +3680,6 @@ export type PluginHostServices = {
     closeStream(id: string): Promise<void>;
   };
   llm?: {
-    /** Plugin inference limits, not billing quotas. maxOutputTokensLimit since 1.3. */
-    policy(): Promise<{
-      defaultTimeoutMs: number;
-      maxTimeoutMs: number;
-      perPluginLimit: number;
-      appLimit: number;
-      maxOutputTokensLimit: number;
-      maxImageCount: number;
-      maxImageBytes: number;
-      maxImageTotalBytes: number;
-      maxTotalOutputTokensLimit: number;
-      maxOutputCharsLimit: number;
-      maxInputChars: number;
-    }>;
     ask(input: PluginInferenceInput & { schema?: never; onText?: (delta: string) => void }): Promise<string>;
     ask(input: PluginInferenceInput & { schema: Record<string, unknown>; onText?: never }): Promise<unknown>;
     /** llm 1.3: same execution as ask, with per-attempt metadata on success.
@@ -4101,18 +3690,6 @@ export type PluginHostServices = {
     askDetailed(
       input: PluginInferenceInput & { schema: Record<string, unknown>; onText?: never },
     ): Promise<import("@read-aware/core").InferenceResult>;
-    /** llm 1.6: last 64 named requests in this plugin's local private storage.
-     * Initial metadata commits before inference dispatch; no prompt/output is retained.
-     * Includes backup/rollback and uninstall cleanup, not roaming or billing history.
-     * requestAvailable identifies this activation's handle. An older unsettled record
-     * has interrupted=true: status is last observed, not proof it still runs remotely.
-     * No automatic retry/resume; historical IDs cannot control another activation.
-     * Late terminal usage is persisted; unknown/evicted IDs return null. */
-    getRequest(requestId: string): Promise<import("@read-aware/core").InferenceRequestReceipt | null>;
-    listRequests(): Promise<import("@read-aware/core").InferenceRequestReceipt[]>;
-    /** Requests cancellation independently of the ask RPC. The returned snapshot
-     * may still be running; query again for its outcome and provider settlement. */
-    cancelRequest(requestId: string): Promise<import("@read-aware/core").InferenceRequestReceipt | null>;
   };
   clipboard?: {
     writeText(text: string): Promise<void>;

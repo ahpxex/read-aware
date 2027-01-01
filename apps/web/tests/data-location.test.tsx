@@ -116,8 +116,6 @@ if (process.env.DATA_LOCATION_CASE === "1") {
   test("the real settings group displays paths only to the user, actor navigation never clicks Reveal, and retirement blocks late navigation", async () => {
     const f = environment(),
       gate = Promise.withResolvers<void>();
-    // The actor promoted below recovers its durable jobs; it has none.
-    f.native.answer("durable_job_list", []);
     const navigate = spyOn(workspace, "navigate").mockResolvedValue({ status: "completed" } as never);
     const actor = buildPluginContext(
       {

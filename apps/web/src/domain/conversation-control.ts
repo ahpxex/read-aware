@@ -1,4 +1,3 @@
-import { observeSnapshot } from "./snapshot-observation";
 import { actorFromEvent, copyEventCause, causalActor, type DomainActor } from "../platform/domain-actor";
 import {
   AppError,
@@ -41,42 +40,6 @@ export function conversationSnapshot(): ConversationRuntimeSnapshot {
     sessions: conversationRuntime.snapshot(),
   });
 }
-let observers = 0;
-export function observeConversations(
-  handler: (value: ConversationRuntimeSnapshot, source: object) => unknown,
-  origin: DomainActor = "system",
-  lifetime?: AbortSignal,
-) {
-  lifetime?.throwIfAborted();
-  if (typeof handler !== "function") throw new AppError("ui/invalid-target", "Expected conversation observer");
-  if (observers >= 64) throw new AppError("ui/observer-limit", "Too many conversation observers");
-  observers++;
-  let stopped = false,
-    off: () => void;
-  try {
-    off = observeSnapshot(
-      conversationSnapshot,
-      (notify) => conversationRuntime.observe(notify),
-      handler,
-      (error) => log.warn("Conversation observer failed", error),
-      origin,
-    );
-  } catch (error) {
-    observers--;
-    throw error;
-  }
-  const stop = () => {
-    if (stopped) return;
-    stopped = true;
-    observers--;
-    off();
-    lifetime?.removeEventListener("abort", stop);
-  };
-  lifetime?.addEventListener("abort", stop, { once: true });
-  if (lifetime?.aborted) stop();
-  return stop;
-}
-
 /** What a delete took out of a conversation, for `restore`. */
 export type DeletedConversation = Readonly<{
   target: ConversationTarget;

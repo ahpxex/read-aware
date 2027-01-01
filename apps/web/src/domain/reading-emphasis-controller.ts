@@ -14,7 +14,6 @@ import {
 import {
   actorFromEvent,
   causalActor,
-  copyEventCause,
   mergeEventCauses,
   stampEventCause,
   type DomainActor,
@@ -45,7 +44,6 @@ export class ReadingEmphasisController {
   private binding?: Binding;
   private entries = new Map<string, Entry>();
   private pending = new Set<Pending>();
-  private observers = new Map<object, Set<(value: ReadingEmphasisSnapshot[]) => unknown>>();
   private revision = 0;
   private sources = new WeakMap<object, object>();
   constructor(
@@ -102,7 +100,6 @@ export class ReadingEmphasisController {
           this.entries.delete(id);
         }
       if (removed.length) this.changed(owner, actorFromEvent(mergeEventCauses(removed, {})));
-      this.observers.delete(owner);
       this.sources.delete(owner);
     };
     lifetime?.addEventListener("abort", dispose, { once: true });
@@ -110,17 +107,6 @@ export class ReadingEmphasisController {
       list: (): ReadingEmphasisSnapshot[] => {
         assertLive();
         return this.list(owner);
-      },
-      observe: (handler: (value: ReadingEmphasisSnapshot[]) => unknown) => {
-        assertLive();
-        const set = this.observers.get(owner) ?? new Set();
-        set.add(handler);
-        this.observers.set(owner, set);
-        this.deliver(owner, handler);
-        return () => {
-          set.delete(handler);
-          if (!set.size) this.observers.delete(owner);
-        };
       },
       put: (
         input: ReadingEmphasisWrite,
@@ -283,15 +269,5 @@ export class ReadingEmphasisController {
   }
   private changed(owner: object, origin: DomainActor): void {
     this.sources.set(owner, stampEventCause({}, origin));
-    for (const handler of [...(this.observers.get(owner) ?? [])]) this.deliver(owner, handler);
-  }
-  private deliver(owner: object, handler: (value: ReadingEmphasisSnapshot[]) => unknown): void {
-    try {
-      Promise.resolve(
-        handler(copyEventCause(this.sources.get(owner) ?? this.reading.snapshot(), this.list(owner))),
-      ).catch(this.report);
-    } catch (error) {
-      this.report(error);
-    }
   }
 }

@@ -86,7 +86,6 @@ function fixture(grant: PluginBookAccess = { mode: "current" }, write = true) {
       state: "unknown",
       conditions: [],
     }),
-    observe: () => () => {},
   };
   const api = scopePluginWorkspace(host, commands, policy, lifecycle, reader, write, true);
   return {

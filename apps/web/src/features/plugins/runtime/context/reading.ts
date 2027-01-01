@@ -27,12 +27,18 @@ export function installReadingDomain(
     trackedOn,
   } = kit;
   ctx.domains.reading = {
-    queries: reading.queries,
+    queries: {
+      session: reading.queries.session,
+      stats: {
+        forBook: reading.queries.stats.forBook,
+        list: reading.queries.stats.list,
+        overview: reading.queries.stats.overview,
+        time: reading.queries.stats.time,
+      },
+    },
     events: {
       subscribe: trackedOn(reading.events.subscribe),
       observeSession: (handler) => track(() => ({ dispose: reading.events.observeSession(handler) })),
-      observeEmphasis: (handler) => track(() => ({ dispose: reading.events.observeEmphasis(handler) })),
-      observeTime: (query, handler) => track(() => ({ dispose: reading.events.observeTime(query, handler) })),
     },
   };
   if (reading.commands) {
@@ -301,16 +307,6 @@ export function installReadingDomain(
     };
     ctx.domains.reading = restrictSurface<PluginReadingDomain>(lifecycle, "domains.reading", {
       queries: {
-        emphasis: restricted.read(() =>
-          scopedCurrentRead(
-            "reading.queries.emphasis",
-            () => rawQueries.emphasis(),
-            undefined,
-            (emphasis) => {
-              for (const item of emphasis) objectAccess.assertReturnedBook(item.bookId, "reading.queries.emphasis");
-            },
-          ),
-        ),
         session: restricted.read(() =>
           scopedCurrentRead("reading.queries.session", () => rawQueries.session(), undefined, verifySession),
         ),
@@ -330,20 +326,6 @@ export function installReadingDomain(
                   objectAccess.assertReturnedBook(value.nextCursor.bookId, "reading.queries.stats.time");
                 for (const item of value.pending)
                   objectAccess.assertReturnedBook(item.bookId, "reading.queries.stats.time");
-              },
-            );
-          }),
-          insights: restricted.read((query) => {
-            if (!query?.bookId) throw pluginObjectAccessDenied("reading.queries.stats.insights");
-            return scopedRead(
-              query.bookId,
-              "reading.queries.stats.insights",
-              () => rawQueries.stats.insights(query),
-              undefined,
-              (value) => {
-                objectAccess.assertReturnedBook(value.bookId, "reading.queries.stats.insights");
-                if (value.achievements.mostReadBookId)
-                  objectAccess.assertReturnedBook(value.achievements.mostReadBookId, "reading.queries.stats.insights");
               },
             );
           }),
@@ -375,42 +357,6 @@ export function installReadingDomain(
                 return;
               }
               return handler(snapshot);
-            }),
-          });
-        }),
-        observeEmphasis: restricted.observe((handler) => {
-          objectAccess.assertBook(currentBook().bookId ?? "", "reading.events.observeEmphasis");
-          return () => ({
-            dispose: reading.events.observeEmphasis((snapshot) => {
-              try {
-                for (const item of snapshot)
-                  objectAccess.assertReturnedBook(item.bookId, "reading.events.observeEmphasis");
-              } catch (error) {
-                log.debug("reading emphasis outside book grant", error);
-                return;
-              }
-              return handler(snapshot);
-            }),
-          });
-        }),
-        observeTime: restricted.observe((query, handler) => {
-          if (!query?.bookId) throw pluginObjectAccessDenied("reading.events.observeTime");
-          const bookId = query.bookId;
-          objectAccess.assertBook(bookId, "reading.events.observeTime");
-          return () => ({
-            dispose: reading.events.observeTime(query, (event) => {
-              try {
-                objectAccess.assertBook(bookId, "reading.events.observeTime");
-                if (event.status === "ready") {
-                  objectAccess.assertReturnedBook(event.snapshot.bookId, "reading.events.observeTime");
-                  if (event.snapshot.nextCursor)
-                    objectAccess.assertReturnedBook(event.snapshot.nextCursor.bookId, "reading.events.observeTime");
-                }
-              } catch (error) {
-                log.debug("reading time outside book grant", error);
-                return;
-              }
-              return handler(event);
             }),
           });
         }),

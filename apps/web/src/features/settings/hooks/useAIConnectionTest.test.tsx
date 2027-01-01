@@ -8,7 +8,7 @@ import { workspace } from "@/services/workspace";
 import { nativeConnectionTest } from "../lib/test-ai-connection";
 import { useAIConnectionTest } from "./useAIConnectionTest";
 import { useMaintenanceSurface } from "./useMaintenanceSurface";
-import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import { hostMaintenance } from "@/services/maintenance";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.AI_TEST_FLOW_CASE === "1") {
@@ -35,19 +35,6 @@ if (process.env.AI_TEST_FLOW_CASE === "1") {
       return response;
     });
     const navigate = spyOn(workspace, "navigate").mockResolvedValue({ status: "completed" } as never);
-    const actor = buildPluginContext(
-      {
-        id: "test-flow",
-        name: "Test",
-        version: "1",
-        schemaVersion: 1,
-        requires: { services: { maintenance: "^1.3.0" } },
-        permissions: [],
-      },
-      "1",
-      [],
-    );
-    actor.lifecycle.promote();
     let flow!: ReturnType<typeof useAIConnectionTest>;
     function Harness() {
       const ref = useMaintenanceSurface("ai-connection");
@@ -62,7 +49,7 @@ if (process.env.AI_TEST_FLOW_CASE === "1") {
     }
     const root = createRoot(dom.window.document.getElementById("root")!);
     const tick = () => Bun.sleep(0);
-    const request = () => actor.context.services.maintenance.requestConnectionTest();
+    const request = () => hostMaintenance.requestConnectionTest();
     try {
       await initI18n("en");
       shell = installNativeShell();
@@ -94,7 +81,7 @@ if (process.env.AI_TEST_FLOW_CASE === "1") {
       }
       const abort = new AbortController();
       await act(async () => {
-        pending = actor.context.services.maintenance.requestConnectionTest({ signal: abort.signal });
+        pending = hostMaintenance.requestConnectionTest(abort.signal);
         await tick();
       });
       const cancelled = pending.catch((error) => error);
@@ -164,10 +151,7 @@ if (process.env.AI_TEST_FLOW_CASE === "1") {
         root.unmount();
       });
       expect(await pending).toEqual({ action: "test", status: "cancelled" });
-      actor.lifecycle.stop();
-      expect(() => request()).toThrow();
     } finally {
-      actor.lifecycle.stop();
       native.mockRestore();
       navigate.mockRestore();
       dom.window.close();

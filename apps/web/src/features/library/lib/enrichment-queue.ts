@@ -45,24 +45,6 @@ export class EnrichmentQueue {
   private waiting: Queued[] = [];
   private waitingIdle: Queued[] = [];
   private draining = false;
-  private listeners = new Set<(bookId: string, source: object) => void>();
-  observe(handler: (bookId: string, source: object) => void): () => void {
-    this.listeners.add(handler);
-    return () => {
-      this.listeners.delete(handler);
-    };
-  }
-  private changed(entry: Entry) {
-    stampEventCause(entry.job, entry.request.origin);
-    const source = copyEventCause(entry.job, { ...entry.job });
-    for (const listener of this.listeners) {
-      try {
-        listener(entry.request.bookId, source);
-      } catch (error) {
-        this.report(error);
-      }
-    }
-  }
   constructor(
     private run: Work,
     private report: (error: unknown) => void,
@@ -87,7 +69,7 @@ export class EnrichmentQueue {
     const start = async () => {
       job.phase = "running";
       job.startedAt = this.now();
-      this.changed(entry);
+      stampEventCause(entry.job, entry.request.origin);
       try {
         const result = await work(accepted);
         job.reason = result.reason;
@@ -99,7 +81,7 @@ export class EnrichmentQueue {
       } finally {
         job.finishedAt = this.now();
         this.retire(request.bookId);
-        this.changed(entry);
+        stampEventCause(entry.job, entry.request.origin);
       }
       settled.resolve(copyEventCause(job, { ...job }));
     };
@@ -114,7 +96,7 @@ export class EnrichmentQueue {
         queueMicrotask(() => void this.drain());
       }
     }
-    this.changed(entry);
+    stampEventCause(entry.job, entry.request.origin);
     return entry;
   }
 
@@ -140,7 +122,7 @@ export class EnrichmentQueue {
     waiting.cover ||= request.cover;
     waiting.metadata ||= request.metadata;
     waiting.fields ||= request.fields;
-    this.changed(entry);
+    stampEventCause(entry.job, entry.request.origin);
   }
 
   /** `start` reports its own failures and never rejects, so neither does this. */

@@ -1,9 +1,7 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import type { BookTextTaskSnapshot } from "@read-aware/core";
-import type { PluginPermission } from "@read-aware/plugin-types";
 import { BookTextTaskOwner } from "../features/library/lib/book-text-tasks";
 import { createBookTextPort } from "../features/ai/agent/ports/book-text-port";
-import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -34,25 +32,8 @@ const task: BookTextTaskSnapshot = {
     progress: null,
   },
 };
-function plugin(permission: PluginPermission) {
-  const runtime = buildPluginContext(
-    {
-      id: "text-control",
-      name: "Text",
-      version: "1.0.0",
-      schemaVersion: 1,
-      permissions: [permission],
-      requires: { domains: { library: "^1.22.0" } },
-    },
-    "0.5.4",
-    [],
-  );
-  runtime.lifecycle.promote();
-  cleanups.push(() => runtime.lifecycle.stop());
-  return runtime;
-}
 
-test("Agent and authorized plugin task controls use the same owner seam and retirement guard", async () => {
+test("the Agent pauses, resumes and orders the preparation of a book's text as itself", async () => {
   const priority = own(
     spyOn(BookTextTaskOwner.prototype, "setPriority").mockReturnValue({ ...task, priority: "background" }),
   );
@@ -60,30 +41,11 @@ test("Agent and authorized plugin task controls use the same owner seam and reti
   const resume = own(
     spyOn(BookTextTaskOwner.prototype, "resume").mockReturnValue({ ...task, status: "running", revision: 3 }),
   );
-  expect(plugin("library:read").context.domains.library!.commands).toBeUndefined();
-  const writer = plugin("library:write"),
-    commands = writer.context.domains.library!.commands!.books;
   const agent = createBookTextPort().preparation!;
   expect(await agent.setPriority("book", "task", "background")).toMatchObject({ priority: "background" });
-  expect(await commands.setTextTaskPriority("book", "task", "background")).toMatchObject({ priority: "background" });
-  expect(priority.mock.calls).toEqual([
-    ["book", "task", "background", "agent"],
-    ["book", "task", "background", "plugin:text-control"],
-  ]);
   expect(await agent.pause("book", "task")).toEqual(task);
-  expect(await commands.pauseTextTask("book", "task")).toEqual(task);
   expect(await agent.resume("book", "task")).toMatchObject({ status: "running", revision: 3 });
-  expect(await commands.resumeTextTask("book", "task")).toMatchObject({ status: "running", revision: 3 });
-  expect(pause.mock.calls).toEqual([
-    ["book", "task", "agent"],
-    ["book", "task", "plugin:text-control"],
-  ]);
-  expect(resume.mock.calls).toEqual([
-    ["book", "task", "agent"],
-    ["book", "task", "plugin:text-control"],
-  ]);
-  writer.lifecycle.stop();
-  expect(() => commands.setTextTaskPriority("book", "task", "normal")).toThrow();
-  expect(() => commands.resumeTextTask("book", "task")).toThrow();
-  expect(resume).toHaveBeenCalledTimes(2);
+  expect(priority.mock.calls).toEqual([["book", "task", "background", "agent"]]);
+  expect(pause.mock.calls).toEqual([["book", "task", "agent"]]);
+  expect(resume.mock.calls).toEqual([["book", "task", "agent"]]);
 });

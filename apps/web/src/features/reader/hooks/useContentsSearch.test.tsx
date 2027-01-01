@@ -49,8 +49,6 @@ beforeEach(async () => {
   app = await installAppDom();
   // The virtual book registry is written through local settings.
   app.native.answer("set_kv", null).answer("delete_kv", null);
-  // A promoted plugin recovers its durable jobs; this feed has none.
-  app.native.answer("durable_job_list", []);
   // No text of the book is stored yet, so the search reads every section.
   app.native.answer("book_text_state", null);
   restoreEngine = await installContentEngine(app.window);

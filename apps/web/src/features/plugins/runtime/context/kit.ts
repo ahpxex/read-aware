@@ -1,13 +1,10 @@
-import { createPluginJobs } from "../plugin-jobs";
 import { createPluginChanges } from "../plugin-changes";
-import { createPluginTransactions } from "../plugin-transactions";
 import type { PluginServiceParticipant } from "../plugin-services";
 import type { DomainActorOwners } from "@/domain/actor-owners";
 import { PluginEventReactions } from "../plugin-event-reactions";
 import type { DomainActor } from "@/platform/domain-actor";
 import type { PluginActionRegistration, PluginCallOptions } from "@read-aware/plugin-types";
 import { pluginOperationSignal } from "../plugin-call-options";
-import { readerReferencePreview } from "@/services/reader-reference-preview";
 import {
   AppError,
   domainGrantsFromPermissions,
@@ -22,7 +19,6 @@ import { pluginAssetUrl } from "../plugin-backend";
 import { registerPluginImageOwner } from "@/features/plugins/lib/plugin-image-owner";
 import { registerPluginDrawingOwner } from "@/features/plugins/lib/plugin-drawing";
 import { registerPluginFileDropOwner } from "@/features/plugins/lib/plugin-file-drop";
-import { createBookImportTasks } from "@/domain/library-import-tasks";
 import { createActorDomainView, createSettingsDomain, type DomainEventSubscribe } from "@/domain";
 import type {
   PluginBookAccess,
@@ -175,12 +171,6 @@ export function createPluginActivationKit(
     verify?: (value: T) => void,
     fenceOptions?: PluginBookAccessFenceOptions,
   ) => fencedCommand(null, operation, run, options, signalAware, verify, fenceOptions);
-  const referencePreviewOwner = {};
-  lifecycle.signal.addEventListener(
-    "abort",
-    () => lifecycle.trackCleanup(readerReferencePreview.release(referencePreviewOwner)),
-    { once: true },
-  );
   const resources = createResourceOwner(authorizeBook, (ref, bookId) => {
     if (bookId !== undefined) authorizeBook(bookId);
     if (ref.source === "book" && bookId === undefined) {
@@ -189,9 +179,6 @@ export function createPluginActivationKit(
   });
   lifecycle.signal.addEventListener("abort", () => lifecycle.trackCleanup(resources.dispose()), { once: true });
   registerPluginFileDropOwner(lifecycle.signal, pluginNameText(manifest), resources);
-  const importTasks = createBookImportTasks(resources, selfOrigin, lifecycle.signal, (work) =>
-    lifecycle.trackCleanup(work),
-  );
   registerPluginImageOwner(lifecycle.signal, (id, signal) => {
     lifecycle.assertActive("views.image");
     return resources.imagePreview(id, signal);
@@ -210,15 +197,12 @@ export function createPluginActivationKit(
   };
   const owners: DomainActorOwners = {};
   const documentObserver = new PluginDocumentObserver(manifest.id, lifecycle);
-  const transactionBudget = { pending: 0 };
   const logging = createPluginLogging(manifest.id, manifest.version, lifecycle);
   const scopedWorkspaceState = { revision: 0 };
-  const scopedConversationState = { revision: 0 };
   // Built once per activation and shared by every actor's context.
   const lazy: {
     network?: PluginContext["services"]["network"];
     llm?: PluginContext["services"]["llm"];
-    jobs?: ReturnType<typeof createPluginJobs>;
   } = {};
   const reactions = new PluginEventReactions(selfOrigin, lifecycle.signal);
   lifecycle.signal.addEventListener("abort", () => lifecycle.trackCleanup(reactions.drain()), { once: true });
@@ -252,16 +236,12 @@ export function createPluginActivationKit(
     scopedCurrentRead,
     scopedCommand,
     scopedCurrentCommand,
-    referencePreviewOwner,
     resources,
-    importTasks,
     activationLifecycle,
     owners,
     documentObserver,
-    transactionBudget,
     logging,
     scopedWorkspaceState,
-    scopedConversationState,
     reactions,
     contributionHandles,
     serviceParticipant,
@@ -272,21 +252,10 @@ export function createPluginActivationKit(
 export type PluginActivationKit = ReturnType<typeof createPluginActivationKit>;
 
 /** What one actor's context is built from: the activation plus the domain view,
- * settings, transactions and tracking bound to that actor. */
+ * settings and tracking bound to that actor. */
 export function createPluginActorKit(activation: PluginActivationKit, operationActor: DomainActor) {
-  const {
-    manifest,
-    serviceInvocation,
-    permissions,
-    selfOrigin,
-    lifecycle,
-    objectAccess,
-    owners,
-    documentObserver,
-    transactionBudget,
-    contributionHandles,
-    lazy,
-  } = activation;
+  const { manifest, permissions, selfOrigin, lifecycle, objectAccess, owners, documentObserver, contributionHandles } =
+    activation;
   // Installed by the workspace facet once the library domain is granted.
   const availability: {
     command?: (
@@ -310,24 +279,6 @@ export function createPluginActorKit(activation: PluginActivationKit, operationA
     discover: [...(requestedSettings.discover ?? []), ...ownSettingsPaths],
     read: [...(requestedSettings.read ?? []), ...ownSettingsPaths],
     write: [...(requestedSettings.write ?? []), ...ownSettingsPaths],
-  };
-  let transactionSession: ReturnType<typeof createPluginTransactions> | undefined;
-  const transactions = () =>
-    (transactionSession ??= createPluginTransactions(
-      manifest,
-      objectAccess,
-      lifecycle,
-      documentObserver,
-      operationActor,
-      settingsAccess,
-      transactionBudget,
-    ));
-  if (operationActor === selfOrigin && !serviceInvocation)
-    lazy.jobs ??= createPluginJobs(manifest, objectAccess, lifecycle, transactions(), operationActor);
-  const jobs = () => {
-    if (serviceInvocation || !lazy.jobs)
-      throw new AppError("plugin/permission-denied", "Persistent jobs require an activation owner");
-    return lazy.jobs;
   };
   const transactionCall = <T>(perform: () => Promise<T>): Promise<T> => {
     const pending = perform();
@@ -390,8 +341,6 @@ export function createPluginActorKit(activation: PluginActivationKit, operationA
     documents,
     domain,
     settingsAccess,
-    transactions,
-    jobs,
     transactionCall,
     settingsDomain,
     changes,

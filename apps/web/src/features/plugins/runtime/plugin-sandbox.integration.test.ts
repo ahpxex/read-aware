@@ -169,16 +169,16 @@ test("real Worker preserves and snapshots explicit safe retry options across req
 });
 
 test("real Worker binds an existing contribution handle and awaits source-aware retirement acknowledgement", async () => {
-  const s = sandbox("contribution-observation-reaction", "event-reaction-probe.ts", {
+  const s = sandbox("storage-change-reaction", "event-reaction-probe.ts", {
     shape: {
       domains: {},
-      services: { plugins: { observeContributions: "fn" } },
+      services: { storage: { onChange: "fn" } },
       contributions: { commands: { register: "fn" } },
     },
   });
   const command = await s.next((message) => message.method === "contributions.commands.register");
-  const subscription = await s.next((message) => message.method === "services.plugins.observeContributions");
-  const callback = (data(subscription.args!) as [object, () => string])[1]();
+  const subscription = await s.next((message) => message.method === "services.storage.onChange");
+  const callback = (data(subscription.args!) as [() => string])[0]();
   s.worker.postMessage({ t: "result", id: command.id, ok: true, value: null, disposable: "command" });
   s.worker.postMessage({ t: "result", id: subscription.id, ok: true, value: null, disposable: "observer" });
   await s.next((message) => message.t === "ready");
@@ -188,7 +188,7 @@ test("real Worker binds an existing contribution handle and awaits source-aware 
     t: "invoke",
     id: 940,
     handle: callback,
-    args: [{ contributions: [], total: 0, offset: 0, nextOffset: null }, { reaction }],
+    args: [{ kind: "changed" }, { reaction }],
   });
   const update = await s.next((message) => message.method === "$registration.updateState");
   expect((update as unknown as { reaction: unknown }).reaction).toEqual(reaction);
@@ -210,7 +210,7 @@ test("real Worker binds an existing contribution handle and awaits source-aware 
     t: "invoke",
     id: 941,
     handle: callback,
-    args: [{ contributions: [], total: 0, offset: 0, nextOffset: null }, { reaction }],
+    args: [{ kind: "changed" }, { reaction }],
   });
   const expired = await s.next((message) => message.method === "$registration.updateState");
   s.worker.postMessage({
@@ -386,21 +386,27 @@ test("real Worker annotation observations bind conditional edits across await wi
   expect(await s.next((message) => message.t === "result" && message.id === 937)).toMatchObject({ ok: true });
 });
 
-test("real Worker nullable image observations retain the host lease through a panel command", async () => {
+test("real Worker nullable workspace observations retain the host lease through a panel command", async () => {
   const s = sandbox("nullable-observation-reaction", "event-reaction-probe.ts", {
     shape: {
       domains: {},
-      services: { ui: { reader: { image: { observe: "fn" }, setPanel: "fn" } } },
+      services: { ui: { workspace: { observe: "fn" }, reader: { setPanel: "fn" } } },
       contributions: {},
     },
   });
-  const registration = await s.next((message) => message.method === "services.ui.reader.image.observe");
-  const args = data(registration.args!) as [() => string],
-    handle = args[0]();
-  s.worker.postMessage({ t: "result", id: registration.id, ok: true, value: null, disposable: "image-subscription" });
+  const registration = await s.next((message) => message.method === "services.ui.workspace.observe");
+  const args = data(registration.args!) as [object, () => string],
+    handle = args[1]();
+  s.worker.postMessage({
+    t: "result",
+    id: registration.id,
+    ok: true,
+    value: null,
+    disposable: "workspace-subscription",
+  });
   await s.next((message) => message.t === "ready");
   s.worker.postMessage({ t: "sync", patch: { phase: "active" } });
-  const reaction = { id: "image-lease", status: "ready" };
+  const reaction = { id: "workspace-lease", status: "ready" };
   s.worker.postMessage({ t: "invoke", id: 939, handle, args: [null, { reaction }] });
   const call = await s.next((message) => message.method === "services.ui.reader.setPanel");
   expect((call as unknown as { reaction: unknown }).reaction).toEqual(reaction);
@@ -615,25 +621,6 @@ test("Worker detailed inference carries a plain output cap and receives the meta
   expect(resultData(await s.next((message) => message.t === "result" && message.id === 900))).toMatchObject({
     ok: true,
     value: { toast: "ok:1" },
-  });
-});
-
-test("Worker cancelled inference can independently retrieve its named request receipt", async () => {
-  const s = await command("receipt", "llm-probe.ts");
-  const call = await s.next((message) => message.method === "services.llm.ask");
-  expect(data(call.args!)).toEqual([{ prompt: "probe", requestId: "probe-request" }]);
-  expect(await s.next((message) => message.t === "cancel")).toMatchObject({ id: call.id });
-  const query = await s.next((message) => message.method === "services.llm.getRequest");
-  expect(data(query.args!)).toEqual(["probe-request"]);
-  s.worker.postMessage({
-    t: "result",
-    id: query.id,
-    ok: true,
-    value: { requestId: "probe-request", status: "cancelled", settled: false },
-  });
-  expect(resultData(await s.next((message) => message.t === "result" && message.id === 900))).toMatchObject({
-    ok: true,
-    value: { toast: "cancelled:false" },
   });
 });
 

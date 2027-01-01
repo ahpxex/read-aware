@@ -6,17 +6,20 @@ import type { PluginActorKit } from "./kit";
 
 /** The conversations domain, scoped to the book grant when restricted. */
 export function installConversationsDomain(kit: PluginActorKit, ctx: PluginContext): void {
-  const { lifecycle, currentBook, objectAccess, scopedConversationState, operationActor, domain, track, trackedOn } =
-    kit;
+  const { lifecycle, currentBook, objectAccess, operationActor, domain, track, trackedOn } = kit;
   if (domain.conversations) {
     ctx.domains.conversations = {
       queries: {
-        ...domain.conversations.queries,
-        getInsights: (target) =>
-          lifecycle.read("conversations.getInsights", () => domain.conversations!.queries.getInsights(target)),
+        getBookThread: domain.conversations.queries.getBookThread,
+        listThreads: domain.conversations.queries.listThreads,
+        getThread: domain.conversations.queries.getThread,
+        runtime: () =>
+          lifecycle.read("conversations.runtime", async () => {
+            const { selectedGlobalThreadId, sessions } = await domain.conversations!.queries.runtime();
+            return { selectedGlobalThreadId, sessions };
+          }),
       },
       events: {
-        observeRuntime: (handler) => track(() => ({ dispose: domain.conversations!.events.observeRuntime(handler) })),
         observeInvalidation: (handler) =>
           track(() => ({ dispose: domain.conversations!.events.observeInvalidation(handler) })),
         subscribe: trackedOn(domain.conversations.events.subscribe),
@@ -27,10 +30,6 @@ export function installConversationsDomain(kit: PluginActorKit, ctx: PluginConte
               requestTurn: (request: import("@read-aware/core").ConversationTurnRequest) => {
                 lifecycle.assertActive("conversations.requestTurn");
                 return domain.conversations!.commands!.requestTurn(request, lifecycle.signal);
-              },
-              cancelTurnRequest: (id: string) => {
-                lifecycle.assertActive("conversations.cancelTurnRequest");
-                return domain.conversations!.commands!.cancelTurnRequest(id, lifecycle.signal);
               },
               createThread: () => {
                 lifecycle.assertActive("conversations.createThread");
@@ -43,10 +42,6 @@ export function installConversationsDomain(kit: PluginActorKit, ctx: PluginConte
               stop: (target: import("@read-aware/core").ConversationTarget) => {
                 lifecycle.assertActive("conversations.stop");
                 return domain.conversations!.commands!.stop(target, lifecycle.signal);
-              },
-              clear: (target: import("@read-aware/core").ConversationTarget) => {
-                lifecycle.assertActive("conversations.clear");
-                return domain.conversations!.commands!.clear(target, lifecycle.signal);
               },
             },
           }
@@ -71,7 +66,6 @@ export function installConversationsDomain(kit: PluginActorKit, ctx: PluginConte
         },
       },
       operationActor,
-      scopedConversationState,
     );
   }
 }

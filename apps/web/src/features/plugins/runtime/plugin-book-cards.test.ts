@@ -20,10 +20,8 @@ test("plugin book cards hydrate actual shelf metadata, enforce grants and preser
     libraryBookRow("a", { title: "Actual title", author: "Actual author", sourcePath: "/private/a" }),
     libraryBookRow("b", { title: "Second title" }),
   ];
-  const native = installNativeShell()
-    .answer("library_load", shelf)
-    // Promoting a plugin recovers its saved jobs: it has none.
-    .answer("durable_job_list", []);
+  const native = installNativeShell().answer("library_load", shelf);
+  // Promoting a plugin recovers its saved jobs: it has none.;
   const reads = () => native.callsTo("library_load").length;
   const actor = buildPluginContext({ ...manifest, permissions: ["agent:tools", "library:read"] }, "1", []);
   const denied = buildPluginContext({ ...manifest, id: "cards-denied", permissions: ["agent:tools"] }, "1", []);

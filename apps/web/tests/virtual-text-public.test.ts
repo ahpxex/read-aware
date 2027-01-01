@@ -9,7 +9,7 @@ import { libraryBookRow } from "./fixtures/native-rows";
 import { installNativeShell } from "./helpers/native-shell";
 import { createBookTextPort } from "@/features/ai/agent/ports/book-text-port";
 
-test("registered virtual content flows through public text tasks, plugin text state and Agent with invalidation and retirement fences", async () =>
+test("registered virtual content flows through the text a plugin has prepared, its text state and Agent with invalidation and retirement fences", async () =>
   withDom(async () => {
     const bookId = crypto.randomUUID(),
       registryKey = "read-aware-virtual-books";
@@ -40,8 +40,6 @@ test("registered virtual content flows through public text tasks, plugin text st
       )
       .answer("library_get_book", row)
       .answer("library_load", [row])
-      // Each promoted plugin recovers its durable jobs; these have none.
-      .answer("durable_job_list", [])
       .answer("set_kv", null)
       .answer("delete_kv", null);
     for (const command of BOOK_TEXT_COMMANDS)
@@ -89,25 +87,7 @@ test("registered virtual content flows through public text tasks, plugin text st
         book = library.queries.books;
       expect(await book.getTextState(bookId)).toMatchObject({ status: "unprepared", contentVersion: null });
       expect(loads).toBe(0);
-      const task = await library.commands!.books.prepareText(bookId);
-      await new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(() => reject(Error("Text task did not settle")), 2000);
-        library.events.observeTextTask(bookId, task.taskId, (state) => {
-          if (state.status === "completed") {
-            clearTimeout(timeout);
-            resolve();
-          }
-          if (state.status === "failed") {
-            clearTimeout(timeout);
-            reject(Error(state.errorCode));
-          }
-        });
-      });
-      expect((await book.listTextTaskHistory(bookId)).items[0]).toMatchObject({
-        requestAvailable: true,
-        interrupted: false,
-        snapshot: { status: "completed" },
-      });
+      expect(await library.commands!.books.prepareText(bookId)).toMatchObject({ bookId, status: "ready" });
       const indexed = await getPersistedBookTextIndex(bookId);
       expect(indexed!.chapters[0]!.hrefs).toEqual(["article"]);
       const agent = createBookTextPort();

@@ -1,6 +1,5 @@
 /**
- * `services.jobs` building a book's graph: the saved plan, the plugin's
- * grants, the graph task, the app's own agent runtime and the conditional
+ * The Agent's saved tasks building a book's graph: the saved plan, the graph task, the app's own agent runtime and the conditional
  * digest writes are the real ones. The store answers over IPC and the model
  * provider over the native HTTP client; a restart is a job record put back as
  * it was saved at that moment.
@@ -9,6 +8,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import type { BookGraphTaskOptions, DurableJobSnapshot } from "@read-aware/core";
 import { AI_CONFIG_KEY, saveAIConfig } from "@/features/ai/lib/ai-config";
 import { bindVirtualBook, unbindVirtualBook } from "@/features/plugins/lib/virtual-books";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 import type { EventRowWire } from "@/platform/domain-events";
 import { localKV } from "@/platform/local-store";
 import { hydrateSecrets, setSecretAsync } from "@/platform/secret-store";
@@ -18,7 +18,7 @@ import { withDom } from "@tests/helpers/foliate-dom";
 import { httpPluginRequest } from "@tests/helpers/http-plugin";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { installNativeShell, LostReply, type NativeCall, type NativeShell } from "@tests/helpers/native-shell";
-import { buildPluginContext } from "./plugin-context";
+import { agentJobs, stopAgentJobs } from "./jobs-port";
 
 let native: NativeShell;
 let store: AtomicStore;
@@ -199,12 +199,23 @@ afterEach(async () => {
   native.restore();
 });
 
-function plugin(id: string, permissions: string[]) {
+/** The Agent's tasks in one conversation, as a start of the app leaves them running. */
+function grapher() {
+  const jobs = agentJobs({ kind: "global", threadId: "grapher" });
+  stops.push(stopAgentJobs);
+  return { jobs, stop: stopAgentJobs };
+}
+type Jobs = ReturnType<typeof grapher>["jobs"];
+
+/** A book of three chapters, each a section a feed plugin provides. */
+const words = (chapter: number, edition = "first") =>
+  `Chapter ${chapter} of the ${edition} edition has enough prose in it to be extracted, kept and digested on its own.`;
+let edition = "first";
+function feed() {
   const runtime = buildPluginContext(
-    { id, name: id, version: "1", schemaVersion: 1, requires: {}, permissions: permissions as never },
+    { id: "feeds", name: "Feeds", version: "1", schemaVersion: 1, requires: {}, permissions: ["library:write"] },
     "1",
     [],
-    { mode: "all" },
   );
   runtime.lifecycle.promote();
   const stop = async () => {
@@ -212,24 +223,13 @@ function plugin(id: string, permissions: string[]) {
     await runtime.lifecycle.drainCleanups();
   };
   stops.push(stop);
-  return { context: runtime.context, jobs: runtime.context.services.jobs, stop };
-}
-type Jobs = ReturnType<typeof plugin>["jobs"];
-const grapher = () => plugin("grapher", ["library:read", "memory:write", "service:llm"]);
-
-/** A book of three chapters, each a section a feed plugin provides. */
-const words = (chapter: number, edition = "first") =>
-  `Chapter ${chapter} of the ${edition} edition has enough prose in it to be extracted, kept and digested on its own.`;
-let edition = "first";
-function feed() {
-  const owner = plugin("feeds", ["library:write"]);
-  owner.context.contributions.contentProviders.register({
+  runtime.context.contributions.contentProviders.register({
     id: "feed",
     load: async () => ({
       sections: [0, 1, 2].map((n) => ({ id: `s${n}`, title: `Part ${n}`, html: `<p>${words(n, edition)}</p>` })),
     }),
   });
-  return owner;
+  return { context: runtime.context, stop };
 }
 async function book(id: string) {
   edition = "first";
@@ -288,7 +288,7 @@ function exitAt(when: (data: Checkpoint) => boolean) {
     if (gone) throw { code: "jobs/conflict", message: "the app has exited" };
   };
 }
-/** Runs a job up to `exitAt`, then starts the app again: the feed and the plugin register anew. */
+/** Runs a job up to `exitAt`, then starts the app again: the feed registers anew. */
 async function restartedAt(bookId: string, when: (data: Checkpoint) => boolean, mode?: "rebuild") {
   const provider = await book(bookId);
   const first = grapher();
@@ -407,15 +407,15 @@ test("a run that left no plan behind is an unknown outcome until the reader resu
         data: { kind: "book.graph", bookId: "planless", ...data },
       },
     });
-    saved.leave("plugin:grapher", "started", { title: "Map", steps: [step] }, attempt({ taskId: "gone" }));
+    saved.leave("agent:global:grapher", "started", { title: "Map", steps: [step] }, attempt({ taskId: "gone" }));
     saved.leave(
-      "plugin:grapher",
+      "agent:global:grapher",
       "ended",
       { title: "Map", steps: [step] },
       attempt({ taskId: "gone", terminal: { status: "failed" } }),
     );
     saved.leave(
-      "plugin:grapher",
+      "agent:global:grapher",
       "done",
       { title: "Map", steps: [step] },
       attempt({ taskId: "gone", terminal: { status: "completed", taskId: "gone" } }),

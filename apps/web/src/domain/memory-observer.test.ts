@@ -50,10 +50,6 @@ test("observation validates and copies only supported bounded query authority", 
   expect(() => normalizeMemoryObservation({ kind: "page", query: { scopes: ["user"], offset: 20 } })).toThrow();
   expect(() => normalizeMemoryObservation({ kind: "profile", query: { offset: 2 } })).toThrow();
   expect(() => normalizeMemoryObservation({ kind: "profile", bookId: "b" } as never)).toThrow();
-  expect(normalizeMemoryObservation({ kind: "classification", bookId: "b" })).toEqual({
-    kind: "classification",
-    bookId: "b",
-  });
   expect(normalizeMemoryObservation({ kind: "search", query: { scopes: ["user", "user"], query: " x " } })).toEqual({
     kind: "search",
     query: { scopes: ["user"], query: "x", limit: 20 },
@@ -69,8 +65,7 @@ test("observation validates and copies only supported bounded query authority", 
     { kind: "bookGraph", bookId: "b", query: { names: ["Ada"], chapterIndex: 1 } },
     { kind: "bookGraph", bookId: "" },
     { kind: "bookGraph", bookId: "b", query: null },
-    { kind: "classification", bookId: "b", query: {} },
-    { kind: "classification", bookId: " " },
+    { kind: "classification", bookId: "b" },
   ]) {
     expect(() => normalizeMemoryObservation(input as never)).toThrow();
   }

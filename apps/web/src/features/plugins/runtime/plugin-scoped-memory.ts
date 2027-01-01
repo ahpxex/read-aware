@@ -1,19 +1,15 @@
 import {
   AppError,
-  contextBundleSelector,
-  normalizeBookClassification,
   normalizeBookGraphTaskOptions,
-  normalizeContextBundleHistoryQuery,
-  normalizeContextBundleReadQuery,
   normalizeMemoryMutation,
   normalizeMemoryPageQuery,
   normalizeMemoryQuery,
   validateMemoryId,
-  type ContextBundle,
-  type ContextBundleSelector,
   type MemoryObservationQuery,
   type MemoryObservationResult,
+  type BookGraphTaskOptions,
   type MemoryRecord,
+  type MemorySnapshot,
 } from "@read-aware/core";
 import { normalizeBookGraphQuery } from "@read-aware/agent";
 import type { PluginCallOptions, PluginContext } from "@read-aware/plugin-types";
@@ -26,12 +22,27 @@ import {
   type PluginBookAccessFence,
 } from "@/domain/plugin-object-access";
 import type { ResourceAccess } from "@/services/resource-access";
-import type { ResourceOwner } from "@/services/resource-owner";
 import { pluginOperationSignal } from "./plugin-call-options";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 import { restricted, restrictSurface, type RestrictedPolicy } from "./plugin-restricted-surface";
 
 type PluginMemory = NonNullable<PluginContext["domains"]["memory"]>;
+
+/** A memory as plugins get it: with the token a conditional change names. */
+export const memoryWithRevision = (snapshot: MemorySnapshot | null) =>
+  snapshot && { ...snapshot.memory, revision: snapshot.revision };
+
+export function graphRequest(input: unknown): { mode: "catch-up" | "rebuild"; options: BookGraphTaskOptions } {
+  if (input !== undefined && (!input || typeof input !== "object" || Array.isArray(input)))
+    throw new AppError("memory/invalid-input", "Invalid graph request");
+  const { rebuild, ...options } = (input ?? {}) as { rebuild?: unknown };
+  if (rebuild !== undefined && typeof rebuild !== "boolean")
+    throw new AppError("memory/invalid-input", "`rebuild` must be true or false");
+  return {
+    mode: rebuild ? "rebuild" : "catch-up",
+    options: normalizeBookGraphTaskOptions(Object.keys(options).length ? options : undefined),
+  };
+}
 
 /** Restrict the shared semantic memory API, including its asynchronous consumers.
  * Global profile/identity operations require an all-books grant; a book grant
@@ -40,7 +51,6 @@ export function scopePluginMemory(
   memory: NonNullable<ActorDomainView["memory"]>,
   policy: PluginBookAccessPolicy,
   lifecycle: PluginLifecycleController,
-  resources: ResourceOwner,
   canGenerate: boolean,
 ): PluginMemory {
   const denied = (operation: string): never => {
@@ -55,21 +65,6 @@ export function scopePluginMemory(
   const checkRecord = (record: MemoryRecord) => {
     scopeBook([record.scope]);
   };
-  const recipeBook = (selector: ContextBundleSelector) => {
-    if (selector.scope.kind !== "book") return denied("context");
-    policy.assertBook(selector.scope.id, "memory.context");
-    return selector.scope.id;
-  };
-  const checkBundle = (bundle: ContextBundle | null, selector: ContextBundleSelector) => {
-    if (
-      bundle &&
-      (bundle.content.kind !== selector.kind ||
-        bundle.content.scope.kind !== "book" ||
-        selector.scope.kind !== "book" ||
-        bundle.content.scope.id !== selector.scope.id)
-    )
-      denied("context result");
-  };
   const begin = (operation: string, bookId?: string) =>
     bookId !== undefined
       ? policy.beginBook(bookId, `memory.${operation}`)
@@ -82,26 +77,29 @@ export function scopePluginMemory(
     bookId: string | undefined,
     work: (access: ResourceAccess) => Promise<T>,
     options?: PluginCallOptions,
-    mode: "read" | "write" | "task" | "resource" = "read",
+    mode: "read" | "write" = "read",
   ): Promise<T> {
     lifecycle.assertActive(`memory.${operation}`);
     const caller = pluginOperationSignal(lifecycle.signal, options);
-    // Tasks and resources keep the access past the call; an admitted long task
-    // must not survive a rejected handoff, which runFenced cancels.
     return runFenced(
       begin(operation, bookId),
       (access) =>
-        mode === "read" || mode === "resource"
-          ? lifecycle.read(`memory.${operation}`, () => work(access), access.signal)
-          : work(access),
-      { signals: [caller], retain: mode === "task" || mode === "resource" },
+        mode === "read" ? lifecycle.read(`memory.${operation}`, () => work(access), access.signal) : work(access),
+      { signals: [caller] },
     );
   }
 
+  const inspect = (id: string) => {
+    validateMemoryId(id);
+    return run("get", undefined, async (access) => {
+      const snapshot = await memory.queries.inspect(id, access.signal);
+      access.signal.throwIfAborted();
+      if (snapshot) checkRecord(snapshot.memory);
+      return snapshot;
+    });
+  };
   const queryPolicy: RestrictedPolicy<PluginMemory["queries"]> = {
     profile: restricted.deny,
-    profileContext: restricted.deny,
-    entities: restricted.deny,
     search: restricted.read((input) => {
       const query = normalizeMemoryQuery(input),
         bookId = scopeBook(query.scopes);
@@ -122,102 +120,24 @@ export function scopePluginMemory(
         return page;
       });
     }),
-    inspect: restricted.read((id) => {
-      validateMemoryId(id);
-      return run("inspect", undefined, async (access) => {
-        const snapshot = await memory.queries.inspect(id, access.signal);
-        access.signal.throwIfAborted();
-        if (snapshot) checkRecord(snapshot.memory);
-        return snapshot;
-      });
-    }),
-    classification: restricted.read((bookId) =>
-      run("classification", bookId, async (access) => {
-        const snapshot = await memory.queries.classification(bookId, access.signal);
-        access.signal.throwIfAborted();
-        if (snapshot && snapshot.bookId !== bookId) denied("classification result");
-        return snapshot;
-      }),
-    ),
+    get: restricted.read(async (id) => memoryWithRevision(await inspect(id))),
     bookGraph: restricted.read((bookId, input) => {
       const query = normalizeBookGraphQuery(input ?? {});
       return run("bookGraph", bookId, () => memory.queries.bookGraph(bookId, query));
     }),
-    getGraphTask: restricted.read((bookId, taskId) =>
-      run("getGraphTask", bookId, async (access) => {
-        const task = await memory.queries.getGraphTask(bookId, taskId);
-        access.signal.throwIfAborted();
-        if (task.bookId !== bookId) denied("getGraphTask result");
-        return task;
-      }),
-    ),
-    listGraphTasks: restricted.read((bookId) =>
-      run("listGraphTasks", bookId, async (access) => {
-        const tasks = await memory.queries.listGraphTasks(bookId);
-        access.signal.throwIfAborted();
-        if (tasks.some((task) => task.bookId !== bookId)) denied("listGraphTasks result");
-        return tasks;
-      }),
-    ),
-    context: {
-      history: restricted.read((input, options) => {
-        const query = normalizeContextBundleHistoryQuery(input),
-          bookId = recipeBook(query);
-        return run(
-          "context.history",
-          bookId,
-          (access) => memory.queries.context.history(query, access.signal),
-          options,
-        );
-      }),
-      read: restricted.read((input, options) => {
-        const query = normalizeContextBundleReadQuery(input),
-          bookId = recipeBook(query);
-        return run(
-          "context.read",
-          bookId,
-          async (access) => {
-            const bundle = await memory.queries.context.read(query, access.signal);
-            access.signal.throwIfAborted();
-            checkBundle(bundle, query);
-            return bundle;
-          },
-          options,
-        );
-      }),
-      export: restricted.read((input, options) => {
-        const query = normalizeContextBundleReadQuery(input),
-          bookId = recipeBook(query);
-        // ResourceOwner owns the fence after this call, for every book recipe.
-        return run(
-          "context.export",
-          bookId,
-          (access) => memory.queries.context.export(query, resources, access.signal, access),
-          options,
-          "resource",
-        );
-      }),
-    },
   };
   // Observation polls go through the built surface, so they share its lifecycle rules.
   const readObservation = async (query: MemoryObservationQuery): Promise<MemoryObservationResult> => {
     const queries = surface.queries;
     switch (query.kind) {
       case "profile":
-      case "profileContext":
         return denied(query.kind);
       case "search":
         return { kind: query.kind, memories: await queries.search(query.query) };
       case "page":
         return { kind: query.kind, page: await queries.page(query.query) };
       case "inspect":
-        return { kind: query.kind, snapshot: await queries.inspect(query.memoryId) };
-      case "classification":
-        return { kind: query.kind, snapshot: await queries.classification(query.bookId) };
-      case "graphTasks":
-        return { kind: query.kind, tasks: await queries.listGraphTasks(query.bookId) };
-      case "graphTask":
-        return { kind: query.kind, task: await queries.getGraphTask(query.bookId, query.taskId) };
+        return { kind: query.kind, snapshot: await inspect(query.memoryId) };
       case "bookGraph":
         return { kind: query.kind, graph: await queries.bookGraph(query.bookId, query.query) };
     }
@@ -225,9 +145,6 @@ export function scopePluginMemory(
   const commandPolicy = (
     commands: NonNullable<typeof memory.commands>,
   ): RestrictedPolicy<NonNullable<PluginMemory["commands"]>> => ({
-    updateProfile: restricted.deny,
-    completeOnboarding: restricted.deny,
-    decideEntity: restricted.deny,
     mutate: restricted.command((input) => {
       const change = normalizeMemoryMutation(input);
       return run(
@@ -247,59 +164,24 @@ export function scopePluginMemory(
         "write",
       );
     }),
-    classify: restricted.command((input) => {
-      const change = normalizeBookClassification(input);
-      return run("classify", change.bookId, (access) => commands.classify(change, access.signal), undefined, "write");
-    }),
-    context: {
-      capture: restricted.command((input, options) => {
-        const selector = contextBundleSelector(input),
-          bookId = recipeBook(selector);
-        return run(
-          "context.capture",
-          bookId,
-          async (access) => {
-            const receipt = await commands.context.capture(selector, access.signal);
-            checkBundle(receipt.bundle, selector);
-            return receipt;
-          },
-          options,
-          "write",
-        );
-      }),
-    },
-    startGraphTask: restricted.command((bookId, mode, input) => {
+    buildGraph: restricted.command((bookId, input, call) => {
       if (!canGenerate) throw new AppError("memory/forbidden", "Graph generation requires service:llm");
-      const options = normalizeBookGraphTaskOptions(input);
+      const { mode, options } = graphRequest(input);
       return run(
-        "startGraphTask",
+        "buildGraph",
         bookId,
-        (access) => commands.startGraphTask(bookId, mode, options, access),
-        undefined,
-        "task",
+        (access) => commands.buildGraph(bookId, mode, options, access.signal),
+        call,
+        "write",
       );
     }),
-    retryGraphTask: restricted.command((bookId, taskId, input) => {
-      if (!canGenerate) throw new AppError("memory/forbidden", "Graph generation requires service:llm");
-      const options = input === undefined ? undefined : normalizeBookGraphTaskOptions(input);
-      return run(
-        "retryGraphTask",
-        bookId,
-        (access) => commands.retryGraphTask(bookId, taskId, options, access),
-        undefined,
-        "task",
-      );
-    }),
-    cancelGraphTask: restricted.command((bookId, taskId) =>
-      run("cancelGraphTask", bookId, () => commands.cancelGraphTask(bookId, taskId), undefined, "write"),
-    ),
   });
   const surface: PluginMemory = restrictSurface<PluginMemory>(lifecycle, "domains.memory", {
     queries: queryPolicy,
     events: {
       observe: restricted.observe((input, handler) => {
         const query = normalizeMemoryObservation(input);
-        if (query.kind === "profile" || query.kind === "profileContext") denied(query.kind);
+        if (query.kind === "profile") denied(query.kind);
         if (typeof handler !== "function")
           throw new AppError("memory/invalid-query", "Expected an observation callback");
         return () => {

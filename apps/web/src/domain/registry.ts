@@ -23,7 +23,6 @@ type DomainDefinition<TSurface extends DomainSurface = DomainSurface> = {
     origin: DomainActor,
     lifetime?: AbortSignal,
     trackCleanup?: (work: Promise<void>) => void,
-    grants?: DomainGrants,
     owners?: DomainActorOwners,
   ): TSurface;
 };
@@ -35,7 +34,6 @@ export const DOMAIN_REGISTRY = {
       origin: DomainActor,
       lifetime?: AbortSignal,
       cleanup?: (work: Promise<void>) => void,
-      _grants?: DomainGrants,
       owners?: DomainActorOwners,
     ) => createLibraryDomain(origin, lifetime, cleanup, owners),
   },
@@ -45,7 +43,6 @@ export const DOMAIN_REGISTRY = {
       origin: DomainActor,
       lifetime?: AbortSignal,
       cleanup?: (work: Promise<void>) => void,
-      _grants?: DomainGrants,
       owners?: DomainActorOwners,
     ) => createReadingDomain(origin, lifetime, cleanup, owners),
   },
@@ -80,18 +77,17 @@ export type ActorDomainView = Partial<{
   [K in DomainId]: DomainView<DomainApi[K]>;
 }>;
 
-/** Without explicit grants a caller is the host itself and acts with every domain. */
+/** Every domain, for the host itself; a caller with grants takes `createActorDomainView`. */
 export function createDomainApi(
   origin: DomainActor,
   lifetime?: AbortSignal,
   trackCleanup?: (work: Promise<void>) => void,
-  grants?: DomainGrants,
   owners?: DomainActorOwners,
 ): DomainApi {
   return Object.fromEntries(
     Object.entries(DOMAIN_REGISTRY).map(([id, definition]) => [
       id,
-      (definition as DomainDefinition).create(origin, lifetime, trackCleanup, grants, owners),
+      (definition as DomainDefinition).create(origin, lifetime, trackCleanup, owners),
     ]),
   ) as DomainApi;
 }
@@ -109,7 +105,7 @@ export function createActorDomainView(
   trackCleanup?: (work: Promise<void>) => void,
   owners?: DomainActorOwners,
 ): ActorDomainView {
-  const domains = createDomainApi(origin, lifetime, trackCleanup, grants, owners);
+  const domains = createDomainApi(origin, lifetime, trackCleanup, owners);
   const view: ActorDomainView = {};
   const mutableView = view as Record<string, unknown>;
   for (const id of Object.keys(DOMAIN_REGISTRY) as DomainId[]) {

@@ -49,8 +49,8 @@ import {
   updateVirtualLibraryBookTitle,
 } from "../features/library/lib/library-db";
 import { importBook } from "../features/library/lib/book-import";
-import { getBookEnrichment, retryBookEnrichment, createEnrichmentObserver } from "./book-enrichment";
-import { getBookContentState, createContentStateObserver } from "./book-content-state";
+import { getBookEnrichment, retryBookEnrichment } from "./book-enrichment";
+import { getBookContentState } from "./book-content-state";
 import { listDuplicateBooks, previewBookMerge, mergeDuplicateBooks, resolveMergedBook } from "./book-merge";
 import { listBookFormats } from "./book-inspection";
 import { searchBookText, searchShelfText, type BookTextSearchSource } from "../features/library/lib/book-text-search";
@@ -263,6 +263,13 @@ export type LibraryCommands = {
       options?: BookTextPrepareOptions,
       access?: import("../services/resource-access").ResourceAccess,
     ): Promise<BookTextTaskSnapshot>;
+    /** The same request, answered once the text is ready; a failed or cancelled one rejects. */
+    prepareTextFully(
+      bookId: string,
+      options?: BookTextPrepareOptions,
+      signal?: AbortSignal,
+      isAllowed?: () => boolean,
+    ): Promise<BookTextTaskSnapshot["textState"]>;
     retryEnrichment(bookId: string, signal?: AbortSignal): Promise<import("@read-aware/core").BookEnrichmentReceipt>;
     mergeDuplicates(
       input: import("@read-aware/core").BookMergeRequest,
@@ -330,15 +337,6 @@ export type LibraryDomain = {
   events: {
     observeInvalidation(handler: (event: import("@read-aware/core").ProjectionInvalidation) => unknown): () => void;
     subscribe: DomainEventSubscribe<(typeof LIBRARY_EVENTS)[number]>;
-    observeTextTask(bookId: string, taskId: string, listener: (snapshot: BookTextTaskSnapshot) => unknown): () => void;
-    observeEnrichment(
-      bookId: string,
-      listener: (event: import("@read-aware/core").BookEnrichmentObservation) => unknown,
-    ): () => void;
-    observeContentState(
-      bookId: string,
-      listener: (event: import("@read-aware/core").BookContentObservation) => unknown,
-    ): () => void;
   };
 };
 
@@ -430,6 +428,8 @@ export function createLibraryDomain(
   const commands: LibraryCommands = {
     books: {
       prepareText: (bookId, options, access) => textTasks.start(bookId, options, origin, access),
+      prepareTextFully: (bookId, options, signal, isAllowed) =>
+        textTasks.prepare(bookId, options, origin, signal, isAllowed),
       mergeDuplicates: (input, signal) => mergeDuplicateBooks(input, origin, signal ?? lifetime),
       retryEnrichment: (bookId, signal) => retryBookEnrichment(bookId, origin, signal ?? lifetime),
       setTextTaskPriority: async (bookId, taskId, priority) => textTasks.setPriority(bookId, taskId, priority, origin),
@@ -541,9 +541,6 @@ export function createLibraryDomain(
     events: {
       observeInvalidation: (handler) => observeLibraryInvalidation(handler, lifetime, origin),
       subscribe: domainSubscribe(LIBRARY_EVENTS, actorOrigin(origin)),
-      observeTextTask: (bookId, taskId, listener) => textTasks.observe(bookId, taskId, listener, origin),
-      observeEnrichment: createEnrichmentObserver(lifetime, origin),
-      observeContentState: createContentStateObserver(lifetime, undefined, origin),
     },
   };
 }

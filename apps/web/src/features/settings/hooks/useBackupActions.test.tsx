@@ -14,14 +14,13 @@ import * as programReview from "../lib/full-backup-program-review";
 import * as programMigration from "../lib/full-backup-program-migration";
 import type { FullBackupReview } from "../lib/full-backup-import-task";
 import { useBackupActions } from "./useBackupActions";
-import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 import { BackupImportDialog } from "../components/BackupImportDialog";
 import { BackupExportDialog } from "../components/BackupExportDialog";
 import * as fullBackup from "../lib/full-backup-export";
 import type { FullBackupProgress } from "../lib/full-backup-export-task";
 
 if (process.env.BACKUP_HOOK_CASE === "1") {
-  test("actor backup requests await a real host click, preserve cancellation and return final status only", async () => {
+  test("backup requests await a real host click, preserve cancellation and return final status only", async () => {
     const dom = new JSDOM("<!doctype html><div id='root'></div>", { url: "http://localhost", pretendToBeVisual: true });
     const globals = {
       window: dom.window,
@@ -99,19 +98,6 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
         focused = "import";
       }),
     ];
-    const actor = buildPluginContext(
-      {
-        id: "backup-test",
-        name: "Backup",
-        version: "1",
-        schemaVersion: 1,
-        requires: { services: { maintenance: "^1.2.0" } },
-        permissions: [],
-      },
-      "1",
-      [],
-    );
-    actor.lifecycle.promote();
     let flow!: ReturnType<typeof useBackupActions>;
     function Harness() {
       flow = useBackupActions();
@@ -166,7 +152,7 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
         immediate = save;
         const before = fullCalls;
         await act(async () => {
-          request = actor.context.services.maintenance.requestBackup("export");
+          request = hostMaintenance.requestBackup("export");
           await tick();
         });
         expect(focused).toBe("export");
@@ -193,7 +179,7 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
       // A host click opens the form, never dispatches encryption or reveals its
       // password to the actor. Validation stays in fields, without a task.
       await act(async () => {
-        request = actor.context.services.maintenance.requestBackup("export");
+        request = hostMaintenance.requestBackup("export");
         await tick();
       });
       await act(async () => {
@@ -248,7 +234,7 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
       expect(flow.busy).toBe(false);
       fullResult = Promise.withResolvers<boolean>();
       await act(async () => {
-        request = actor.context.services.maintenance.requestBackup("export");
+        request = hostMaintenance.requestBackup("export");
         await tick();
       });
       await act(async () => {
@@ -276,7 +262,7 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
       expect(dom.window.document.body.textContent).not.toContain("private backup password");
       const formOwner = new AbortController();
       await act(async () => {
-        request = actor.context.services.maintenance.requestBackup("export", { signal: formOwner.signal });
+        request = hostMaintenance.requestBackup("export", formOwner.signal);
         await tick();
       });
       const abandoned = request.catch((error) => error);
@@ -301,7 +287,7 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
       // the physical task has cleaned up. A remount cannot inherit its form.
       fullResult = Promise.withResolvers<boolean>();
       await act(async () => {
-        request = actor.context.services.maintenance.requestBackup("export");
+        request = hostMaintenance.requestBackup("export");
         await tick();
       });
       await act(async () => {
@@ -342,7 +328,7 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
       });
       expect(flow.exportDialog.view).toBeNull();
       await act(async () => {
-        request = actor.context.services.maintenance.requestBackup("import");
+        request = hostMaintenance.requestBackup("import");
         await tick();
       });
       expect(imports).toBe(0);
@@ -352,7 +338,7 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
       const signal = new AbortController(),
         beforeSignal = fullCalls;
       await act(async () => {
-        request = actor.context.services.maintenance.requestBackup("export", { signal: signal.signal });
+        request = hostMaintenance.requestBackup("export", signal.signal);
         await tick();
       });
       const rejected = request.catch((error) => error);
@@ -372,7 +358,7 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
       ] as const) {
         importMock.mockRejectedValueOnce(new AppError(code, "PRIVATE RAW SOURCE TEXT"));
         await act(async () => {
-          request = actor.context.services.maintenance.requestBackup("import");
+          request = hostMaintenance.requestBackup("import");
           await tick();
         });
         await importFull();
@@ -388,7 +374,7 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
       }
       importMock.mockResolvedValueOnce(review);
       await act(async () => {
-        request = actor.context.services.maintenance.requestBackup("import");
+        request = hostMaintenance.requestBackup("import");
         await tick();
       });
       await importFull();
@@ -400,12 +386,7 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
       expect(flow.importDialog.view?.step).toBe("result");
       expect(await request).toEqual({ action: "import", status: "imported" });
       expect(flow.busy).toBe(true);
-      await act(async () => {
-        actor.lifecycle.stop();
-      });
-      expect(() => actor.context.services.maintenance.requestBackup("export")).toThrow();
     } finally {
-      actor.lifecycle.stop();
       await act(async () => {
         root.unmount();
       });

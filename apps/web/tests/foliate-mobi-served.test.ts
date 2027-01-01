@@ -124,8 +124,8 @@ test("KF8 with irregular text records still reads them in order from the shell",
 
 test("what the shell cannot read is a damaged book, and what it no longer has is unavailable content", () =>
   withDom(async () => {
-    // 0x80: a trailing entry claiming zero bytes — the shell refuses the text as unreadable.
-    const damaged = await palmShell(makeMOBI6Fixture({ compression: 2, trailingEntry: [0x80] }).file);
+    // A compression nobody knows: the text cannot be read at all.
+    const damaged = await palmShell(makeMOBI6Fixture({ compression: 7 }).file);
     await expect(makeBook((await openPalmRecords("book-1", "fixture.mobi", "", damaged.port))!)).rejects.toMatchObject({
       code: "book/parse-failed",
     });

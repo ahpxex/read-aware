@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import { isMOBI, MOBI } from "@foliate/mobi.js";
+import { isMOBI, MOBI, readPalmDoc } from "@foliate/mobi.js";
 import { MOBI6 } from "@foliate/mobi6.js";
 import { KF8 } from "@foliate/kf8.js";
 import { CDIC_HEADER, HUFF_HEADER, decompressPalmDOC, getVarLen, huffcdic } from "@foliate/mobi-binary.js";
 import { unzlibSync } from "./helpers/fflate";
-import { makeKF8Fixture, makeMOBI6Fixture, joinBytes, writeStruct } from "./fixtures/foliate-mobi.js";
+import { makeKF8Fixture, makeMOBI6Fixture, joinBytes, pack, writeStruct } from "./fixtures/foliate-mobi.js";
 import { withDom } from "./helpers/foliate-dom.js";
 
 test.each([1, 2] as const)("MOBI6 compression %i preserves byte-offset TOC anchors and images", (compression) =>
@@ -64,19 +64,21 @@ test("KF8 builds skeletons and flows with typed indexes, padding and concurrent 
     }
   }));
 
-test("MOBI rejects encryption with an actionable code and rejects malformed compression", () =>
+test("MOBI rejects encryption with an actionable code, and a damaged record gives the text before the damage", () =>
   withDom(async () => {
     const mobi = new MOBI({ unzlib: unzlibSync });
     await expect(mobi.open(makeMOBI6Fixture({ encrypted: true }).file)).rejects.toMatchObject({
       code: "book/unsupported-encryption",
     });
-    expect(decompressPalmDOC(Uint8Array.of(65, 66, 0xc3, 0))).toEqual(Uint8Array.of(65, 66, 32, 67, 0));
-    expect(() => decompressPalmDOC(Uint8Array.of(8, 1))).toThrow("Truncated");
-    expect(() => decompressPalmDOC(Uint8Array.of(0x80, 0))).toThrow("Invalid PalmDOC");
+    const text = (bytes: number[], damaged = false) => ({ bytes: Uint8Array.from(bytes), damaged });
+    expect(decompressPalmDOC(Uint8Array.of(65, 66, 0xc3, 0))).toEqual(text([65, 66, 32, 67, 0]));
+    // What stands before the damage is the text there is: a literal cut off, a reference to before the start.
+    expect(decompressPalmDOC(Uint8Array.of(65, 8, 1))).toEqual(text([65], true));
+    expect(decompressPalmDOC(Uint8Array.of(65, 66, 0x80, 0))).toEqual(text([65, 66], true));
     expect(() => getVarLen(Uint8Array.of(1, 2))).toThrow("Truncated");
   }));
 
-test("MOBI strips well-formed trailing entries and reports a damaged text record as a parse failure", () =>
+test("MOBI strips trailing entries where they are what the header says, and keeps the record where they are not", () =>
   withDom(async () => {
     // 0x81: a one-byte backward varint of length 1 — the entry is just itself.
     const book = await new MOBI({ unzlib: unzlibSync }).open(makeMOBI6Fixture({ trailingEntry: [0x81] }).file);
@@ -85,11 +87,30 @@ test("MOBI strips well-formed trailing entries and reports a damaged text record
     } finally {
       book.destroy();
     }
-    // 0x80: an entry claiming zero bytes, as in a file damaged past some record.
-    await expect(
-      new MOBI({ unzlib: unzlibSync }).open(makeMOBI6Fixture({ trailingEntry: [0x80] }).file),
-    ).rejects.toMatchObject({ code: "book/parse-failed" });
+    // 0x80: an entry claiming zero bytes is none, and nothing is taken off the text.
+    const kept = await new MOBI({ unzlib: unzlibSync }).open(makeMOBI6Fixture({ trailingEntry: [0x80] }).file);
+    try {
+      expect((await kept.sections[2].createDocument!()).querySelector("h1")?.textContent).toBe("Hello MOBI");
+    } finally {
+      kept.destroy();
+    }
   }));
+
+test("a PalmDOC file is its text, and a Mobipocket book of the same type is not", async () => {
+  const head = new Uint8Array(16);
+  const view = new DataView(head.buffer);
+  view.setUint16(0, 2);
+  view.setUint16(8, 2);
+  const records = [head, Uint8Array.of(65, 66, 0xc3), Uint8Array.of(0xc4), new TextEncoder().encode("bookmark")];
+  const palm = async (file: File) => {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    bytes.set(new TextEncoder().encode("TEXtREAd"), 60);
+    return new File([bytes], "palm.pdb");
+  };
+  expect(new TextDecoder().decode((await readPalmDoc(await palm(pack(records, "palm"))))!)).toBe("AB C D");
+  expect(await readPalmDoc(pack(records, "palm"))).toBeNull();
+  expect(await readPalmDoc(await palm(makeMOBI6Fixture().file))).toBeNull();
+});
 
 test("a combo boundary that points at a non-header record falls back to MOBI6 instead of reading it as DRM", () =>
   withDom(async () => {
@@ -123,11 +144,11 @@ test.each([true, false])(
       const decode = await huffcdic({ huffcdic: 0, numHuffcdic: 2 }, async (index) =>
         index ? makeDictionary(false).buffer : huff.buffer,
       );
-      expect(new TextDecoder().decode(decode(Uint8Array.of(0)))).toBe("AAAAAAAA");
+      expect(new TextDecoder().decode(decode(Uint8Array.of(0)).bytes)).toBe("AAAAAAAA");
       const cyclic = await huffcdic({ huffcdic: 0, numHuffcdic: 2 }, async (index) =>
         index ? makeDictionary(true).buffer : huff.buffer,
       );
-      expect(() => cyclic(Uint8Array.of(0))).toThrow("recursive");
+      expect(cyclic(Uint8Array.of(0))).toEqual({ bytes: new Uint8Array(), damaged: true });
     })();
   },
 );
@@ -141,10 +162,11 @@ test("KF8 reads any text range from the records that hold it, and from the ends 
       try {
         if (shortRecord === undefined) {
           const read: number[] = [];
-          const loadText = book.mobi.loadText.bind(book.mobi);
-          book.mobi.loadText = (index: number) => {
-            read.push(index);
-            return loadText(index);
+          const loadRecord = book.mobi.loadRecord.bind(book.mobi);
+          // Text records come after the header's.
+          book.mobi.loadRecord = (index: number) => {
+            read.push(index - 1);
+            return loadRecord(index);
           };
           // Only the records holding the range, plus the last one that proves the records are uniform.
           expect(await book.loadRaw(50, 60)).toEqual(raw.slice(50, 60));

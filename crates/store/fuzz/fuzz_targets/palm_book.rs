@@ -6,7 +6,7 @@
 
 use arbitrary::{Arbitrary, Unstructured};
 use libfuzzer_sys::fuzz_target;
-use read_aware_store::palm_book::{frame, resource_media_type, PalmBook, TextCoding};
+use read_aware_store::palm_book::{frame_texts, resource_media_type, PalmBook, TextCoding};
 use read_aware_store_fuzz::palm::{
     font_record, palmdoc_compress, write_palm, HuffSpec, Stop, Trailing,
 };
@@ -56,7 +56,7 @@ fn exercise(book: &mut PalmBook, requests: &Requests) {
     for coding in codings {
         for (first, last) in requests.ranges.iter().take(4) {
             if let Ok(texts) = book.text_records(usize::from(*first), usize::from(*last), coding) {
-                let _ = frame(&texts);
+                let _ = frame_texts(&texts);
             }
         }
     }
@@ -144,36 +144,35 @@ fuzz_target!(|data: &[u8]| {
                         Compression::Stored | Compression::PalmDoc => {
                             let decoded = decoded.expect("coded text decodes");
                             for ((text, _), decoded) in texts.iter().zip(decoded) {
-                                assert_eq!(text, &decoded);
+                                assert!(!decoded.damaged);
+                                assert_eq!(text, &decoded.text);
                             }
                         }
                         Compression::Huff(spec) => {
                             let expected: Vec<_> =
                                 texts.iter().map(|(text, _)| spec.expand(text)).collect();
-                            match decoded {
-                                Ok(decoded) => {
-                                    // Whatever decodes is what the dictionary says.
-                                    for (expected, decoded) in expected.iter().zip(&decoded) {
-                                        if let Ok(expected) = expected {
-                                            if spec.addressable() {
-                                                assert_eq!(expected, decoded);
-                                            }
+                            if let Ok(decoded) = &decoded {
+                                // Whatever decodes is what the dictionary says.
+                                for (expected, decoded) in expected.iter().zip(decoded) {
+                                    if let (Ok(expected), false) = (expected, decoded.damaged) {
+                                        if spec.addressable() {
+                                            assert_eq!(expected, &decoded.text);
                                         }
                                     }
                                 }
-                                Err(_) => {
-                                    // A failure needs a cause: an invalid code,
-                                    // or a dictionary past what the store holds.
-                                    let valid = expected.iter().all(Result::is_ok);
-                                    let long = expected.iter().any(|e| e == &Err(Stop::TooLong));
-                                    assert!(
-                                        !valid
-                                            || long
-                                            || !spec.addressable()
-                                            || decoded_over_limit(&expected),
-                                        "valid HUFF/CDIC text failed to decode"
-                                    );
-                                }
+                            }
+                            if decoded.map_or(true, |texts| texts.iter().any(|text| text.damaged)) {
+                                // A failure needs a cause: an invalid code,
+                                // or a dictionary past what the store holds.
+                                let valid = expected.iter().all(Result::is_ok);
+                                let long = expected.iter().any(|e| e == &Err(Stop::TooLong));
+                                assert!(
+                                    !valid
+                                        || long
+                                        || !spec.addressable()
+                                        || decoded_over_limit(&expected),
+                                    "valid HUFF/CDIC text failed to decode"
+                                );
                             }
                         }
                     }

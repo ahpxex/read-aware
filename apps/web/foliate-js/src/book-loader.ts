@@ -22,6 +22,10 @@ export class UnsupportedTypeError extends Error {
   readonly code = "book/unsupported-format";
 }
 
+/** READAWARE: the text of a Palm database that holds nothing else, or null when `file` is none; what is made of it is the app's. */
+export const readPalmDoc = async (file: BookFile): Promise<Uint8Array | null> =>
+  (await import("./mobi.js")).readPalmDoc(file);
+
 const hasSignature = async (file: BookFile, signature: number[]) => {
   const bytes = new Uint8Array(await file.slice(0, signature.length).arrayBuffer());
   return signature.every((byte, index) => bytes[index] === byte);
@@ -125,7 +129,12 @@ const fetchFile = async (url: string): Promise<File> => {
   return new File([blob], new URL(response.url).pathname, { type: blob.type });
 };
 
-export const makeBook = async (input: BookInput): Promise<Book> => {
+/**
+ * READAWARE: `format` is what the caller found the file to be, for the ones
+ * their own names and types do not tell (see `settleFormat` in the app): a ZIP
+ * is a comic or an FB2 by it, whatever it is called.
+ */
+export const makeBook = async (input: BookInput, format?: "cbz" | "epub" | "fb2"): Promise<Book> => {
   const file = typeof input === "string" ? await fetchFile(input) : input;
   if ("isDirectory" in file) {
     const { EPUB } = await import("./epub.js");
@@ -149,11 +158,15 @@ export const makeBook = async (input: BookInput): Promise<Book> => {
   if (!file.size) throw new NotFoundError("File not found");
   if (await hasSignature(file, [0x50, 0x4b, 0x03, 0x04])) {
     const loader = await makeZipLoader(file);
-    if (isComicBook(file)) {
+    if (format ? format === "cbz" : isComicBook(file)) {
       const { makeComicBook } = await import("./comic-book.js");
       return makeComicBook(loader, file);
     }
-    if (file.type === "application/x-zip-compressed-fb2" || hasExtension(file, ".fb2.zip", ".fbz")) {
+    if (
+      format
+        ? format === "fb2"
+        : file.type === "application/x-zip-compressed-fb2" || hasExtension(file, ".fb2.zip", ".fbz")
+    ) {
       const { makeFB2 } = await import("./fb2.js");
       const entry =
         loader.entries.find((entry) => entry.filename.toLowerCase().endsWith(".fb2")) ??
@@ -174,7 +187,7 @@ export const makeBook = async (input: BookInput): Promise<Book> => {
     const { unzlibSync } = await import("./vendor/fflate.js");
     return new MOBI({ unzlib: unzlibSync }).open(file);
   }
-  if (file.type === "application/x-fictionbook+xml" || hasExtension(file, ".fb2")) {
+  if (format === "fb2" || file.type === "application/x-fictionbook+xml" || hasExtension(file, ".fb2")) {
     const { makeFB2 } = await import("./fb2.js");
     return makeFB2(file);
   }

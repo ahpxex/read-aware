@@ -1,4 +1,4 @@
-import { countBitsSet, decompressPalmDOC, getVarLenFromEnd } from "@foliate/mobi-binary.js";
+import { decompressPalmDOC, removeTrailingEntries, type TextRecord } from "@foliate/mobi-binary.js";
 import type { PalmRecordsPort } from "@/platform/palm-records";
 
 /**
@@ -15,26 +15,22 @@ export async function palmShell(file: Blob) {
   const records = starts.map((start, index) => bytes.slice(start, starts[index + 1] ?? bytes.length));
   const requests: string[] = [];
 
-  const frame = (parts: Uint8Array[]) => {
+  const frame = (records: TextRecord[]) => {
+    const parts = records.map(({ bytes }) => bytes);
     const body = new Uint8Array(4 + parts.length * 4 + parts.reduce((sum, part) => sum + part.length, 0));
     const header = new DataView(body.buffer);
     header.setUint32(0, parts.length, true);
     let offset = 4 + parts.length * 4;
     parts.forEach((part, index) => {
-      header.setUint32(4 + index * 4, part.length, true);
+      header.setUint32(4 + index * 4, part.length + (records[index].damaged ? 0x8000_0000 : 0), true);
       body.set(part, offset);
       offset += part.length;
     });
     return body;
   };
   const text = (record: Uint8Array, compression: number, trailingFlags: number) => {
-    for (let entry = 0; entry < countBitsSet(trailingFlags >>> 1); entry++) {
-      const length = getVarLenFromEnd(record);
-      if (!length || length > record.length) throw new Error("Invalid MOBI trailing entry length");
-      record = record.subarray(0, -length);
-    }
-    if (trailingFlags & 1) record = record.subarray(0, -((record[record.length - 1] & 0b11) + 1));
-    return compression === 2 ? decompressPalmDOC(record) : record;
+    const body = removeTrailingEntries(record, trailingFlags);
+    return compression === 2 ? decompressPalmDOC(body) : { bytes: body, damaged: false };
   };
 
   const port: PalmRecordsPort = {
@@ -58,7 +54,7 @@ export async function palmShell(file: Blob) {
       const span = records.slice(first, last + 1);
       if (!kind || span.length !== last - first + 1) return new Response(null, { status: 404 });
       try {
-        if (kind === "records") return new Response(frame(span));
+        if (kind === "records") return new Response(frame(span.map((bytes) => ({ bytes, damaged: false }))));
         if (kind === "text")
           return new Response(
             frame(span.map((record) => text(record, Number(searchParams.get("c")), Number(searchParams.get("t"))))),

@@ -7,6 +7,7 @@
 // `<foliate-view>` custom element (side effect of importing view.js) and hangs
 // the entry points off the global for the app to pick up.
 import { makeBook, View } from "./view.js";
+import { readPalmDoc } from "./book-loader.js";
 import type { EngineAPI } from "./engine-api.js";
 import { Overlayer } from "./overlayer.js";
 import { FootnoteHandler } from "./footnotes.js";
@@ -15,6 +16,7 @@ import { locateContentQuotes, locateContentRange, readContentRange } from "./con
 
 globalThis.__readawareFoliate = {
   makeBook,
+  readPalmDoc,
   View,
   Overlayer,
   FootnoteHandler,

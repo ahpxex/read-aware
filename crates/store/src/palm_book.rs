@@ -85,6 +85,15 @@ pub struct TextCoding {
     pub huffcdic_count: u32,
 }
 
+/// A text record as far as it unpacks. `damaged` says that there should have
+/// been more: the text goes on with the next record, so one that is spoiled
+/// costs its own text and not the book. The engine makes up for its length.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextRecord {
+    pub text: Vec<u8>,
+    pub damaged: bool,
+}
+
 struct HuffEntry {
     value: Vec<u8>,
     decompressed: bool,
@@ -102,10 +111,17 @@ struct HuffTables {
     expanded: usize,
 }
 
+/// Where a record lies; `cut` when that is not where its file says it does.
+struct Extent {
+    start: u64,
+    end: u64,
+    cut: bool,
+}
+
 pub struct PalmBook {
     file: File,
-    /// Start and end of every record, in file order.
-    records: Vec<(u64, u64)>,
+    /// Every record, in file order.
+    records: Vec<Extent>,
     huff: HashMap<(u32, u32), HuffTables>,
 }
 
@@ -120,20 +136,33 @@ impl PalmBook {
         if count == 0 || count > MAX_RECORDS {
             return Err(invalid("Palm database has no records"));
         }
-        let mut table = vec![0u8; count * 8];
-        file.read_exact(&mut table)
-            .map_err(|_| invalid("Palm database record table is truncated"))?;
-        let starts: Vec<u64> = (0..count)
+        // A file cut short, or one whose table is damaged, still has its other
+        // records: each is placed within the file, as the engine places it.
+        let mut table = Vec::with_capacity(count * 8);
+        (&mut file)
+            .take((count * 8) as u64)
+            .read_to_end(&mut table)?;
+        let starts: Vec<u64> = (0..table.len() / 8)
             .map(|index| u64::from(be_u32(&table, index * 8).unwrap_or(0)))
             .collect();
         let first = PDB_HEADER_BYTES + (count as u64) * 8;
-        let mut records = Vec::with_capacity(count);
-        for (index, &start) in starts.iter().enumerate() {
-            let end = starts.get(index + 1).copied().unwrap_or(size);
-            if start < first || end < start || end > size {
-                return Err(invalid("Invalid Palm database record offsets"));
-            }
-            records.push((start, end));
+        let mut records: Vec<Extent> = starts
+            .iter()
+            .enumerate()
+            .map(|(index, &stated)| {
+                let next = starts.get(index + 1).copied().unwrap_or(size);
+                let start = stated.max(first).min(size);
+                let end = next.max(start).min(size);
+                let cut = start != stated || end != next;
+                Extent { start, end, cut }
+            })
+            .collect();
+        // Those wholly past the end are not there at all.
+        while records
+            .last()
+            .is_some_and(|record| record.cut && record.start >= size)
+        {
+            records.pop();
         }
         Ok(Self {
             file,
@@ -146,14 +175,14 @@ impl PalmBook {
     pub fn record_lengths(&self) -> Vec<u64> {
         self.records
             .iter()
-            .map(|(start, end)| end - start)
+            .map(|record| record.end - record.start)
             .collect()
     }
 
     fn range(&self, index: usize) -> Result<(u64, u64), CommandError> {
         self.records
             .get(index)
-            .copied()
+            .map(|record| (record.start, record.end))
             .ok_or_else(|| invalid(format!("Palm database has no record {index}")))
     }
 
@@ -183,7 +212,7 @@ impl PalmBook {
     pub fn record_magics(&mut self) -> Result<Vec<String>, CommandError> {
         let mut magics = Vec::with_capacity(self.records.len());
         for index in 0..self.records.len() {
-            let (start, end) = self.records[index];
+            let (start, end) = self.range(index)?;
             if end - start < 4 {
                 magics.push(String::new());
                 continue;
@@ -215,7 +244,10 @@ impl PalmBook {
     /// Records `first..=last` as stored, for the engine's indexes.
     pub fn records(&mut self, first: usize, last: usize) -> Result<Vec<Vec<u8>>, CommandError> {
         self.check_span(first, last)?;
-        let total = self.records[last].1 - self.records[first].0;
+        let total: u64 = self.records[first..=last]
+            .iter()
+            .map(|record| record.end - record.start)
+            .sum();
         if total > MAX_RESPONSE_BYTES as u64 {
             return Err(invalid("Palm database record range exceeds the limit"));
         }
@@ -223,14 +255,14 @@ impl PalmBook {
     }
 
     /// Text records `first..=last` (absolute record indexes), each with its
-    /// trailing entries removed and decompressed: what the engine's
-    /// `MOBI.loadText` returns for the same record.
+    /// trailing entries removed and decompressed as far as it goes: what the
+    /// engine makes of the same record when it reads the file itself.
     pub fn text_records(
         &mut self,
         first: usize,
         last: usize,
         coding: TextCoding,
-    ) -> Result<Vec<Vec<u8>>, CommandError> {
+    ) -> Result<Vec<TextRecord>, CommandError> {
         self.check_span(first, last)?;
         if !matches!(
             coding.compression,
@@ -245,23 +277,31 @@ impl PalmBook {
         let mut total = 0usize;
         for index in first..=last {
             let record = self.record(index)?;
-            let body = without_trailing_entries(&record, coding.trailing_flags)?;
-            let text = match coding.compression {
-                COMPRESSION_NONE => body.to_vec(),
-                COMPRESSION_PALMDOC => decompress_palmdoc(body)?,
+            let body = without_trailing_entries(&record, coding.trailing_flags);
+            let mut text = Vec::new();
+            let unpacked = match coding.compression {
+                COMPRESSION_NONE => {
+                    text.extend_from_slice(body);
+                    Ok(())
+                }
+                COMPRESSION_PALMDOC => decompress_palmdoc(body, &mut text),
                 _ => {
                     let tables = self
                         .huff
                         .get_mut(&(coding.huffcdic, coding.huffcdic_count))
                         .ok_or_else(|| invalid("HUFF/CDIC tables are not loaded"))?;
-                    tables.decompress(body, 0, MAX_TEXT_RECORD_BYTES)?
+                    tables.decompress(body, 0, MAX_TEXT_RECORD_BYTES, &mut text)
                 }
             };
+            if let Err(error) = &unpacked {
+                log::warn!("MOBI text record {index} is damaged: {}", error.message);
+            }
+            let damaged = unpacked.is_err() || self.records[index].cut;
             total += text.len();
             if total > MAX_RESPONSE_BYTES {
                 return Err(invalid("MOBI text range exceeds the limit"));
             }
-            out.push(text);
+            out.push(TextRecord { text, damaged });
         }
         Ok(out)
     }
@@ -314,13 +354,14 @@ fn var_len_from_end(bytes: &[u8]) -> usize {
     value
 }
 
-/// A text record without the entries appended after its text.
-fn without_trailing_entries(record: &[u8], trailing_flags: u32) -> Result<&[u8], CommandError> {
+/// A text record without the entries its header says follow the text; whole
+/// when they are not what follows it.
+fn without_trailing_entries(record: &[u8], trailing_flags: u32) -> &[u8] {
     let mut body = record;
     for _ in 0..(trailing_flags >> 1).count_ones() {
         let length = var_len_from_end(body);
         if length == 0 || length > body.len() {
-            return Err(invalid("Invalid MOBI trailing entry length"));
+            return record;
         }
         body = &body[..body.len() - length];
     }
@@ -330,11 +371,12 @@ fn without_trailing_entries(record: &[u8], trailing_flags: u32) -> Result<&[u8],
         let length = usize::from(body.last().copied().unwrap_or(0) & 0b11) + 1;
         body = &body[..body.len().saturating_sub(length)];
     }
-    Ok(body)
+    body
 }
 
-fn decompress_palmdoc(input: &[u8]) -> Result<Vec<u8>, CommandError> {
-    let mut output = Vec::with_capacity(input.len() * 2);
+/// What is in `output` when it fails is the text before the damage.
+fn decompress_palmdoc(input: &[u8], output: &mut Vec<u8>) -> Result<(), CommandError> {
+    output.reserve(input.len() * 2);
     let mut index = 0;
     while index < input.len() {
         let byte = input[index];
@@ -373,7 +415,7 @@ fn decompress_palmdoc(input: &[u8]) -> Result<Vec<u8>, CommandError> {
             return Err(invalid("PalmDOC text record exceeds the limit"));
         }
     }
-    Ok(output)
+    Ok(())
 }
 
 /// The 32 bits starting at bit `from`, zero past the end of `bytes`.
@@ -456,17 +498,18 @@ impl HuffTables {
     }
 
     /// `limit` bounds the output: a text record at the top, one dictionary
-    /// entry below it.
+    /// entry below it. What is in `output` when it fails is the text before
+    /// the damage.
     fn decompress(
         &mut self,
         input: &[u8],
         depth: usize,
         limit: usize,
-    ) -> Result<Vec<u8>, CommandError> {
+        output: &mut Vec<u8>,
+    ) -> Result<(), CommandError> {
         if depth > MAX_HUFF_DEPTH {
             return Err(invalid("Invalid recursive CDIC reference"));
         }
-        let mut output = Vec::new();
         let bit_length = input.len() * 8;
         let mut position = 0;
         while position < bit_length {
@@ -502,10 +545,11 @@ impl HuffTables {
                 // The entry is itself compressed: expand it once and keep the result.
                 self.dictionary[code].expanding = true;
                 let packed = std::mem::take(&mut self.dictionary[code].value);
+                let mut value = Vec::new();
                 let expanded = self
-                    .decompress(&packed, depth + 1, MAX_HUFF_ENTRY_BYTES)
+                    .decompress(&packed, depth + 1, MAX_HUFF_ENTRY_BYTES, &mut value)
                     // What stays held is bounded as a whole, not only entry by entry.
-                    .and_then(|value| {
+                    .and_then(|()| {
                         if self.expanded + value.len() > MAX_HUFF_EXPANDED_BYTES {
                             return Err(invalid("CDIC dictionary expands past the size limit"));
                         }
@@ -531,7 +575,7 @@ impl HuffTables {
                 return Err(invalid("HUFF/CDIC text exceeds the size limit"));
             }
         }
-        Ok(output)
+        Ok(())
     }
 }
 
@@ -580,17 +624,36 @@ pub fn resource_media_type(bytes: &[u8]) -> &'static str {
     }
 }
 
+/// The bit of a framed part's length that says the part is damaged: no part
+/// comes near needing it (`MAX_RESPONSE_BYTES`).
+const DAMAGED_PART: u32 = 1 << 31;
+
 /// Several byte strings in one response body: a little-endian `u32` count,
 /// that many `u32` lengths, then the bytes end to end.
 pub fn frame(parts: &[Vec<u8>]) -> Vec<u8> {
-    let total: usize = parts.iter().map(Vec::len).sum();
+    frame_parts(parts.iter().map(|part| (part.as_slice(), false)))
+}
+
+/// Text records framed the same way, the highest bit of its length set for
+/// one that is damaged.
+pub fn frame_texts(records: &[TextRecord]) -> Vec<u8> {
+    frame_parts(
+        records
+            .iter()
+            .map(|record| (record.text.as_slice(), record.damaged)),
+    )
+}
+
+fn frame_parts<'a>(parts: impl ExactSizeIterator<Item = (&'a [u8], bool)> + Clone) -> Vec<u8> {
+    let total: usize = parts.clone().map(|(bytes, _)| bytes.len()).sum();
     let mut body = Vec::with_capacity(4 + parts.len() * 4 + total);
     body.extend_from_slice(&(parts.len() as u32).to_le_bytes());
-    for part in parts {
-        body.extend_from_slice(&(part.len() as u32).to_le_bytes());
+    for (bytes, damaged) in parts.clone() {
+        let flag = if damaged { DAMAGED_PART } else { 0 };
+        body.extend_from_slice(&(bytes.len() as u32 | flag).to_le_bytes());
     }
-    for part in parts {
-        body.extend_from_slice(part);
+    for (bytes, _) in parts {
+        body.extend_from_slice(bytes);
     }
     body
 }
@@ -621,6 +684,18 @@ mod tests {
             file.write_all(record).unwrap();
         }
         (dir, path)
+    }
+
+    /// Every record's text, none of them damaged.
+    fn sound(records: Vec<TextRecord>) -> Vec<Vec<u8>> {
+        assert!(records.iter().all(|record| !record.damaged));
+        records.into_iter().map(|record| record.text).collect()
+    }
+
+    fn palmdoc(input: &[u8]) -> (Vec<u8>, bool) {
+        let mut text = Vec::new();
+        let sound = decompress_palmdoc(input, &mut text).is_ok();
+        (text, sound)
     }
 
     const STORED: TextCoding = TextCoding {
@@ -664,13 +739,75 @@ mod tests {
             PalmBook::open(&path).err().unwrap().code,
             "book/parse-failed"
         );
-        // Record offsets that run backwards or past the file are refused, not read.
+        // A record past the end of the file is not there.
         let mut bytes = vec![0u8; PDB_HEADER_BYTES as usize];
         bytes[76..78].copy_from_slice(&1u16.to_be_bytes());
         bytes.extend_from_slice(&4000u32.to_be_bytes());
         bytes.extend_from_slice(&[0, 0, 0, 0]);
         std::fs::write(&path, &bytes).unwrap();
-        assert!(PalmBook::open(&path).is_err());
+        let mut book = PalmBook::open(&path).unwrap();
+        assert!(book.record_lengths().is_empty());
+        assert!(book.record(0).is_err());
+    }
+
+    #[test]
+    fn a_file_cut_short_keeps_the_records_before_the_cut() {
+        let (_dir, path) = database(&[
+            b"header".to_vec(),
+            b"first".to_vec(),
+            b"second".to_vec(),
+            b"third".to_vec(),
+        ]);
+        let bytes = std::fs::read(&path).unwrap();
+        std::fs::write(&path, &bytes[..bytes.len() - 8]).unwrap();
+        let mut book = PalmBook::open(&path).unwrap();
+        assert_eq!(book.record_lengths(), vec![6, 5, 3]);
+        let texts = book.text_records(1, 2, STORED).unwrap();
+        assert_eq!(
+            texts,
+            vec![
+                TextRecord {
+                    text: b"first".to_vec(),
+                    damaged: false
+                },
+                TextRecord {
+                    text: b"sec".to_vec(),
+                    damaged: true
+                },
+            ]
+        );
+        // Offsets that run backwards cost the record they belong to.
+        let mut bytes = bytes;
+        bytes[78 + 16..78 + 20].copy_from_slice(&1u32.to_be_bytes());
+        std::fs::write(&path, &bytes).unwrap();
+        let mut book = PalmBook::open(&path).unwrap();
+        assert_eq!(book.record(0).unwrap(), b"header");
+        assert_eq!(book.record(3).unwrap(), b"third");
+        assert!(book.text_records(1, 1, STORED).unwrap()[0].damaged);
+    }
+
+    #[test]
+    fn a_damaged_text_record_gives_what_stands_before_the_damage() {
+        let damaged = b"good \xbf\xff lost".to_vec();
+        let (_dir, path) = database(&[b"header".to_vec(), damaged, b"next".to_vec()]);
+        let mut book = PalmBook::open(&path).unwrap();
+        let coding = TextCoding {
+            compression: COMPRESSION_PALMDOC,
+            ..STORED
+        };
+        let texts = book.text_records(1, 2, coding).unwrap();
+        assert_eq!(
+            (texts[0].text.as_slice(), texts[0].damaged),
+            (&b"good "[..], true)
+        );
+        assert_eq!(
+            (texts[1].text.as_slice(), texts[1].damaged),
+            (&b"next"[..], false)
+        );
+        let framed = frame_texts(&texts);
+        assert_eq!(framed[4..8], (5u32 | DAMAGED_PART).to_le_bytes());
+        assert_eq!(framed[8..12], 4u32.to_le_bytes());
+        assert_eq!(&framed[12..], b"good next");
     }
 
     #[test]
@@ -679,42 +816,36 @@ mod tests {
         let pair = 0x8000u16 | (3 << 3) | (6 - 3);
         let mut packed = b"abc".to_vec();
         packed.extend_from_slice(&pair.to_be_bytes());
-        assert_eq!(decompress_palmdoc(&packed).unwrap(), b"abcabcabc");
+        assert_eq!(palmdoc(&packed), (b"abcabcabc".to_vec(), true));
         // 0x01-0x08 copy that many bytes as they are; 0xC0-0xFF are a space and a character.
         assert_eq!(
-            decompress_palmdoc(&[3, 0xff, 0x00, 0x09, b'x', b'a' | 0x80, 0]).unwrap(),
-            [0xff, 0x00, 0x09, b'x', b' ', b'a', 0]
+            palmdoc(&[3, 0xff, 0x00, 0x09, b'x', b'a' | 0x80, 0]),
+            (vec![0xff, 0x00, 0x09, b'x', b' ', b'a', 0], true)
         );
-        for damaged in [
-            &[0x80u8][..],
-            &[3, b'a'][..],
-            &[0x80, 0x08][..],
-            &[b'a', 0x80, 0x10][..],
+        for (damaged, before) in [
+            (&[0x80u8][..], &b""[..]),
+            (&[3, b'a'][..], b""),
+            (&[0x80, 0x08][..], b""),
+            (&[b'a', 0x80, 0x10][..], b"a"),
         ] {
-            assert_eq!(
-                decompress_palmdoc(damaged).err().unwrap().code,
-                "book/parse-failed"
-            );
+            assert_eq!(palmdoc(damaged), (before.to_vec(), false));
         }
     }
 
     #[test]
     fn trailing_entries_and_a_split_character_are_removed_before_decompression() {
         // One trailing entry of 3 bytes (its own length byte included), flags 0b10.
-        assert_eq!(
-            without_trailing_entries(b"text\x01\x02\x83", 0b10).unwrap(),
-            b"text"
-        );
+        assert_eq!(without_trailing_entries(b"text\x01\x02\x83", 0b10), b"text");
         // The start of a split character (two bytes and their count), then two
         // entries of 2 and 1 bytes: the entries go first, from the end.
         assert_eq!(
-            without_trailing_entries(b"text\xe4\xb8\x02\x01\x82\x81", 0b111).unwrap(),
+            without_trailing_entries(b"text\xe4\xb8\x02\x01\x82\x81", 0b111),
             b"text"
         );
-        // An entry longer than the record, and one of no length.
-        assert!(without_trailing_entries(b"ab\x89", 0b10).is_err());
-        assert!(without_trailing_entries(b"ab\x80", 0b10).is_err());
-        assert_eq!(without_trailing_entries(b"", 0b1).unwrap(), b"");
+        // An entry longer than the record, and one of no length: nothing follows the text.
+        assert_eq!(without_trailing_entries(b"ab\x89", 0b10), b"ab\x89");
+        assert_eq!(without_trailing_entries(b"ab\x80", 0b11), b"ab\x80");
+        assert_eq!(without_trailing_entries(b"", 0b1), b"");
 
         let pair = 0x8000u16 | (3 << 3);
         let mut packed = b"abc".to_vec();
@@ -728,11 +859,11 @@ mod tests {
             ..STORED
         };
         assert_eq!(
-            book.text_records(1, 2, coding).unwrap(),
+            sound(book.text_records(1, 2, coding).unwrap()),
             vec![b"abcabc".to_vec(), b"plain".to_vec()]
         );
         assert_eq!(
-            book.text_records(1, 2, STORED).unwrap()[1],
+            book.text_records(1, 2, STORED).unwrap()[1].text,
             b"plain\x81".to_vec()
         );
         assert!(book
@@ -802,31 +933,33 @@ mod tests {
             huffcdic_count: 2,
         };
         assert_eq!(
-            book.text_records(1, 1, STORED).unwrap(),
+            sound(book.text_records(1, 1, STORED).unwrap()),
             vec![b"ABC".to_vec()]
         );
         assert_eq!(
-            book.text_records(
-                1,
-                1,
-                TextCoding {
-                    trailing_flags: 0,
-                    ..coding
-                }
-            )
-            .unwrap(),
+            sound(
+                book.text_records(
+                    1,
+                    1,
+                    TextCoding {
+                        trailing_flags: 0,
+                        ..coding
+                    }
+                )
+                .unwrap()
+            ),
             vec![b"Hello, worldHello, world".to_vec()]
         );
         // The packed entry was expanded once and is reused; a trailing entry is dropped first.
         assert_eq!(
-            book.text_records(2, 2, coding).unwrap(),
+            sound(book.text_records(2, 2, coding).unwrap()),
             vec![b"Hello, worldHello, ".to_vec()]
         );
         // A byte the tables have no code for, tables that are not there, an entry coded with itself.
         let (_dir, path) = database(&records);
         let mut book = PalmBook::open(&path).unwrap();
-        assert!(book
-            .text_records(
+        assert!(
+            book.text_records(
                 0,
                 0,
                 TextCoding {
@@ -834,7 +967,9 @@ mod tests {
                     ..coding
                 }
             )
-            .is_err());
+            .unwrap()[0]
+                .damaged
+        );
         assert!(book
             .text_records(
                 1,
@@ -849,7 +984,7 @@ mod tests {
         looping.extend(huff_records(&[(b'A', 0)], &[(b"A", false)]));
         let (_dir, path) = database(&looping);
         let mut book = PalmBook::open(&path).unwrap();
-        let error = book
+        let texts = book
             .text_records(
                 1,
                 1,
@@ -859,9 +994,8 @@ mod tests {
                     ..coding
                 },
             )
-            .err()
             .unwrap();
-        assert_eq!(error.message, "Invalid recursive CDIC reference");
+        assert!(texts[0].damaged && texts[0].text.is_empty());
     }
 
     #[test]
@@ -882,9 +1016,8 @@ mod tests {
             huffcdic: 2,
             huffcdic_count: 2,
         };
-        let error = book.text_records(1, 1, coding).err().unwrap();
-        assert_eq!(error.code, "book/parse-failed");
-        assert_eq!(error.message, "HUFF/CDIC text exceeds the size limit");
+        let texts = book.text_records(1, 1, coding).unwrap();
+        assert!(texts[0].damaged && texts[0].text.is_empty());
         // The failed expansion left nothing behind, and the entry is still what the file says.
         let tables = book.huff.get(&(2, 2)).unwrap();
         assert_eq!(tables.expanded, 0);

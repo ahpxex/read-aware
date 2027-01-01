@@ -26,18 +26,22 @@ const nativePort: PalmRecordsPort = {
 /** Records fetched ahead of being asked for, in one request: the indexes of a book, not its images. */
 const EXPECTED_MAX_BYTES = 8 * 1024 * 1024;
 
+/** The bit of a part's length that says the part is damaged (`DAMAGED_PART` in `palm_book.rs`). */
+const DAMAGED_PART = 0x8000_0000;
+
 /** The parts of a framed response: a `u32` count, that many `u32` lengths, then the bytes end to end. */
-function frames(buffer: ArrayBuffer, expected: number): Uint8Array[] {
+function frames(buffer: ArrayBuffer, expected: number): { bytes: Uint8Array; damaged: boolean }[] {
   const view = new DataView(buffer);
   const count = buffer.byteLength >= 4 ? view.getUint32(0, true) : -1;
   if (count !== expected || buffer.byteLength < 4 + count * 4)
     throw new RangeError("Book records response is malformed");
-  const parts: Uint8Array[] = [];
+  const parts: { bytes: Uint8Array; damaged: boolean }[] = [];
   let offset = 4 + count * 4;
   for (let index = 0; index < count; index++) {
-    const length = view.getUint32(4 + index * 4, true);
+    const stated = view.getUint32(4 + index * 4, true);
+    const length = stated % DAMAGED_PART;
     if (offset + length > buffer.byteLength) throw new RangeError("Book records response is malformed");
-    parts.push(new Uint8Array(buffer, offset, length));
+    parts.push({ bytes: new Uint8Array(buffer, offset, length), damaged: stated >= DAMAGED_PART });
     offset += length;
   }
   return parts;
@@ -75,7 +79,7 @@ export async function openPalmRecords(
     const parts = framed(`records/${first}-${last}`, last - first + 1);
     for (let index = first; index <= last; index++) {
       const record = parts.then((all) => {
-        const part = all[index - first];
+        const part = all[index - first].bytes;
         return part.buffer.slice(part.byteOffset, part.byteOffset + part.byteLength) as ArrayBuffer;
       });
       // A failure belongs to whoever reads the record; one nobody reads is not a failure to report.

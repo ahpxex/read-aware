@@ -9,7 +9,17 @@ import type {
 } from "./book.js";
 import type { MOBI } from "./mobi.js";
 import { MIME, unescapeHTML } from "./mobi-html.js";
-import { FDST_HEADER, getStruct, getUint, getIndexData, concatTypedArray, concatTypedArray3 } from "./mobi-binary.js";
+import {
+  FDST_HEADER,
+  getStruct,
+  getUint,
+  getIndexData,
+  concatTypedArray,
+  concatTypedArray3,
+  rawBytesToString,
+} from "./mobi-binary.js";
+import { parseContentDocument } from "./epub-document.js";
+import { BookParseError, isParseFailure } from "./errors.js";
 import type { NCXItem, IndexEntry } from "./mobi-binary.js";
 
 // handlers for `kindle:` uris
@@ -17,9 +27,9 @@ const kindleResourceRegex = /kindle:(flow|embed):(\w+)(?:\?mime=(\w+\/[-+.\w]+))
 const kindlePosRegex = /kindle:pos:fid:(\w+):off:(\w+)/;
 const parseResourceURI = (str: string) => {
   const match = str.match(kindleResourceRegex);
-  if (!match) throw new Error("Invalid Kindle resource URI");
+  if (!match) throw new BookParseError("Invalid Kindle resource URI");
   const [, resourceType, id, type] = match;
-  if (!/^[0-9a-v]+$/i.test(id)) throw new Error("Invalid Kindle resource index");
+  if (!/^[0-9a-v]+$/i.test(id)) throw new BookParseError("Invalid Kindle resource index");
   return { resourceType, id: parseInt(id, 32), type: type ?? "" };
 };
 // READAWARE: a non-`kindle:pos:` href (a synthesized or foreign TOC entry)
@@ -60,7 +70,7 @@ type Fragment = { insertOffset: number; selector?: string; index: number; offset
 type KF8Section = { skel: Skeleton; frags: Fragment[]; fragEnd: number; length: number; totalLength: number };
 const tagValue = (tags: IndexEntry["tagMap"], tag: number, index = 0): number => {
   const value = tags[tag]?.[index];
-  if (value == null) throw new Error(`Missing KF8 index tag ${tag}:${index}`);
+  if (value == null) throw new BookParseError(`Missing KF8 index tag ${tag}:${index}`);
   return value;
 };
 
@@ -92,7 +102,6 @@ export class KF8 implements Book {
   #rawTail = new Uint8Array();
   #lastLoadedHead = -1;
   #lastLoadedTail = -1;
-  #type: DOMParserSupportedType = MIME.XHTML;
   #inlineMap = new Map<string, Element>();
   #urls = new Set<string>();
   #closed = false;
@@ -111,10 +120,7 @@ export class KF8 implements Book {
     const kf8 = this.#header;
     // READAWARE: everything read below — the flow table and the indexes —
     // sits between the text and the resources.
-    this.mobi.expectRecords(
-      this.mobi.headers.palmdoc.numTextRecords + 1,
-      Math.min(kf8.resourceStart, this.mobi.recordCount) - 1,
-    );
+    this.mobi.expectRecords(this.mobi.numTextRecords + 1, Math.min(kf8.resourceStart, this.mobi.recordCount) - 1);
 
     // READAWARE: 0xFFFFFFFF declares that there is no FDST record: the text
     // is a single flow, as long as the PalmDOC header says the text is.
@@ -129,43 +135,25 @@ export class KF8 implements Book {
         const fdstBuffer = await loadRecord(kf8.fdst);
         const fdst = getStruct(FDST_HEADER, fdstBuffer);
         if (fdst.magic !== "FDST") throw new Error("Missing FDST record");
-        const fdstTable = Array.from({ length: fdst.numEntries }, (_, i) => 12 + i * 8).map(
-          (offset): [number, number] => [
-            getUint(fdstBuffer.slice(offset, offset + 4)),
-            getUint(fdstBuffer.slice(offset + 4, offset + 8)),
-          ],
-        );
+        const entries = Math.min(fdst.numEntries, Math.floor((fdstBuffer.byteLength - 12) / 8));
+        const fdstTable = Array.from({ length: entries }, (_, i) => 12 + i * 8).map((offset): [number, number] => [
+          getUint(fdstBuffer.slice(offset, offset + 4)),
+          getUint(fdstBuffer.slice(offset + 4, offset + 8)),
+        ]);
         this.#flows = fdstTable;
         this.#fullRawLength = fdstTable.at(-1)?.[1];
       } catch (error) {
         console.warn("KF8 flow index unavailable; reading text from the beginning", error);
       }
 
-    const skelTable = (await getIndexData(kf8.skel, loadRecord)).table.map(({ name, tagMap }, index) => ({
-      index,
-      name,
-      numFrag: tagValue(tagMap, 1),
-      offset: tagValue(tagMap, 6),
-      length: tagValue(tagMap, 6, 1),
-    }));
-    const fragData = await getIndexData(kf8.frag, loadRecord);
-    const fragTable = fragData.table.map(({ name, tagMap }) => ({
-      insertOffset: parseInt(name),
-      selector: fragData.cncx[tagValue(tagMap, 2)],
-      index: tagValue(tagMap, 4),
-      offset: tagValue(tagMap, 6),
-      length: tagValue(tagMap, 6, 1),
-    }));
-
-    this.#sections = [];
-    for (const skel of skelTable) {
-      const last = this.#sections.at(-1);
-      const fragStart = last?.fragEnd ?? 0,
-        fragEnd = fragStart + skel.numFrag;
-      const frags = fragTable.slice(fragStart, fragEnd);
-      const length = skel.length + frags.map((f) => f.length).reduce((a, b) => a + b, 0);
-      const totalLength = (last?.totalLength ?? 0) + length;
-      this.#sections.push({ skel, frags, fragEnd, length, totalLength });
+    let indexed = true;
+    try {
+      this.#sections = await this.#readSections();
+    } catch (error) {
+      if (!isParseFailure(error)) throw error;
+      console.warn("KF8 chapter index cannot be read; its chapters are taken from the text", error);
+      this.#sections = await this.#findSections();
+      indexed = false;
     }
     // READAWARE: every TOC entry and link resolves a fragment id to its
     // section; a scan per lookup was quadratic in large bundles.
@@ -206,7 +194,7 @@ export class KF8 implements Book {
       },
       size: section.length,
       pageSpread: pageSpreads.get(index),
-      ...(section.frags.length ? {} : { linear: "no" }),
+      ...(indexed && !section.frags.length ? { linear: "no" } : {}),
     }));
 
     try {
@@ -238,6 +226,66 @@ export class KF8 implements Book {
 
     this.metadata = this.mobi.getMetadata();
     return this;
+  }
+  async #readSections(): Promise<KF8Section[]> {
+    const loadRecord = this.mobi.loadRecord.bind(this.mobi);
+    const kf8 = this.#header;
+    const skelTable = (await getIndexData(kf8.skel, loadRecord)).table.map(({ name, tagMap }, index) => ({
+      index,
+      name,
+      numFrag: tagValue(tagMap, 1),
+      offset: tagValue(tagMap, 6),
+      length: tagValue(tagMap, 6, 1),
+    }));
+    const fragData = await getIndexData(kf8.frag, loadRecord);
+    const fragTable = fragData.table.map(({ name, tagMap }) => ({
+      insertOffset: parseInt(name),
+      selector: fragData.cncx[tagValue(tagMap, 2)],
+      index: tagValue(tagMap, 4),
+      offset: tagValue(tagMap, 6),
+      length: tagValue(tagMap, 6, 1),
+    }));
+
+    const sections: KF8Section[] = [];
+    for (const skel of skelTable) {
+      const last = sections.at(-1);
+      const fragStart = last?.fragEnd ?? 0,
+        fragEnd = fragStart + skel.numFrag;
+      const frags = fragTable.slice(fragStart, fragEnd);
+      const length = skel.length + frags.map((f) => f.length).reduce((a, b) => a + b, 0);
+      const totalLength = (last?.totalLength ?? 0) + length;
+      sections.push({ skel, frags, fragEnd, length, totalLength });
+    }
+    if (!sections.length) throw new BookParseError("KF8 chapter index is empty");
+    return sections;
+  }
+  /**
+   * READAWARE: the chapters of a book whose index of them is damaged. The text
+   * holds each as its page, still empty, and then what goes on that page, which
+   * an HTML parser puts there: a page begins the next chapter.
+   */
+  async #findSections(): Promise<KF8Section[]> {
+    const texts = await this.mobi.loadTexts(0, this.mobi.numTextRecords - 1);
+    const length = texts.reduce((sum, text) => sum + text.length, 0);
+    const raw = new Uint8Array(length);
+    texts.reduce((offset, text) => (raw.set(text, offset), offset + text.length), 0);
+    // Read from here on by what is there, whatever the header says there is.
+    this.#rawHead = raw;
+    this.#lastLoadedHead = this.mobi.numTextRecords - 1;
+    this.#fullRawLength = undefined;
+    const flow = Math.min(this.#flows?.[0]?.[1] ?? length, length);
+    const pages = rawBytesToString(raw.subarray(0, flow)).matchAll(
+      /(?:<\?xml[^>]*>\s*)?(?:<!doctype[^>]*>\s*)?<html[\s>]/gi,
+    );
+    const starts = [0, ...Array.from(pages, ({ index }) => index).slice(1)];
+    const sections = starts.flatMap((offset, index): KF8Section[] => {
+      const size = (starts[index + 1] ?? flow) - offset;
+      if (size <= 0) return [];
+      const skel = { index, name: "", numFrag: 0, offset, length: size };
+      return [{ skel, frags: [], fragEnd: 0, length: size, totalLength: offset + size }];
+    });
+    if (!sections.length) throw new BookParseError("KF8 book has no text");
+    return sections;
   }
   getCover() {
     return this.mobi.getCover();
@@ -333,7 +381,13 @@ export class KF8 implements Book {
     let output = "",
       offset = 0;
     for (const match of str.matchAll(regex)) {
-      output += str.slice(offset, match.index) + (await this.loadResource(match[0], parents));
+      const url = await this.loadResource(match[0], parents).catch((error: unknown) => {
+        // READAWARE: a picture or a stylesheet that is not in the book is missing from its page, and the page is there.
+        if (!isParseFailure(error)) throw error;
+        console.warn(`KF8 resource ${match[0]} cannot be read`, error);
+        return match[0];
+      });
+      output += str.slice(offset, match.index) + url;
       offset = match.index + match[0].length;
     }
     return output + str.slice(offset);
@@ -359,7 +413,7 @@ export class KF8 implements Book {
       end < start ||
       (this.#fullRawLength != null && end > this.#fullRawLength)
     )
-      throw new Error("Invalid KF8 text range");
+      throw new BookParseError("Invalid KF8 text range");
     if (end === start) return new Uint8Array();
     if (await this.#canAddressRecords()) {
       const text = await this.#loadRecordRange(start, end);
@@ -373,8 +427,7 @@ export class KF8 implements Book {
     if (this.#fullRawLength == null || distanceHead < 0 || distanceHead < distanceEnd) {
       while (this.#rawHead.length < end) {
         const index = this.#lastLoadedHead + 1;
-        if (index >= this.mobi.headers.palmdoc.numTextRecords)
-          throw new Error("KF8 text range exceeds available records");
+        if (index >= this.mobi.numTextRecords) throw new BookParseError("KF8 text range exceeds available records");
         const data = await this.mobi.loadText(index);
         if (this.#closed) throw new Error("KF8 was closed");
         this.#rawHead = concatTypedArray(this.#rawHead, data);
@@ -384,8 +437,8 @@ export class KF8 implements Book {
     }
     // load from the end
     while (this.#fullRawLength - this.#rawTail.length > start) {
-      const index = this.mobi.headers.palmdoc.numTextRecords - 1 - (this.#lastLoadedTail + 1);
-      if (index < 0) throw new Error("KF8 text range exceeds available records");
+      const index = this.mobi.numTextRecords - 1 - (this.#lastLoadedTail + 1);
+      if (index < 0) throw new BookParseError("KF8 text range exceeds available records");
       const data = await this.mobi.loadText(index);
       if (this.#closed) throw new Error("KF8 was closed");
       this.#rawTail = concatTypedArray(data, this.#rawTail);
@@ -402,7 +455,8 @@ export class KF8 implements Book {
   // reading from the ends.
   async #canAddressRecords(): Promise<boolean> {
     if (this.#randomAccess !== undefined) return this.#randomAccess;
-    const { numTextRecords, recordSize } = this.mobi.headers.palmdoc;
+    const { numTextRecords } = this.mobi;
+    const { recordSize } = this.mobi.headers.palmdoc;
     const total = this.#fullRawLength;
     this.#randomAccess = false;
     if (total == null || !recordSize || !numTextRecords) return false;
@@ -428,7 +482,7 @@ export class KF8 implements Book {
       while (end < last && !this.#records.has(end + 1)) end++;
       const loaded = await this.mobi.loadTexts(index, end);
       if (this.#closed) throw new Error("KF8 was closed");
-      if (loaded.length !== end - index + 1) throw new Error("KF8 text records are missing");
+      if (loaded.length !== end - index + 1) throw new BookParseError("KF8 text records are missing");
       records.push(...loaded);
       index = end + 1;
     }
@@ -441,7 +495,8 @@ export class KF8 implements Book {
     return records;
   }
   async #loadRecordRange(start: number, end: number): Promise<Uint8Array<ArrayBuffer> | null> {
-    const { numTextRecords, recordSize } = this.mobi.headers.palmdoc;
+    const { numTextRecords } = this.mobi;
+    const { recordSize } = this.mobi.headers.palmdoc;
     const first = Math.floor(start / recordSize),
       last = Math.floor((end - 1) / recordSize);
     const out = new Uint8Array(end - start);
@@ -464,7 +519,7 @@ export class KF8 implements Book {
   }
   loadFlow(index: number) {
     const range = this.#flows?.[index];
-    if (!range) throw new Error(`Missing KF8 flow ${index}`);
+    if (!range) throw new BookParseError(`Missing KF8 flow ${index}`);
     return this.loadRaw(...range);
   }
   async loadText(section: KF8Section) {
@@ -489,7 +544,7 @@ export class KF8 implements Book {
   }
   async createDocument(section: KF8Section) {
     const str = await this.loadText(section);
-    return this.parser.parseFromString(str, this.#type);
+    return parseContentDocument(str, MIME.XHTML, `KF8 section ${section.skel.index}`).doc;
   }
   loadSection(section: KF8Section): Promise<string> {
     if (this.#closed) return Promise.reject(new Error("KF8 was closed"));
@@ -506,17 +561,13 @@ export class KF8 implements Book {
     const str = await this.loadText(section);
     const replaced = await this.replaceResources(str);
 
-    // by default, type is XHTML; change to HTML if it's not valid XHTML
-    let doc = this.parser.parseFromString(replaced, this.#type);
-    if (doc.querySelector("parsererror") || !doc.documentElement?.namespaceURI) {
-      this.#type = MIME.HTML;
-      doc = this.parser.parseFromString(replaced, this.#type);
-    }
+    // READAWARE: as `createDocument` reads it, so that a place in one is the same in the other.
+    const { doc, type } = parseContentDocument(replaced, MIME.XHTML, `KF8 section ${section.skel.index}`);
     for (const [url, node] of this.#inlineMap) {
       for (const el of doc.querySelectorAll(`img[src="${url}"]`)) el.replaceWith(doc.importNode(node, true));
     }
     if (this.#closed) throw new Error("KF8 was closed");
-    const url = URL.createObjectURL(new Blob([this.serializer.serializeToString(doc)], { type: this.#type }));
+    const url = URL.createObjectURL(new Blob([this.serializer.serializeToString(doc)], { type }));
     this.#urls.add(url);
     return url;
   }

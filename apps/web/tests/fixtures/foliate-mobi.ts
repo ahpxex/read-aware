@@ -43,7 +43,7 @@ export const variableInteger = (value: number): Uint8Array<ArrayBuffer> => {
   while ((value >>>= 7) > 0) bytes.unshift(value & 127);
   return Uint8Array.from(bytes);
 };
-const uint32 = (value: number) => {
+export const uint32 = (value: number) => {
   const bytes = new Uint8Array(4);
   new DataView(bytes.buffer).setUint32(0, value);
   return bytes;
@@ -70,10 +70,10 @@ const exth = (extra: Array<[number, Uint8Array]> = []) => {
     ...data,
   );
 };
-const header = (
+export const header = (
   version: 6 | 8,
   resourceStart: number,
-  compression: 1 | 2,
+  compression: number,
   encrypted: boolean,
   rawLength: number,
   {
@@ -122,7 +122,7 @@ const header = (
   }
   return joinBytes(bytes, metadata, title);
 };
-const pack = (records: Uint8Array[], name: string) => {
+export const pack = (records: Uint8Array[], name: string) => {
   const pdb = writeStruct(
     PDB_HEADER,
     { name, type: "BOOK", creator: "MOBI", numRecords: records.length },
@@ -148,7 +148,8 @@ export const makeMOBI6Fixture = ({
   trailingEntry,
   kf8Boundary,
 }: {
-  compression?: 1 | 2;
+  /** 1 as it is, 2 PalmDOC; any other is one nobody knows. */
+  compression?: number;
   encrypted?: boolean;
   trailingEntry?: number[];
   kf8Boundary?: number;

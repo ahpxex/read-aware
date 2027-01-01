@@ -1,4 +1,5 @@
 import type { MaybePromise } from "./book.js";
+import { BookParseError } from "./errors.js";
 export type StructDefinition = Readonly<Record<string, readonly [number, number, "string" | "uint"]>>;
 export type Struct<T extends StructDefinition> = {
   -readonly [K in keyof T]: T[K][2] extends "string" ? string : number;
@@ -102,7 +103,28 @@ export const FONT_HEADER = {
   keyStart: [20, 4, "uint"],
 } as const satisfies StructDefinition;
 
+/**
+ * Windows code pages by the names `TextDecoder` knows; any other is read as
+ * UTF-8. Kindle's own tools write the last two, and the tools of each country
+ * its own (`code_page_label` in crates/store has the same list).
+ */
 export const MOBI_ENCODING: Readonly<Partial<Record<number, string>>> = {
+  874: "windows-874",
+  932: "shift_jis",
+  936: "gbk",
+  949: "euc-kr",
+  950: "big5",
+  1250: "windows-1250",
+  1251: "windows-1251",
+  1253: "windows-1253",
+  1254: "windows-1254",
+  1255: "windows-1255",
+  1256: "windows-1256",
+  1257: "windows-1257",
+  1258: "windows-1258",
+  20866: "koi8-r",
+  21866: "koi8-u",
+  54936: "gb18030",
   1252: "windows-1252",
   65001: "utf-8",
 };
@@ -306,11 +328,20 @@ export const concatTypedArray3 = (a: Uint8Array, b: Uint8Array, c: Uint8Array) =
   return result;
 };
 
+/** Each byte as a letter of its own, so that a match says where its bytes are. */
+export const rawBytesToString = (uint8Array: Uint8Array) => {
+  const chunkSize = 0x8000;
+  let result = "";
+  for (let i = 0; i < uint8Array.length; i += chunkSize)
+    result += String.fromCharCode(...uint8Array.subarray(i, i + chunkSize));
+  return result;
+};
+
 export const decoder = new TextDecoder();
 export const getString = (buffer: ArrayBuffer | ArrayBufferView) => decoder.decode(buffer);
 export const getUint = (buffer: ArrayBuffer): number => {
   const l = buffer.byteLength;
-  if (l !== 1 && l !== 2 && l !== 4) throw new Error(`Invalid MOBI integer width: ${l}`);
+  if (l !== 1 && l !== 2 && l !== 4) throw new BookParseError(`Invalid MOBI integer width: ${l}`);
   const func = l === 4 ? "getUint32" : l === 2 ? "getUint16" : "getUint8";
   return new DataView(buffer)[func](0);
 };
@@ -325,6 +356,17 @@ export const getStruct = <T extends StructDefinition>(def: T, buffer: ArrayBuffe
   ) as Struct<T>;
 
 export const getDecoder = (encoding: number) => new TextDecoder(MOBI_ENCODING[encoding]);
+/** READAWARE: whether the bytes hold letters outside ASCII, and hold them as UTF-8. */
+export const isUTF8 = (bytes: Uint8Array): boolean => {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes).length !== bytes.length;
+  } catch {
+    return false;
+  }
+};
+/** READAWARE: a title or a name. Converters write UTF-8 and leave another encoding in the header. */
+export const decodeField = (bytes: Uint8Array, encoding: number): string =>
+  isUTF8(bytes) ? new TextDecoder().decode(bytes) : getDecoder(encoding).decode(bytes);
 
 /** Like `getVarLen`, but `null` where no complete value starts at `i`. */
 export const readVarLen = (byteArray: Uint8Array, i = 0): { value: number; length: number } | null => {
@@ -346,7 +388,7 @@ export const getVarLen = (byteArray: Uint8Array, i = 0) => {
     length++;
     if (byte & 0b1000_0000) return { value, length };
   }
-  throw new Error("Truncated MOBI variable-length integer");
+  throw new BookParseError("Truncated MOBI variable-length integer");
 };
 
 // variable-length quantity, but read from the end of data
@@ -376,26 +418,59 @@ export const countUnsetEnd = (x: number) => {
   return count;
 };
 
-export const decompressPalmDOC = (array: Uint8Array) => {
+/**
+ * READAWARE: a text record as far as it unpacks. `damaged` says that there
+ * should have been more: the text goes on with the next record, so one that is
+ * spoiled costs its own text and not the book.
+ */
+export type TextRecord = { bytes: Uint8Array; damaged: boolean };
+export type Decompress = (array: Uint8Array) => TextRecord;
+
+/** Runs a decompressor that adds to `output` and throws where the record is damaged. */
+const asFarAsItGoes = (run: (output: number[]) => void): TextRecord => {
   const output: number[] = [];
+  try {
+    run(output);
+    return { bytes: Uint8Array.from(output), damaged: false };
+  } catch (error) {
+    console.warn("MOBI text record is damaged", error);
+    return { bytes: Uint8Array.from(output), damaged: true };
+  }
+};
+
+/** A text record without the entries its header says follow the text; whole when they are not what follows it. */
+export const removeTrailingEntries = (record: Uint8Array, trailingFlags: number): Uint8Array => {
+  let array = record;
+  for (let left = countBitsSet(trailingFlags >>> 1); left > 0; left--) {
+    const length = getVarLenFromEnd(array);
+    if (!length || length > array.length) return record;
+    array = array.subarray(0, -length);
+  }
+  // The low two bits of the last byte count the bytes of a letter that goes on in the next record.
+  if (trailingFlags & 1) array = array.subarray(0, -((array[array.length - 1] & 0b11) + 1));
+  return array;
+};
+
+export const decompressPalmDOC: Decompress = (array) => asFarAsItGoes((output) => unpackPalmDOC(array, output));
+const unpackPalmDOC = (array: Uint8Array, output: number[]) => {
   for (let i = 0; i < array.length; i++) {
     const byte = array[i];
     if (byte === 0)
       output.push(0); // uncompressed literal, just copy it
     else if (byte <= 8) {
       // copy next 1-8 bytes
-      if (i + byte >= array.length) throw new Error("Truncated PalmDOC literal");
+      if (i + byte >= array.length) throw new BookParseError("Truncated PalmDOC literal");
       for (const x of array.subarray(i + 1, (i += byte) + 1)) output.push(x);
     } else if (byte <= 0b0111_1111)
       output.push(byte); // uncompressed literal
     else if (byte <= 0b1011_1111) {
       // 1st and 2nd bits are 10, meaning this is a length-distance pair
       // read next byte and combine it with current byte
-      if (i + 1 >= array.length) throw new Error("Truncated PalmDOC back-reference");
+      if (i + 1 >= array.length) throw new BookParseError("Truncated PalmDOC back-reference");
       const bytes = (byte << 8) | array[i++ + 1];
       // the 3rd to 13th bits encode distance
       const distance = (bytes & 0b0011_1111_1111_1111) >>> 3;
-      if (!distance || distance > output.length) throw new Error("Invalid PalmDOC back-reference");
+      if (!distance || distance > output.length) throw new BookParseError("Invalid PalmDOC back-reference");
       // the last 3 bits, plus 3, is the length to copy
       const length = (bytes & 0b111) + 3;
       for (let j = 0; j < length; j++) output.push(output[output.length - distance]);
@@ -403,7 +478,6 @@ export const decompressPalmDOC = (array: Uint8Array) => {
     // compressed from space plus char
     else output.push(32, byte ^ 0b1000_0000);
   }
-  return Uint8Array.from(output);
 };
 
 export const read32Bits = (byteArray: Uint8Array, from: number) => {
@@ -421,7 +495,7 @@ export const huffcdic = async (
 ) => {
   const huffRecord = await loadRecord(mobi.huffcdic);
   const { magic, offset1, offset2 } = getStruct(HUFF_HEADER, huffRecord);
-  if (magic !== "HUFF") throw new Error("Invalid HUFF record");
+  if (magic !== "HUFF") throw new BookParseError("Invalid HUFF record");
 
   // table1 is indexed by byte value
   const table1 = Array.from({ length: 256 }, (_, i) => offset1 + i * 4)
@@ -439,7 +513,7 @@ export const huffcdic = async (
   for (let i = 1; i < mobi.numHuffcdic; i++) {
     const record = await loadRecord(mobi.huffcdic + i);
     const cdic = getStruct(CDIC_HEADER, record);
-    if (cdic.magic !== "CDIC") throw new Error("Invalid CDIC record");
+    if (cdic.magic !== "CDIC") throw new BookParseError("Invalid CDIC record");
     // `numEntries` is the total number of dictionary data across CDIC records
     // so `n` here is the number of entries in *this* record
     const n = Math.min(1 << cdic.codeLength, cdic.numEntries - dictionary.length);
@@ -454,39 +528,40 @@ export const huffcdic = async (
     }
   }
 
-  const decompress = (byteArray: Uint8Array): Uint8Array<ArrayBuffer> => {
-    let output = new Uint8Array();
+  const unpack = (byteArray: Uint8Array, output: number[]) => {
     const bitLength = byteArray.byteLength * 8;
     for (let i = 0; i < bitLength; ) {
       const bits = Number(read32Bits(byteArray, i));
       let [found, codeLength, value] = table1[bits >>> 24];
-      if (!codeLength) throw new Error("Invalid HUFF code length");
+      if (!codeLength) throw new BookParseError("Invalid HUFF code length");
       if (!found) {
         while (codeLength <= 32 && bits >>> (32 - codeLength) < table2[codeLength - 1][0]) codeLength += 1;
-        if (codeLength > 32) throw new Error("HUFF code exceeds 32 bits");
+        if (codeLength > 32) throw new BookParseError("HUFF code exceeds 32 bits");
         value = table2[codeLength - 1][1];
       }
       if ((i += codeLength) > bitLength) break;
 
       const code = value - (bits >>> (32 - codeLength));
       const entry = dictionary[code];
-      if (!entry || active.has(code)) throw new Error("Invalid recursive CDIC reference");
+      if (!entry || active.has(code)) throw new BookParseError("Invalid recursive CDIC reference");
       let result = entry.value;
       if (!entry.decompressed) {
         // the result is itself compressed
         active.add(code);
         try {
-          result = decompress(result);
+          const unpacked: number[] = [];
+          unpack(result, unpacked);
+          result = Uint8Array.from(unpacked);
         } finally {
           active.delete(code);
         }
         // cache the result for next time
         dictionary[code] = { value: result, decompressed: true };
       }
-      output = concatTypedArray(output, result);
+      for (const byte of result) output.push(byte);
     }
-    return output;
   };
+  const decompress: Decompress = (byteArray) => asFarAsItGoes((output) => unpack(byteArray, output));
   return decompress;
 };
 
@@ -494,13 +569,14 @@ export type IndexEntry = { name: string; tagMap: Partial<Record<number, number[]
 export const getIndexData = async (indxIndex: number, loadRecord: LoadRecord) => {
   const indxRecord = await loadRecord(indxIndex);
   const indx = getStruct(INDX_HEADER, indxRecord);
-  if (indx.magic !== "INDX") throw new Error("Invalid INDX record");
+  if (indx.magic !== "INDX") throw new BookParseError("Invalid INDX record");
   const decoder = getDecoder(indx.encoding);
 
   const tagxBuffer = indxRecord.slice(indx.length);
   const tagx = getStruct(TAGX_HEADER, tagxBuffer);
-  if (tagx.magic !== "TAGX") throw new Error("Invalid TAGX section");
-  const numTags = (tagx.length - 12) / 4;
+  if (tagx.magic !== "TAGX") throw new BookParseError("Invalid TAGX section");
+  const numTags = Math.floor((Math.min(tagx.length, tagxBuffer.byteLength) - 12) / 4);
+  if (numTags < 1) throw new BookParseError("Invalid TAGX section");
   const tagTable = Array.from(
     { length: numTags },
     (_, i) => new Uint8Array(tagxBuffer.slice(12 + i * 4, 12 + i * 4 + 4)),
@@ -533,7 +609,7 @@ export const getIndexData = async (indxIndex: number, loadRecord: LoadRecord) =>
     const record = await loadRecord(indxIndex + 1 + i);
     const array = new Uint8Array(record);
     const indx = getStruct(INDX_HEADER, record);
-    if (indx.magic !== "INDX") throw new Error("Invalid INDX record");
+    if (indx.magic !== "INDX") throw new BookParseError("Invalid INDX record");
     for (let j = 0; j < indx.numRecords; j++) {
       const offsetOffset = indx.idxt + 4 + 2 * j;
       const offset = getUint(record.slice(offsetOffset, offsetOffset + 2));
@@ -622,7 +698,7 @@ export const getNCX = async (indxIndex: number, loadRecord: LoadRecord): Promise
     else byParent.set(item.parent, [item]);
   }
   const getChildren = (item: NCXItem, parents: ReadonlySet<number> = new Set()): NCXItem => {
-    if (parents.has(item.index)) throw new Error("Cyclic MOBI navigation index");
+    if (parents.has(item.index)) throw new BookParseError("Cyclic MOBI navigation index");
     if (item.firstChild == null) return item;
     const path = new Set(parents).add(item.index);
     item.children = (byParent.get(item.index) ?? []).map((child) => getChildren(child, path));
@@ -631,22 +707,27 @@ export const getNCX = async (indxIndex: number, loadRecord: LoadRecord): Promise
   return items.filter((item) => item.headingLevel === 0).map((item) => getChildren(item));
 };
 
-export const getEXTH = (buf: ArrayBuffer, encoding: number): EXTH => {
+/** READAWARE: the metadata, up to where it stops making sense: no book is worth less than its author's name. */
+export const getEXTH = (buf: ArrayBuffer, encoding: number): EXTH | null => {
+  if (buf.byteLength < 12) return null;
   const { magic, count } = getStruct(EXTH_HEADER, buf);
-  if (magic !== "EXTH") throw new Error("Invalid EXTH header");
-  const decoder = getDecoder(encoding);
+  if (magic !== "EXTH") return null;
   const results: EXTH = {};
   let offset = 12;
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < count && offset + 8 <= buf.byteLength; i++) {
     const type = getUint(buf.slice(offset, offset + 4));
     const length = getUint(buf.slice(offset + 4, offset + 8));
-    if (length < 8 || offset + length > buf.byteLength) throw new Error("Truncated EXTH record");
+    if (length < 8 || offset + length > buf.byteLength) {
+      console.warn("MOBI metadata is damaged; what stands before the damage is used");
+      break;
+    }
     const spec = EXTH_RECORD_TYPE[type];
     if (spec) {
-      const data = buf.slice(offset + 8, offset + length);
-      if (spec.length === 3) (results[spec[0]] ??= []).push(decoder.decode(data));
-      else if (spec.length === 2) results[spec[0]] = getUint(data);
-      else results[spec[0]] = decoder.decode(data);
+      const data = new Uint8Array(buf, offset + 8, length - 8);
+      if (spec.length === 3) (results[spec[0]] ??= []).push(decodeField(data, encoding));
+      else if (spec.length === 1) results[spec[0]] = decodeField(data, encoding);
+      else if (data.length === 1 || data.length === 2 || data.length === 4)
+        results[spec[0]] = getUint(buf.slice(offset + 8, offset + length));
     }
     offset += length;
   }
@@ -660,7 +741,7 @@ export const getFont = async (buf: ArrayBuffer, unzlib: Unzlib): Promise<Uint8Ar
   if (flags & 0b10) {
     const bytes = keyLength === 16 ? 1024 : 1040;
     const key = new Uint8Array(buf.slice(keyStart, keyStart + keyLength));
-    if (!key.length) throw new Error("MOBI font obfuscation key is empty");
+    if (!key.length) throw new BookParseError("MOBI font obfuscation key is empty");
     const length = Math.min(bytes, array.length);
     for (let i = 0; i < length; i++) array[i] = array[i] ^ key[i % key.length];
   }

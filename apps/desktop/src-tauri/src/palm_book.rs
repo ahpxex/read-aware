@@ -3,7 +3,7 @@
 //! resources it reads records, decompressed text and page resources from.
 //! The file itself is read by `read_aware_store::palm_book`.
 use base64::Engine as _;
-use read_aware_store::palm_book::{frame, resource_media_type, PalmBook, TextCoding};
+use read_aware_store::palm_book::{frame, frame_texts, resource_media_type, PalmBook, TextCoding};
 use schemars::JsonSchema;
 use serde::Serialize;
 use tauri::Manager;
@@ -83,7 +83,7 @@ fn text_coding(query: &str) -> Option<TextCoding> {
 ///
 /// - `records/<first>-<last>`: those records as stored, framed;
 /// - `text/<first>-<last>?c=…&t=…&h=…&n=…`: those text records decompressed,
-///   framed;
+///   framed, those that are damaged marked as such;
 /// - `resource/<index>`: one resource record as a page uses it.
 pub fn serve_palm_resource<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
@@ -109,7 +109,7 @@ pub fn serve_palm_resource<R: tauri::Runtime>(
                 },
                 "text" => match span(target).zip(text_coding(query)) {
                     Some(((first, last), coding)) => Some((
-                        frame(&book.text_records(first, last, coding)?),
+                        frame_texts(&book.text_records(first, last, coding)?),
                         "application/octet-stream",
                     )),
                     None => None,

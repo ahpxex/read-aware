@@ -1,7 +1,7 @@
 import type { Book, BookMetadata, BookSection, TOCFragment, TOCItem } from "./book.js";
 import type { MOBI } from "./mobi.js";
 import { MIME } from "./mobi-html.js";
-import { concatTypedArray3 } from "./mobi-binary.js";
+import { concatTypedArray3, rawBytesToString } from "./mobi-binary.js";
 
 const mbpPagebreakRegex = /<\s*(?:mbp:)?pagebreak[^>]*>/gi;
 const fileposRegex = /<[^<>]+filepos=['"]{0,1}(\d+)[^<>]*>/gi;
@@ -19,15 +19,6 @@ const getIndent = (el: Element | null) => {
   }
   return x;
 };
-
-function rawBytesToString(uint8Array: Uint8Array) {
-  const chunkSize = 0x8000;
-  let result = "";
-  for (let i = 0; i < uint8Array.length; i += chunkSize) {
-    result += String.fromCharCode(...uint8Array.subarray(i, i + chunkSize));
-  }
-  return result;
-}
 
 type LegacySection = { raw: Uint8Array; start: number; end: number };
 export class MOBI6 implements Book {
@@ -49,7 +40,7 @@ export class MOBI6 implements Book {
   constructor(readonly mobi: MOBI) {}
   async init() {
     // READAWARE: the whole text in one request where the source decompresses it.
-    const recordBuffers = await this.mobi.loadTexts(0, this.mobi.headers.palmdoc.numTextRecords - 1);
+    const recordBuffers = await this.mobi.loadTexts(0, this.mobi.numTextRecords - 1);
     const totalLength = recordBuffers.reduce((sum, buf) => sum + buf.byteLength, 0);
     // load all text records in an array
     const array = new Uint8Array(totalLength);
@@ -62,6 +53,7 @@ export class MOBI6 implements Book {
     // so it needs to preserve each byte as a separate character
     // (see https://stackoverflow.com/q/50198017)
     const str = rawBytesToString(array);
+    this.mobi.settleEncoding(array);
 
     // split content into sections at each `<mbp:pagebreak>`
     this.#sections = [0]

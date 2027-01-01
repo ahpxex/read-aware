@@ -70,10 +70,13 @@ impl Palm {
             return Err("PalmDB container holds no records".into());
         }
 
-        let mut list = vec![0u8; count * 8];
-        file.read_exact(&mut list)
-            .map_err(|_| "PalmDB record list is truncated".to_owned())?;
-        let starts: Vec<u64> = (0..count)
+        // Cut short, a book still has the records before the cut, as in `palm_book.rs`.
+        let mut list = Vec::with_capacity(count * 8);
+        (&mut file)
+            .take((count * 8) as u64)
+            .read_to_end(&mut list)
+            .map_err(|error| error.to_string())?;
+        let starts: Vec<u64> = (0..list.len() / 8)
             .map(|index| {
                 let at = index * 8;
                 u32::from_be_bytes([list[at], list[at + 1], list[at + 2], list[at + 3]]) as u64
@@ -84,7 +87,8 @@ impl Palm {
             .enumerate()
             .map(|(index, start)| {
                 let end = starts.get(index + 1).copied().unwrap_or(size);
-                (*start, end.max(*start))
+                let start = (*start).min(size);
+                (start, end.max(start).min(size))
             })
             .collect();
 
@@ -222,26 +226,30 @@ fn read_exth(record: &[u8], start: usize, encoding: u32, headers: &mut Headers) 
     }
 }
 
-/// MOBI declares its text encoding as a code page: UTF-8 or CP1252.
+/// A field in the code page the header names, unless its bytes are UTF-8:
+/// converters write that and leave another name in the header (`decodeField`
+/// in the engine).
 fn decode(bytes: &[u8], encoding: u32) -> String {
-    if encoding == 65001 {
-        return String::from_utf8_lossy(bytes).into_owned();
+    let declared = encoding_rs::Encoding::for_label(code_page_label(encoding).as_bytes());
+    match (std::str::from_utf8(bytes), declared) {
+        (Err(_), Some(declared)) => declared.decode_without_bom_handling(bytes).0.into_owned(),
+        _ => String::from_utf8_lossy(bytes).into_owned(),
     }
-    bytes.iter().map(|byte| cp1252_char(*byte)).collect()
 }
 
-fn cp1252_char(byte: u8) -> char {
-    // 0x80..=0x9F is where CP1252 departs from Latin-1; the rest is identical.
-    const HIGH: [char; 32] = [
-        '\u{20AC}', '\u{FFFD}', '\u{201A}', '\u{0192}', '\u{201E}', '\u{2026}', '\u{2020}',
-        '\u{2021}', '\u{02C6}', '\u{2030}', '\u{0160}', '\u{2039}', '\u{0152}', '\u{FFFD}',
-        '\u{017D}', '\u{FFFD}', '\u{FFFD}', '\u{2018}', '\u{2019}', '\u{201C}', '\u{201D}',
-        '\u{2022}', '\u{2013}', '\u{2014}', '\u{02DC}', '\u{2122}', '\u{0161}', '\u{203A}',
-        '\u{0153}', '\u{FFFD}', '\u{017E}', '\u{0178}',
-    ];
-    match byte {
-        0x80..=0x9f => HIGH[(byte - 0x80) as usize],
-        other => other as char,
+/// A Windows code page by its name on the web, the engine's `MOBI_ENCODING`;
+/// any other is read as UTF-8.
+fn code_page_label(code_page: u32) -> String {
+    match code_page {
+        874 | 1250..=1258 => format!("windows-{code_page}"),
+        932 => "shift_jis".into(),
+        936 => "gbk".into(),
+        949 => "euc-kr".into(),
+        950 => "big5".into(),
+        20866 => "koi8-r".into(),
+        21866 => "koi8-u".into(),
+        54936 => "gb18030".into(),
+        _ => "utf-8".into(),
     }
 }
 

@@ -21,9 +21,19 @@ worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-ac
 
 /// Runs in every frame before its own scripts. A peer connection reaches other
 /// machines past any content policy, and nothing in the app makes one.
+///
+/// WebView2 runs the scripts meant for the app's page in the frames below it
+/// too, so there a frame is born with Tauri's command interface and the key
+/// that goes with it. Neither can be taken away again, as they are defined for
+/// good, but what they speak through can: requests to the command protocol are
+/// refused by the policy above, and messages go by `chrome.webview`, which no
+/// frame keeps.
 pub const SEAL_SCRIPT: &str =
     "for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection']) \
-{ try { delete globalThis[name]; } catch {} }";
+{ try { delete globalThis[name]; } catch {} } \
+if (globalThis !== globalThis.top && globalThis.chrome?.webview) { \
+try { delete globalThis.chrome.webview; } catch {} \
+try { Object.defineProperty(globalThis, 'chrome', { value: undefined }); } catch {} }";
 
 /// The file at `__readaware/<name>`: its type and text.
 pub fn host_file(rel: &str) -> Option<(&'static str, &'static str)> {

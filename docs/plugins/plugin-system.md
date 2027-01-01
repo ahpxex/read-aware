@@ -429,7 +429,7 @@ It is a picture and not an interface:
   pointer and with the keyboard.
 - It is 40 to 1,200 px tall, and scrolls or zooms within that.
 
-The frame has an origin of its own, no command interface, no network, no storage and no
+The frame has an origin of its own, no way to the app's commands, no network, no storage and no
 windows (`src-tauri/src/plugin_drawing.rs`). What it knows it can tell only its plugin, whose
 permissions then decide. `apps/desktop/e2e/plugin-drawings.e2e.ts` tries each way out in the real
 app.

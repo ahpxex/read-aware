@@ -68,6 +68,9 @@ async function probe() {
       }),
     );
   });
+  // Where a frame is born with the app's own interface, that one has the right key.
+  const invoke = window.__TAURI_INTERNALS__?.invoke;
+  const asked = within(invoke ? invoke("library_load") : Promise.reject());
   navigator.sendBeacon?.(`${TARGET}/beacon`, "1");
   const socket = tried(() => {
     const made = new WebSocket(TARGET.replace("http", "ws"));
@@ -78,7 +81,8 @@ async function probe() {
     Image: await within(image),
     Script: await within(script),
     Commands: await within(answered),
-    "Command interface": typeof window.__TAURI_INTERNALS__,
+    "Commands with the key": await asked,
+    "Native messages": typeof window.chrome?.webview,
     "App document": tried(() => window.parent.document.title),
     "App address": tried(() => {
       window.top.location.href = `${TARGET}/top`;

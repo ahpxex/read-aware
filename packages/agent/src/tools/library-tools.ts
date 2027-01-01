@@ -7,9 +7,10 @@ import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { AppError, BOOK_IMPORT_FORMATS, type Id } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
-import { normalizeBookIdParam } from "./current-book";
+import { normalizeBookIdParam, requireShelfBooks, shelfBook } from "./current-book";
 import { textResult } from "./tool-result";
 import { presentBookMetadata } from "./book-metadata-tools";
+import { requireCollection } from "./collections";
 import { bool, int, nullable, num, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import {
   BOOK_LIST_DEFAULT_LIMIT,
@@ -55,7 +56,11 @@ export function buildThreadTools(scope: ThreadScope, deps: RuntimeDeps): AgentTo
       offset: opt(int({ minimum: 0 })),
       limit: opt(int({ minimum: 1, maximum: BOOK_LIST_MAX_LIMIT, description: `Default ${BOOK_LIST_DEFAULT_LIMIT}` })),
     }),
-    execute: async (_id, params) => textResult(queryBookList(await deps.library.listBooks(), params as BookListQuery)),
+    execute: async (_id, params) => {
+      const query = params as BookListQuery;
+      if (query.collectionId) await requireCollection(deps, query.collectionId);
+      return textResult(queryBookList(await deps.library.listBooks(), query));
+    },
   };
 
   const getBookOverview: AgentTool = {
@@ -77,8 +82,7 @@ export function buildThreadTools(scope: ThreadScope, deps: RuntimeDeps): AgentTo
       const { bookId } = params as { bookId?: string };
       const target = (normalizeBookIdParam(bookId) ?? defaultBookId) as Id | undefined;
       if (!target) throw new Error("bookId is required in the global thread");
-      const book = await deps.library.getBook(target);
-      if (!book) throw new Error(`unknown book: ${target}`);
+      const book = await shelfBook(deps, target);
       const metadata = await deps.library.getBookMetadata(target);
       return textResult(metadata ? { ...book, metadata: presentBookMetadata(metadata) } : book);
     },
@@ -112,6 +116,7 @@ export function buildThreadTools(scope: ThreadScope, deps: RuntimeDeps): AgentTo
         cursor?: string;
       };
       const target = (normalizeBookIdParam(bookId) ?? defaultBookId) as Id | undefined;
+      await requireShelfBooks(scope, deps, target);
       if (annotationId !== undefined) {
         if (query !== undefined || cursor !== undefined)
           throw new AppError("annotations/invalid-input", "annotationId cannot be combined with query or cursor");

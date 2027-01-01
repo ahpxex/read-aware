@@ -1,4 +1,5 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
+import { AppError } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import { threadScopeKey, type ThreadScope } from "../thread-scope";
 import { textResult } from "./tool-result";
@@ -36,6 +37,13 @@ export function buildSyncTools(scope: ThreadScope, deps: RuntimeDeps): AgentTool
         "Start a sync cycle when the reader asks for one; the host asks them to approve it. Returns {requested:false} when they decline. started or already-running is not completion: read get_sync_status for the outcome. Signing in, changing the sync backend, plans and deleting an account are the reader's own steps: open them with navigate_app (settings section account or dataSync).",
       parameters: obj({}),
       execute: async (toolCallId, _params, signal, onUpdate) => {
+        signal?.throwIfAborted();
+        // Nothing to approve where nothing can sync: say so before a card asks the reader.
+        if (!(await deps.sync.snapshot()).connected)
+          throw new AppError(
+            "ui/unavailable",
+            "Sync is not set up on this device. The reader sets it up in Settings, which navigate_app opens (section account or dataSync)",
+          );
         signal?.throwIfAborted();
         const { answer, details } = await requestUserInteraction({
           deps,

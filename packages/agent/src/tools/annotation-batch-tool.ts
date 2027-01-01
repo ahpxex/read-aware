@@ -1,5 +1,5 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { AppError, validateAnnotationMutations, type AnnotationMutation } from "@read-aware/core";
+import { AppError, clipText, validateAnnotationMutations, type AnnotationMutation } from "@read-aware/core";
 import type { AnnotationItem, RuntimeDeps } from "../ports";
 import { threadScopeKey, type ThreadScope } from "../thread-scope";
 import { requestUserInteraction } from "./user-interaction";
@@ -8,7 +8,7 @@ import { arr, lit, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema
 
 /** The reader's own words name what is deleted; an id means nothing to them. */
 function annotationSubject(annotation: AnnotationItem): string {
-  return (annotation.kind === "note" ? annotation.body : annotation.text).slice(0, 80) || annotation.kind;
+  return clipText(annotation.kind === "note" ? annotation.body : annotation.text, 80) || annotation.kind;
 }
 
 /** A removal names its mark only: the tool reads the rest, and the reader sees it before it goes. */

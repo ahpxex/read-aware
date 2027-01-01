@@ -9,6 +9,7 @@
  */
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import {
+  clipText,
   DRAWN_FIGURE_KINDS,
   FIGURE_CURVE_SHAPES,
   normalizeBookImageQuery,
@@ -58,7 +59,12 @@ export function figureFromToolDetails(details: unknown): Figure | undefined {
 }
 
 type Coordinates = Pick<FigureItemInput, "bookId" | "chapterIndex" | "paragraph">;
-type Chapter = { ref: ChapterRef; paragraph(index: number): { start: number; quote: string } | undefined };
+type Chapter = {
+  ref: ChapterRef;
+  /** How many there are; absent while the chapter's text is not read yet. */
+  paragraphs?: number;
+  paragraph(index: number): { start: number; quote: string } | undefined;
+};
 
 /**
  * The places a figure's items name, read once per chapter. An item that names
@@ -93,11 +99,12 @@ async function sourcesOf(
         const layout = await chapterLayout(deps.bookText, bookId, chapterIndex, text);
         return {
           ref,
+          paragraphs: layout.paragraphs.length,
           paragraph: (index) => {
             if (index >= layout.paragraphs.length) return undefined;
             const start = offsetOf(layout, text.length, { paragraph: index, sentence: 0 });
             const end = layout.paragraphs[index + 1] ?? text.length;
-            return { start, quote: text.slice(start, Math.min(end, start + QUOTE_CHARS)).trim() };
+            return { start, quote: clipText(text.slice(start, end), QUOTE_CHARS).trim() };
           },
         };
       })(),
@@ -112,6 +119,11 @@ async function sourcesOf(
     if (!chapter)
       throw new Error(`chapterIndex ${chapterIndex} is not in the book. Copy it from a tool result, or leave it out.`);
     const paragraph = at.paragraph === undefined ? undefined : chapter.paragraph(at.paragraph);
+    // A chapter whose text is not there cannot say how many it has; one that is there can.
+    if (at.paragraph !== undefined && chapter.paragraphs !== undefined && !paragraph)
+      throw new Error(
+        `chapterIndex ${chapterIndex} has no paragraph ${at.paragraph}; it has ${chapter.paragraphs}, from 0. Copy it from a tool result, or leave it out.`,
+      );
     const fence = readingFence(scope, state, bookId);
     if (fence && chapterIndex > fence.throughChapterIndex) {
       const reached = chapterIndex === fence.readerChapterIndex ? fence.readerChapterThrough : undefined;

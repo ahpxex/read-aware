@@ -11,7 +11,7 @@ import { AppError, errorCode, tagKey, type BookMetadataRecord, type Id } from "@
 import { arr, int, nul, num, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
-import { normalizeBookIdParam, resolveBookId } from "./current-book";
+import { resolveBookId, shelfBook } from "./current-book";
 import { pageOf } from "./paging";
 import { textResult } from "./tool-result";
 
@@ -62,11 +62,6 @@ export function presentBookMetadata(record: BookMetadataRecord) {
 }
 
 export function buildBookMetadataTools(scope: ThreadScope, deps: RuntimeDeps): AgentTool[] {
-  const requireBook = async (bookId: Id) => {
-    if (!(await deps.library.getBook(bookId)))
-      throw new AppError("library/book-not-found", `Unknown book ${bookId}; ids come from list_books`);
-  };
-
   const editBookMetadata: AgentTool = {
     name: "edit_book_metadata",
     label: "Edit book information",
@@ -106,7 +101,7 @@ export function buildBookMetadataTools(scope: ThreadScope, deps: RuntimeDeps): A
       if (!Object.keys(fields).length && !resetFields.length)
         throw new AppError("library/invalid-metadata", "Pass fields to set or resetFields");
       const target = resolveBookId(scope, bookId);
-      await requireBook(target);
+      await shelfBook(deps, target);
       const { isbn, ...rest } = fields;
       const change: Record<string, unknown> = { ...rest };
       const reset: string[] = resetFields.filter((key) => key !== "isbn");
@@ -192,6 +187,8 @@ export function buildBookMetadataTools(scope: ThreadScope, deps: RuntimeDeps): A
         return textResult({ tags: page, ...rest });
       }
       if (!name) throw new AppError("library/invalid-tag", `${action} needs name`);
+      if (!(await deps.library.listTags()).some((tag) => tagKey(tag.name) === tagKey(name)))
+        throw new AppError("library/invalid-tag", `No book carries the tag "${name}"; action=list shows the tags`);
       if (action === "rename") {
         if (!to) throw new AppError("library/invalid-tag", "rename needs to");
         await deps.library.renameTag(name, to);
@@ -234,9 +231,7 @@ export function buildBookMetadataTools(scope: ThreadScope, deps: RuntimeDeps): A
             ? `Name one of the active providers: ${providers.map((entry) => entry.providerId).join(", ")}`
             : "No metadata provider is active; the user can install one from the plugin marketplace",
         );
-      const targets = (
-        bookIds ? [...new Set(bookIds)] : [resolveBookId(scope, normalizeBookIdParam(undefined))]
-      ) as Id[];
+      const targets = (bookIds ? [...new Set(bookIds)] : [resolveBookId(scope)]) as Id[];
       const results: Array<{ bookId: string; found?: number; errorCode?: string }> = [];
       for (const bookId of targets) {
         signal?.throwIfAborted();

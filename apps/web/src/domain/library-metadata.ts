@@ -237,7 +237,7 @@ export async function renameTag(from: string, to: string, origin?: DomainActor):
   const target = checkedTagName(to);
   if (source === target) return;
   if (!(await listTags()).some((tag) => tagKey(tag.name) === tagKey(source)))
-    throw new AppError("library/book-not-found", `No tag ${source}`);
+    throw new AppError("library/invalid-tag", `No tag ${source}`);
   await commitDomainEvents({ type: "tag.renamed", payload: { from: source, to: target }, origin });
 }
 

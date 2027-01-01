@@ -622,17 +622,25 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
       getBookMetadata: async (bookId) => {
         const book = books.find((entry) => entry.id === bookId);
         if (!book) return null;
-        const fields = [...(metadata.get(bookId)?.entries() ?? [])].map(([field, sources]) => {
-          const candidates = [...sources.entries()]
-            .sort(([a], [b]) => sourceRank(a) - sourceRank(b) || a.localeCompare(b))
-            .map(([source, value]) => ({ source: source as MetadataSource, value, updatedAt: "2026-01-01T00:00:00Z" }));
-          return { field, value: candidates[0]!.value, source: candidates[0]!.source, candidates };
-        });
+        const fields = [...(metadata.get(bookId)?.entries() ?? [])]
+          .filter(([, sources]) => sources.size)
+          .map(([field, sources]) => {
+            const candidates = [...sources.entries()]
+              .sort(([a], [b]) => sourceRank(a) - sourceRank(b) || a.localeCompare(b))
+              .map(([source, value]) => ({
+                source: source as MetadataSource,
+                value,
+                updatedAt: "2026-01-01T00:00:00Z",
+              }));
+            return { field, value: candidates[0]!.value, source: candidates[0]!.source, candidates };
+          });
         return { bookId, fields, tags: [...(book.tags ?? [])], rating: book.rating ?? null, extractedVersion: 1 };
       },
       editBookFields: async (bookId, change) => {
         const book = books.find((entry) => entry.id === bookId);
         if (!book) throw new AppError("library/book-not-found", `unknown book id: ${bookId}`);
+        const both = change.reset?.find((field) => field in (change.fields ?? {}));
+        if (both) throw new AppError("library/invalid-metadata", `${both} is both set and reset`);
         for (const [field, value] of Object.entries(checkedMetadataFields(change.fields ?? {}, { allowNull: true }))) {
           setFieldValue(metadata, bookId, field, "user", value);
           if (field === "series") book.series = (value as string | null) ?? undefined;

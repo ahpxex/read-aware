@@ -2,7 +2,7 @@ import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { AppError, normalizeReadingTimeQuery, type ReadingTimeQuery } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
-import { normalizeBookIdParam } from "./current-book";
+import { normalizeBookIdParam, requireShelfBooks } from "./current-book";
 import { textResult } from "./tool-result";
 import { bool, int, obj, opt, str } from "@earendil-works/pi-schema";
 
@@ -35,6 +35,8 @@ export function buildReadingTimeTool(scope: ThreadScope, deps: RuntimeDeps): Age
       if (query.limit > 10)
         throw new AppError("reading/invalid-time-query", "Agent reading time pages are limited to 10 buckets");
       const snapshot = await deps.library.getReadingTime(query);
+      // A removed book keeps its reading history, so only an empty answer asks whether the book exists.
+      if (!snapshot.totalMs) await requireShelfBooks(scope, deps, bookId);
       signal?.throwIfAborted();
       const value = {
         bookId: snapshot.bookId,

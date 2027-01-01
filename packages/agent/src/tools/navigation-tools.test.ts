@@ -8,7 +8,10 @@ import { createAgentTurnState } from "./turn-state";
 
 function fixture() {
   const { deps } = createInMemoryDeps({
-    books: [{ id: "book", title: "Book", progressPercent: 40, status: "reading" }],
+    books: [
+      { id: "book", title: "Book", progressPercent: 40, status: "reading" },
+      { id: "other", title: "Other" },
+    ],
     chapters: {
       book: [
         { title: "Chapter 10", text: "needle before", hrefs: ["first"] },

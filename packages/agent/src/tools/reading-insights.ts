@@ -2,7 +2,7 @@ import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { normalizeReadingInsightsQuery, type ReadingInsightsQuery } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
-import { normalizeBookIdParam } from "./current-book";
+import { normalizeBookIdParam, requireShelfBooks } from "./current-book";
 import { textResult } from "./tool-result";
 import { bool, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 
@@ -25,6 +25,8 @@ export function buildReadingInsightsTool(scope: ThreadScope, deps: RuntimeDeps):
         ? undefined
         : (normalizeBookIdParam(input.bookId) ?? (scope.kind === "book" ? String(scope.bookId) : undefined));
       const report = await deps.library.getReadingInsights(normalizeReadingInsightsQuery({ ...input, bookId }));
+      // A removed book keeps its reading history, so only an empty answer asks whether the book exists.
+      if (!report.achievements.totalMs) await requireShelfBooks(scope, deps, bookId);
       signal?.throwIfAborted();
       const a = report.achievements;
       return textResult({

@@ -378,6 +378,8 @@ describe("tool surface contract", () => {
           counts: { books: 1, annotations: 2 },
           missingBookFiles: 0,
         });
+        const unconnected = await deps.sync.snapshot();
+        deps.sync.snapshot = async () => ({ ...unconnected, connected: true, state: "idle" });
         deps.sync.requestSync = async () => ({ status: "completed", snapshot: await deps.sync.snapshot() });
         deps.library.startImportResource = async () => importTask;
         deps.library.getImportTask = async () => importTask;

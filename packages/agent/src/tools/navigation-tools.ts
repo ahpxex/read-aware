@@ -2,7 +2,7 @@ import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { normalizeBookNavigationTargetsQuery, type BookNavigationTargetsQuery } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
-import { resolveBookId } from "./current-book";
+import { requireShelfBooks, resolveBookId } from "./current-book";
 import { readingFence } from "./spoiler-access";
 import { textResult } from "./tool-result";
 import type { AgentTurnState } from "./turn-state";
@@ -30,6 +30,7 @@ export function buildNavigationTools(scope: ThreadScope, deps: RuntimeDeps, stat
           bookId: resolveBookId(scope, input.bookId),
           limit: 20,
         });
+        await requireShelfBooks(scope, deps, query.bookId);
         const result = await deps.bookText.listNavigationTargets(query, signal);
         signal?.throwIfAborted();
         return textResult(result);
@@ -58,6 +59,7 @@ export function buildNavigationTools(scope: ThreadScope, deps: RuntimeDeps, stat
           contentVersion?: string;
         };
         const bookId = resolveBookId(scope, raw.bookId);
+        await requireShelfBooks(scope, deps, bookId);
         const fence = readingFence(scope, state, bookId);
         const result = await deps.bookText.searchLocations(
           {

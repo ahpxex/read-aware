@@ -2,7 +2,7 @@ import { requires } from "./tool-availability";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
-import { resolveBookId } from "./current-book";
+import { resolveBookId, shelfBook } from "./current-book";
 import { textResult } from "./tool-result";
 import type { AgentTurnState } from "./turn-state";
 import { AppError, type ReadingLocation, type ReadingSessionSnapshot } from "@read-aware/core";
@@ -117,8 +117,7 @@ export function buildReaderTools(scope: ThreadScope, deps: RuntimeDeps, state?: 
       )
         throw new Error("Use location or individual locator fields, not conflicting targets");
       const target = resolveBookId(scope, bookId ?? location?.bookId);
-      const book = await deps.library.getBook(target);
-      if (!book) throw new Error(`unknown book: ${target}`);
+      const book = await shelfBook(deps, target);
 
       let targetAnchor = anchor;
       let targetHref = chapterHref;

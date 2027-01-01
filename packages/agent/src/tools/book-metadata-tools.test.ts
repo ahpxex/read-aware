@@ -157,3 +157,12 @@ test("ratings go through update_book, for one book or several, and list_books fi
   const tagged = json(await list.execute("tagged", { tag: "CLASSICS" })) as { books: Array<{ id: string }> };
   expect(tagged.books.map((book) => book.id)).toEqual(["emma"]);
 });
+
+test("renaming or removing a tag no book carries says so instead of calling it done", async () => {
+  const manageTags = tool(buildBookMetadataTools(GLOBAL, shelf().deps), "manage_tags");
+  for (const change of [
+    { action: "remove", name: "Ghost" },
+    { action: "rename", name: "Ghost", to: "Spirit" },
+  ])
+    await expect(manageTags.execute("missing", change)).rejects.toMatchObject({ code: "library/invalid-tag" });
+});

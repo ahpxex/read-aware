@@ -7,14 +7,22 @@
  *   什么"的接口，而不是把子线程转录塞进上下文。
  */
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { AppError, normalizeConversationTarget } from "@read-aware/core";
+import { AppError, clipText, normalizeConversationTarget, type ConversationTarget } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import { turnsForModel } from "../runtime/history";
 import { threadScopeKey, type ThreadScope } from "../thread-scope";
-import { normalizeBookIdParam } from "./current-book";
+import { normalizeBookIdParam, requireShelfBooks } from "./current-book";
 import { pageOf } from "./paging";
 import { textResult } from "./tool-result";
 import { arr, bool, int, num, obj, opt, str } from "@earendil-works/pi-schema";
+
+/** "No summary yet" is true only of a conversation that exists. */
+async function requireConversation(scope: ThreadScope, deps: RuntimeDeps, target: ConversationTarget): Promise<void> {
+  if (target.kind === "book") return requireShelfBooks(scope, deps, target.id);
+  if (threadScopeKey(scope) === `global:${target.id}`) return;
+  if (!(await deps.conversationControl.listThreads()).some(({ id }) => id === target.id))
+    throw new AppError("ui/invalid-target", `Unknown conversation: ${target.id}. Ids come from operation=threads.`);
+}
 
 export function buildConversationTools(scope: ThreadScope, deps: RuntimeDeps): AgentTool[] {
   const searchConversation: AgentTool = {
@@ -62,6 +70,7 @@ export function buildConversationTools(scope: ThreadScope, deps: RuntimeDeps): A
       const key = normalized ? `book:${normalized}` : threadScopeKey(scope);
       signal?.throwIfAborted();
       const records = await deps.conversations.load(key);
+      if (!records.length) await requireShelfBooks(scope, deps, normalized);
       signal?.throwIfAborted();
       const clamped = Math.min(Math.max(1, Math.floor(n)), 20);
       return textResult(turnsForModel(records.slice(-clamped)));
@@ -92,6 +101,7 @@ export function buildConversationTools(scope: ThreadScope, deps: RuntimeDeps): A
               : { kind: "global", id: scope.threadId },
       );
       const summary = await deps.conversations.getInsights(`${target.kind}:${target.id}`);
+      if (summary === undefined) await requireConversation(scope, deps, target);
       signal?.throwIfAborted();
       return textResult({
         ...(target.kind === "book" ? { bookId: target.id } : { threadId: target.id }),
@@ -115,7 +125,7 @@ export function buildConversationTools(scope: ThreadScope, deps: RuntimeDeps): A
       const { page, nextOffset } = pageOf(
         latest.map(({ id, title, updatedAt }) => ({
           id,
-          title: title?.slice(0, 200),
+          title: title && clipText(title, 200),
           updatedAt,
           ...(scope.kind === "global" && scope.threadId === id ? { current: true } : {}),
         })),

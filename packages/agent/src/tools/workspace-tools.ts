@@ -1,6 +1,7 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import type { WorkspaceTarget } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
+import { requireCollection } from "./collections";
 import { textResult } from "./tool-result";
 import { lit, nullable, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema";
 
@@ -22,6 +23,7 @@ export function buildWorkspaceTools(deps: RuntimeDeps): AgentTool[] {
       execute: async (_id, input, signal) => {
         signal?.throwIfAborted();
         const { target } = input as { target: WorkspaceTarget };
+        if (target.surface === "shelf" && target.collectionId) await requireCollection(deps, target.collectionId);
         const { status, snapshot } = await deps.workspace.navigate(target, signal);
         signal?.throwIfAborted();
         return textResult({

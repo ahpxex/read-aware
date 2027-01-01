@@ -3,7 +3,8 @@ import { AppError, errorCode, type Id } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
 import { threadScopeKey } from "../thread-scope";
-import { normalizeBookIdParam, resolveBookId } from "./current-book";
+import { requireCollection } from "./collections";
+import { normalizeBookIdParam, resolveBookId, shelfBook } from "./current-book";
 import { presentBookStats, presentStatsOverview } from "./format-stats";
 import { pageOf } from "./paging";
 import { textResult } from "./tool-result";
@@ -61,8 +62,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
         const stats = await deps.library.getBookStats(target as Id);
         if (stats) return textResult(presentBookStats(stats));
         // 书在架上但从未读过 ≠ 未知书：给模型可转述的事实，而不是误导性报错
-        const book = await deps.library.getBook(target as Id);
-        if (!book) throw new Error(`unknown book: ${target}`);
+        const book = await shelfBook(deps, target);
         return textResult({
           bookId: target,
           status: book.status,
@@ -183,13 +183,29 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
         });
       }
       const target = resolveBookId(scope, bookId);
-      if (!(await deps.library.getBook(target))) throw new Error(`unknown book: ${target}`);
-      if (title !== undefined || author !== undefined) {
-        await deps.library.editBookMetadata(target, { title: normalizedTitle, author: author?.trim() });
+      await shelfBook(deps, target);
+      const writes: Array<[fields: string[], write: () => Promise<void>]> = [];
+      if (title !== undefined || author !== undefined)
+        writes.push([
+          [...(title === undefined ? [] : ["title"]), ...(author === undefined ? [] : ["author"])],
+          () => deps.library.editBookMetadata(target, { title: normalizedTitle, author: author?.trim() }),
+        ]);
+      if (starred !== undefined) writes.push([["starred"], () => deps.library.setBookStarred(target, starred)]);
+      if (finished !== undefined) writes.push([["finished"], () => deps.library.setBookFinished(target, finished)]);
+      if (rating !== undefined) writes.push([["rating"], () => deps.library.rateBook(target, rating)]);
+      // Each field is its own write, so a later one can fail after an earlier one is saved.
+      // The receipt then says which, where an error alone would say that nothing changed.
+      const failed: Array<{ fields: string[]; errorCode: string }> = [];
+      for (const [fields, write] of writes) {
+        try {
+          signal?.throwIfAborted();
+          await write();
+        } catch (error) {
+          if (failed.length + 1 === writes.length) throw error;
+          deps.log?.warn("book update failed for a field", error);
+          failed.push({ fields, errorCode: errorCode(error) ?? "internal" });
+        }
       }
-      if (starred !== undefined) await deps.library.setBookStarred(target, starred);
-      if (finished !== undefined) await deps.library.setBookFinished(target, finished);
-      if (rating !== undefined) await deps.library.rateBook(target, rating);
       const saved = await deps.library.getBook(target);
       if (!saved) throw new AppError("reader/book-not-found", "Book was removed while updating");
       return textResult({
@@ -205,6 +221,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
         ...(starred !== undefined ? { starred: saved.starred } : {}),
         ...(finished !== undefined ? { finished: saved.status === "finished" } : {}),
         ...(rating !== undefined ? { rating: saved.rating ?? null } : {}),
+        ...(failed.length ? { failed } : {}),
       });
     },
   };
@@ -213,7 +230,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
     name: "manage_collection",
     label: "Manage collections",
     description:
-      "Create, rename, or fill shelf collections. action=create needs name; action=rename needs collectionId + name; action=assign needs bookIds + collectionId (null collectionId removes the books from any collection). Deleting a collection is a separate tool.",
+      "Create, rename, or fill shelf collections. action=create needs name, and bookIds when books go into it; action=rename needs collectionId + name; action=assign needs bookIds + collectionId (null collectionId removes the books from any collection). Deleting a collection is a separate tool.",
     parameters: obj({
       action: oneOf(["create", "rename", "assign"], {
         description: "Which collection operation to perform",
@@ -224,7 +241,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
           description: "Target collection (rename / assign); null in assign ungroups the books",
         }),
       ),
-      bookIds: opt(arr(str(), { minItems: 1, maxItems: 100, description: "Books to assign" })),
+      bookIds: opt(arr(str(), { minItems: 1, maxItems: 100, description: "Books to put in it (create / assign)" })),
     }),
     executionMode: "sequential",
     execute: async (_id, params) => {
@@ -239,17 +256,27 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
         collectionId?: string | null;
         bookIds?: string[];
       };
+      const uniqueBookIds = [...new Set(bookIds)] as Id[];
+      const requireBooks = async () => {
+        const knownBooks = new Set((await deps.library.getBooks(uniqueBookIds)).map((book) => String(book.id)));
+        const unknown = uniqueBookIds.filter((bookId) => !knownBooks.has(String(bookId)));
+        if (unknown.length) throw new Error(`unknown book(s): ${unknown.join(", ")}`);
+      };
       if (action === "create") {
         const name = rawName?.trim();
         if (!name) throw new Error("create requires a non-empty name");
-        return textResult(await deps.library.createCollection(name));
+        if (!uniqueBookIds.length) return textResult(await deps.library.createCollection(name));
+        // Checked first: a refusal must not leave an empty collection behind.
+        await requireBooks();
+        const collection = await deps.library.createCollection(name);
+        await deps.library.assignBooksToCollection(uniqueBookIds, collection.id);
+        return textResult({ ...collection, bookIds: uniqueBookIds });
       }
       if (action === "rename") {
         const name = rawName?.trim();
         if (!name) throw new Error("rename requires a non-empty name");
         if (typeof collectionId !== "string") throw new Error("rename requires collectionId");
-        const collection = (await deps.library.listCollections()).find((entry) => String(entry.id) === collectionId);
-        if (!collection) throw new Error(`unknown collection: ${collectionId}`);
+        await requireCollection(deps, collectionId);
         await deps.library.renameCollection(collectionId, name);
         return textResult({ updated: true, collectionId, name });
       }
@@ -257,16 +284,8 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
       if (collectionId === undefined) {
         throw new Error("assign requires collectionId (null to ungroup)");
       }
-      const uniqueBookIds = [...new Set(bookIds)] as Id[];
-      const knownBooks = new Set((await deps.library.getBooks(uniqueBookIds)).map((book) => String(book.id)));
-      const unknown = uniqueBookIds.filter((bookId) => !knownBooks.has(String(bookId)));
-      if (unknown.length) throw new Error(`unknown book(s): ${unknown.join(", ")}`);
-      if (
-        collectionId !== null &&
-        !(await deps.library.listCollections()).some((collection) => String(collection.id) === collectionId)
-      ) {
-        throw new Error(`unknown collection: ${collectionId}`);
-      }
+      await requireBooks();
+      if (collectionId !== null) await requireCollection(deps, collectionId);
       await deps.library.assignBooksToCollection(uniqueBookIds, collectionId);
       return textResult({ updated: true, bookIds: uniqueBookIds, collectionId });
     },
@@ -281,8 +300,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
     executionMode: "sequential",
     execute: async (toolCallId, params, signal, onUpdate) => {
       const { collectionId } = params as { collectionId: string };
-      const collection = (await deps.library.listCollections()).find((entry) => String(entry.id) === collectionId);
-      if (!collection) throw new Error(`unknown collection: ${collectionId}`);
+      const collection = await requireCollection(deps, collectionId);
       const { answer, details } = await requestUserInteraction({
         deps,
         toolCallId,

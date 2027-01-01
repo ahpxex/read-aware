@@ -7,6 +7,7 @@ import type { AgentTool } from "@earendil-works/pi-agent-core";
 import {
   AppError,
   bookmarkLocation,
+  bookmarkNameFrom,
   bookmarkTargetFrom,
   foldForSearch,
   type Bookmark,
@@ -16,7 +17,7 @@ import { bool, int, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
 import { threadScopeKey } from "../thread-scope";
-import { normalizeBookIdParam } from "./current-book";
+import { normalizeBookIdParam, requireShelfBooks } from "./current-book";
 import { textResult } from "./tool-result";
 import { requestUserInteraction } from "./user-interaction";
 
@@ -60,6 +61,7 @@ export function buildBookmarkTools(scope: ThreadScope, deps: RuntimeDeps): Agent
       };
       const explicit = normalizeBookIdParam(bookId);
       const target = explicit ?? (allBooks === true || scope.kind === "global" ? undefined : scope.bookId);
+      await requireShelfBooks(scope, deps, target);
       const needle = query === undefined ? undefined : foldForSearch(query.trim());
       const matches = (await deps.bookmarks.list(target ? { bookId: target } : undefined)).filter(
         (bookmark) => !needle || foldForSearch(bookmark.name).includes(needle),
@@ -97,13 +99,13 @@ export function buildBookmarkTools(scope: ThreadScope, deps: RuntimeDeps): Agent
       const target = bookmarkTargetFrom({ ...source, bookId: session.bookId }, kind);
       const book = await deps.library.getBook(session.bookId);
       const fallback =
-        (kind === "selection" ? session.selection?.text.replace(/\s+/gu, " ").trim().slice(0, 120) : "") ||
-        book?.title.trim().slice(0, 120) ||
+        (kind === "selection" ? bookmarkNameFrom(session.selection?.text) : null) ||
+        bookmarkNameFrom(book?.title) ||
         session.bookId;
       signal?.throwIfAborted();
       const bookmark = await deps.bookmarks.create({
         bookId: session.bookId,
-        name: name?.trim() || fallback,
+        name: bookmarkNameFrom(name) || fallback,
         kind,
         target,
         ...(session.location.href ? { chapterHref: session.location.href } : {}),
@@ -136,9 +138,10 @@ export function buildBookmarkTools(scope: ThreadScope, deps: RuntimeDeps): Agent
         return textResult({ opened: true, bookmark: summary(bookmark) });
       }
       if (action === "rename") {
-        if (!name?.trim()) throw new AppError("bookmarks/invalid-input", "rename requires a name");
-        await deps.bookmarks.rename(bookmark, name);
-        return textResult({ renamed: true, bookmarkId, name: name.trim() });
+        const saved = bookmarkNameFrom(name);
+        if (!saved) throw new AppError("bookmarks/invalid-input", "rename requires a name");
+        await deps.bookmarks.rename(bookmark, saved);
+        return textResult({ renamed: true, bookmarkId, name: saved });
       }
       const { answer, details } = await requestUserInteraction({
         deps,

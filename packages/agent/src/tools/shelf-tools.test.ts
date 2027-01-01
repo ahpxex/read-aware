@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { AppError } from "@read-aware/core";
 import { createInMemoryDeps } from "../testing/fixtures";
 import { buildShelfTools } from "./shelf-tools";
 
@@ -86,4 +87,39 @@ test("a book conversation updates only its own book", async () => {
   const { deps } = createInMemoryDeps({ books: [{ id: "book", title: "Book" }] });
   const tool = buildShelfTools({ kind: "book", bookId: "book" }, deps).find((tool) => tool.name === "update_book")!;
   expect(JSON.stringify(tool.parameters)).not.toContain("bookIds");
+});
+
+test("when one field of an update fails after another is saved, the receipt says which", async () => {
+  const { deps, stores } = createInMemoryDeps({ books: [{ id: "book", title: "Old", starred: false }] });
+  const tool = buildShelfTools({ kind: "book", bookId: "book" }, deps).find((tool) => tool.name === "update_book")!;
+  deps.library.rateBook = async () => {
+    throw new AppError("storage/error", "disk full");
+  };
+  const result = await tool.execute("partly", { title: "New", starred: true, rating: 4 });
+  expect(JSON.parse((result.content[0] as { text: string }).text)).toMatchObject({
+    title: "New",
+    starred: true,
+    failed: [{ fields: ["rating"], errorCode: "storage/error" }],
+  });
+  expect(stores.books[0]).toMatchObject({ title: "New", starred: true });
+  // Nothing was saved: that is an error, and not a receipt.
+  await expect(tool.execute("all", { rating: 4 })).rejects.toMatchObject({ code: "storage/error" });
+});
+
+test("a collection made for some books holds them, and is not made for a book that is not there", async () => {
+  const { deps, stores } = createInMemoryDeps({
+    books: [
+      { id: "a", title: "A" },
+      { id: "b", title: "B" },
+    ],
+  });
+  const tool = buildShelfTools({ kind: "global", threadId: "shelf-test" }, deps).find(
+    (tool) => tool.name === "manage_collection",
+  )!;
+  await expect(tool.execute("ghost", { action: "create", name: "Sea", bookIds: ["a", "ghost"] })).rejects.toThrow(
+    "ghost",
+  );
+  expect(stores.collections).toEqual([]);
+  await tool.execute("make", { action: "create", name: "Sea", bookIds: ["a"] });
+  expect(stores.books.map((book) => book.collectionId ?? null)).toEqual([stores.collections[0]!.id, null]);
 });

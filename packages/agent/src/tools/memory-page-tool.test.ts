@@ -31,6 +31,7 @@ test("search_memory continues with the returned revision and rejects changed res
 
 test("global book filters and book-thread boundaries are preserved across pages", async () => {
   const f = createInMemoryDeps({
+    books: [{ id: "other", title: "Other" }],
     memories: [
       seedMemory({ id: "private", scope: "book:other", content: "Other book" }),
       seedMemory({ id: "current", scope: "book:current", content: "Current book" }),
@@ -53,4 +54,15 @@ test("global book filters and book-thread boundaries are preserved across pages"
   for (const input of [{ bookId: "other" }, { offset: 20 }, { limit: 0 }, { bookId: null }]) {
     await expect(book.execute("invalid", input)).rejects.toMatchObject({ code: "memory/invalid-query" });
   }
+});
+
+test("a memory of nothing is refused before the host is asked to keep it", async () => {
+  const { deps, stores } = createInMemoryDeps();
+  const remember = buildMemoryTools({ kind: "global", threadId: "test" }, deps).find(
+    (tool) => tool.name === "remember",
+  )!;
+  await expect(remember.execute("blank", { content: " \n", scope: "user", kind: "fact" })).rejects.toMatchObject({
+    code: "memory/invalid-input",
+  });
+  expect(stores.memories).toEqual([]);
 });

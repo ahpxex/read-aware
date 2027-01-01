@@ -18,6 +18,7 @@ import { textResult } from "./tool-result";
 import { runMemoryBuild } from "../memory/build-policy";
 import { buildMemoryManagementTool } from "./memory-management-tool";
 import { buildBookClassificationTool } from "./book-classification-tool";
+import { requireShelfBooks } from "./current-book";
 import { int, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 
 /** 线程默认可见的 scope 集合（doc §3 的检索默认值）。 */
@@ -65,6 +66,7 @@ export function buildMemoryTools(scope: ThreadScope, deps: RuntimeDeps): AgentTo
           (scope.kind === "book" && bookId !== scope.bookId))
       )
         throw new AppError("memory/invalid-query", "Invalid memory book scope");
+      await requireShelfBooks(scope, deps, bookId);
       const scopes: MemoryScope[] =
         bookId && scope.kind === "global" ? [`book:${bookId}`, "user", "global"] : visibleScopes(scope);
       const result = await deps.memory.pageMemories(normalizeMemoryPageQuery({ ...page, scopes }));
@@ -103,6 +105,7 @@ export function buildMemoryTools(scope: ThreadScope, deps: RuntimeDeps): AgentTo
         scope: "user" | "book" | "global";
         kind: MemoryKind;
       };
+      if (!content.trim()) throw new AppError("memory/invalid-input", "There is nothing in content to remember");
       let memoryScope: MemoryScope;
       if (rawScope === "book") {
         if (scope.kind !== "book") throw new Error("book scope is only valid inside a book thread");

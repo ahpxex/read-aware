@@ -8,7 +8,7 @@ import {
 } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
-import { resolveBookId } from "./current-book";
+import { resolveBookId, shelfBook } from "./current-book";
 import { textResult } from "./tool-result";
 import { bookRangeSchema } from "./book-range-schema";
 import type { AgentTurnState } from "./turn-state";
@@ -96,7 +96,7 @@ export function buildAnnotationTools(scope: ThreadScope, deps: RuntimeDeps, stat
         chapterHref?: string;
       };
       const target = resolveBookId(scope, bookId);
-      if (!(await deps.library.getBook(target))) throw new Error(`unknown book: ${target}`);
+      await shelfBook(deps, target);
       const range = rawRange === undefined ? undefined : normalizeBookRangeQuery({ range: rawRange }).range;
       if (range) {
         if (range.bookId !== target || anchor !== undefined || chapterHref !== undefined) {

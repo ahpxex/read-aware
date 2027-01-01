@@ -4,6 +4,7 @@ import { validateToolArguments, type JsonObject } from "@earendil-works/pi-ai";
 import { AppError } from "@read-aware/core";
 import type { ReaderToolContext, RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
+import { withCurrentBook } from "./current-book";
 import type { AgentTurnState } from "./turn-state";
 
 export type ToolAvailability = { state: "available" | "unavailable" | "unknown"; reason?: string };
@@ -107,7 +108,7 @@ export function prepareHostTools(
           type: "toolCall",
           id,
           name: tool.name,
-          arguments: params as JsonObject,
+          arguments: withCurrentBook(scope, params) as JsonObject,
         });
         return tool.execute(id, args, signal, onUpdate);
       },

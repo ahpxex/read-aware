@@ -1,5 +1,5 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { AppError, type DuplicateBookQuery } from "@read-aware/core";
+import { AppError, clipText, type DuplicateBookQuery } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import { threadScopeKey, type ThreadScope } from "../thread-scope";
 import { requestUserInteraction } from "./user-interaction";
@@ -32,7 +32,7 @@ export function buildBookMergeTools(scope: ThreadScope, deps: RuntimeDeps): Agen
         const { bookId } = params as { bookId: string };
         const preview = await deps.library.previewMerge(bookId, signal);
         if (!preview) throw new AppError("library/book-not-found", "This book has no identical copies");
-        const title = (book: { title: string }) => book.title.slice(0, 160);
+        const title = (book: { title: string }) => clipText(book.title, 160);
         const subject = `${title(preview.keep)}\n←\n${preview.merged.map(title).join("\n")}`;
         const { answer, details } = await requestUserInteraction({
           deps,

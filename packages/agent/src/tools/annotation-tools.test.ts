@@ -18,7 +18,10 @@ const note: AnnotationItem = {
 const ask: AnnotationItem = { kind: "ask", id: "ask" as Id, bookId, text: "A real question", createdAt: timestamp };
 function fixture() {
   const { deps, stores } = createInMemoryDeps({
-    books: [{ id: bookId, title: "Book" }],
+    books: [
+      { id: bookId, title: "Book" },
+      { id: "other", title: "Other" },
+    ],
     annotations: [note, ask, { ...note, id: "other-note" as Id, bookId: "other" as Id }],
   });
   const scope = { kind: "book" as const, bookId };

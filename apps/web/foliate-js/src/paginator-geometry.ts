@@ -391,7 +391,8 @@ export const getDirection = (doc: Document) => {
   const { writingMode, direction } = defaultView.getComputedStyle(doc.body);
   const vertical = writingMode === "vertical-rl" || writingMode === "vertical-lr";
   const rtl = doc.body.dir === "rtl" || direction === "rtl" || doc.documentElement.dir === "rtl";
-  return { vertical, rtl };
+  // Lines that run down the page have no left and right to begin at.
+  return { vertical, rtl: rtl && !vertical };
 };
 
 export const getBackground = (doc: Document): string => {

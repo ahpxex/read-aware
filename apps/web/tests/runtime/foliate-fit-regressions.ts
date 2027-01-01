@@ -130,6 +130,38 @@ export async function runFitRegressions(ViewClass: typeof View): Promise<Result[
       },
     },
     {
+      name: "a title page centred by its body stays as it was made",
+      markup: `<!doctype html><html><body style="display:flex;flex-direction:column;justify-content:center;height:60vh"><h1>Title</h1><p>Author</p></body></html>`,
+      check: ({ doc }) => {
+        assert(doc.defaultView!.getComputedStyle(doc.body).display === "flex", "The title page was laid out as text");
+      },
+    },
+    {
+      name: "a box beside a narrow float stays beside it",
+      markup: `<!doctype html><html><body><div style="float:left;width:30%">Aside</div><div id="text" style="overflow:hidden">${"Text beside the float. ".repeat(10)}</div></body></html>`,
+      check: ({ doc }) => {
+        assert(!doc.querySelector("[data-foliate-fit]"), "The box was moved below the float");
+      },
+    },
+    {
+      name: "a box after a float across the whole line begins below it",
+      markup: `<!doctype html><html><body><div style="float:left;width:100%;height:60px">Picture</div><div id="text" style="display:flow-root">${"<p>Text after the float.</p>".repeat(60)}</div></body></html>`,
+      check: ({ doc }) => {
+        const [first] = doc.querySelector("#text")!.getClientRects();
+        assert(first!.width > 200, `The text begins ${Math.round(first!.width)}px wide`);
+      },
+    },
+    {
+      name: "padding that leaves a line no room is taken away, a deep indent is not",
+      markup: `<!doctype html><html><body><p id="far" style="padding-left:3000px">Text of a converter.</p><p id="signed" style="padding-left:50%">Signed.</p></body></html>`,
+      check: ({ doc }) => {
+        const padding = (id: string) =>
+          parseFloat(doc.defaultView!.getComputedStyle(doc.getElementById(id)!).paddingLeft);
+        assert(padding("far") === 0, `Padding of ${padding("far")}px was left`);
+        assert(padding("signed") > 100, "The signature lost its indent");
+      },
+    },
+    {
       name: "content that already fits is left alone",
       markup: `<!doctype html><html><body><pre id="pre">short line</pre><table id="table"><tr><td>a</td></tr></table><p>Text.</p></body></html>`,
       check: ({ doc }) => {

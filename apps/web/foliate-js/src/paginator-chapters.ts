@@ -4,6 +4,8 @@ import { anchorElement, anchorValue } from "./navigation.js";
 const blocks = "h1, h2, h3, h4, h5, h6, p, section, article, div";
 /** What shows without any text. */
 const SHOWN = "img, svg, video, canvas, image, object, iframe, audio, hr";
+export const showsAnything = (content: Element | DocumentFragment): boolean =>
+  !!content.textContent?.trim() || !!content.querySelector(SHOWN);
 
 /** Presentation boundaries in the original document. No nodes are removed or
  * reparented: published CFIs, annotations and links keep their source paths. */

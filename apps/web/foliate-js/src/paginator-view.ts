@@ -2,7 +2,7 @@ import type { Overlayer } from "./overlayer.js";
 import { getDirection, getBackground, setStylesImportant } from "./paginator-geometry.js";
 import { imageBlockSpacing, isImageOnlyDocument, type BlockSpacing } from "./paginator-media.js";
 import type { Anchor, ResolvedNavigation } from "./book.js";
-import { ChapterRanges } from "./paginator-chapters.js";
+import { ChapterRanges, showsAnything } from "./paginator-chapters.js";
 import { fitWideContent, flowBody } from "./paginator-fit.js";
 import { LayoutWindow } from "./paginator-window.js";
 import type { RectMapper } from "./paginator-geometry.js";
@@ -51,6 +51,19 @@ export function waitForDocumentFonts(doc: Document, timeoutMs: number): Promise<
     doc.fonts.ready.then(done, done);
   });
 }
+
+/** What a book may set on its root that the page is measured without: the root is the engine's. */
+const ROOT_RESET = {
+  // force wrap long words
+  "overflow-wrap": "break-word",
+  position: "static",
+  border: "0",
+  margin: "0",
+  "max-height": "none",
+  "max-width": "none",
+  "min-height": "0",
+  "min-width": "0",
+};
 
 export class SectionView {
   readonly container: HTMLElement;
@@ -151,6 +164,10 @@ export class SectionView {
     const doc = this.#iframe.contentDocument;
     return doc && doc === this.#loaded ? doc : null;
   }
+  /** Whether the document has anything to show at all. */
+  get showsAnything() {
+    return !!this.document && showsAnything(this.document.body);
+  }
   get ready() {
     return !this.#destroyed && this.#layout !== undefined;
   }
@@ -211,6 +228,10 @@ export class SectionView {
           this.#openingAt = openAt?.(doc);
 
           const { vertical, rtl } = getDirection(doc);
+          // Lines that run down the page begin at the top of it, whatever the
+          // book says of the order of its pages.
+          if (vertical)
+            for (const root of [doc.documentElement, doc.body]) setStylesImportant(root, { direction: "ltr" });
           const background = getBackground(doc);
           this.#vertical = vertical;
           this.#rtl = rtl;
@@ -273,11 +294,13 @@ export class SectionView {
       "column-width": "auto",
       height: "auto",
       width: "auto",
-      // force wrap long words
-      "overflow-wrap": "break-word",
+      ...ROOT_RESET,
     });
     setStylesImportant(doc.body, {
       [vertical ? "max-height" : "max-width"]: `${columnWidth}px`,
+      [vertical ? "width" : "height"]: "auto",
+      // The strip ends where the body does: it holds its floats too.
+      ...(doc.defaultView?.getComputedStyle(doc.body).display === "block" && { display: "flow-root" }),
       margin: "auto",
     });
     this.#layOut(doc);
@@ -302,16 +325,7 @@ export class SectionView {
       height: `${height}px`,
       padding: vertical ? `${gap / 2}px 0` : `0 ${gap / 2}px`,
       overflow: "hidden",
-      // force wrap long words
-      "overflow-wrap": "break-word",
-      // reset some potentially problematic props
-      position: "static",
-      border: "0",
-      margin: "0",
-      "max-height": "none",
-      "max-width": "none",
-      "min-height": "none",
-      "min-width": "none",
+      ...ROOT_RESET,
       // fix glyph clipping in WebKit
       "-webkit-line-box-contain": "block glyphs replaced",
     });
@@ -574,6 +588,10 @@ export class SectionView {
   get chapterIndex() {
     return this.#chapters?.index ?? 0;
   }
+  /** Whether its lines run from top to bottom. */
+  get vertical() {
+    return this.#vertical;
+  }
   get startsChapter() {
     return this.chapterIndex > 0 || !!this.#chapters?.startsAtBeginning;
   }
@@ -586,15 +604,37 @@ export class SectionView {
     this.#applyChapterWindow();
   }
   hasChapter(dir: -1 | 1) {
-    return this.#chapters?.hasAdjacent(dir) ?? false;
+    for (let index = this.chapterIndex + dir; this.#chapters?.ranges[index]; index += dir)
+      if (this.#hasPages(index)) return true;
+    return false;
   }
   turnChapter(dir: -1 | 1) {
-    if (!this.#chapters?.hasAdjacent(dir)) return false;
-    this.#chapters.index += dir;
-    // A paginated run may start at this very chapter's successor.
-    if (dir < 0) this.#revealChapterStart();
+    const chapters = this.#chapters;
+    if (!chapters) return false;
+    const from = chapters.index;
+    while (chapters.hasAdjacent(dir)) {
+      chapters.index += dir;
+      // A paginated run may start at this very chapter's successor.
+      if (dir < 0) this.#revealChapterStart();
+      this.#measureChapters();
+      if (!this.#hasPages(chapters.index)) continue;
+      this.#applyChapterWindow();
+      return true;
+    }
+    chapters.index = from;
     this.#applyChapterWindow();
-    return true;
+    return false;
+  }
+  /**
+   * Whether a chapter has a page to itself. One whose successor begins on the
+   * page it begins on has none (a break inside a box that no column breaks
+   * does nothing): it is read on the page of the next.
+   */
+  #hasPages(index: number): boolean {
+    const starts = this.#chapters?.starts ?? [null];
+    // What is not laid out yet will show.
+    if (starts.slice(index, index + 2).some((start) => start && this.#window?.side(start))) return true;
+    return (this.#chapterOffsets[index + 1] ?? Infinity) > (this.#chapterOffsets[index] ?? 0);
   }
   clampRange(range: Range) {
     return this.#chapters?.clamp(range) ?? range;
@@ -632,16 +672,15 @@ export class SectionView {
     const distance = this.#column ? extent - this.#size * 3 : extent;
     return distance > 0 ? Math.max(0, Math.min(1, (sourceOffset - this.#contentOffset) / distance)) : 0;
   }
-  #applyChapterWindow() {
+  /** Where each chapter begins, as it is laid out now. */
+  #measureChapters() {
     if (!this.#layout) return;
     const vertical = this.#vertical,
       column = this.#column;
     const y = column ? vertical : !vertical;
     const reverse = !y && (column ? this.#rtl : vertical);
-    const side = y ? "height" : "width";
-    const starts = this.#chapters?.starts ?? [null];
     const pitch = this.#size / Math.max(1, Math.round(this.#size / (this.#layout.columnWidth + this.#layout.gap)));
-    this.#chapterOffsets = starts.map((element) => {
+    this.#chapterOffsets = (this.#chapters?.starts ?? [null]).map((element) => {
       if (!element) return 0;
       // A chapter that starts in content not laid out yet has no place of
       // its own: it begins where the laid-out content ends, or began before it.
@@ -651,6 +690,18 @@ export class SectionView {
       const offset = y ? rect.top : reverse ? this.#contentSize - rect.right : rect.left;
       return Math.max(0, column ? Math.floor((offset + 0.5) / pitch) * pitch : offset);
     });
+  }
+  #applyChapterWindow() {
+    if (!this.#layout) return;
+    this.#measureChapters();
+    const chapters = this.#chapters;
+    while (chapters?.hasAdjacent(1) && !this.#hasPages(chapters.index)) chapters.index++;
+    const vertical = this.#vertical,
+      column = this.#column;
+    const y = column ? vertical : !vertical;
+    const reverse = !y && (column ? this.#rtl : vertical);
+    const side = y ? "height" : "width";
+    const starts = chapters?.starts ?? [null];
     const index = this.#chapters?.index ?? 0;
     let start = this.#chapterOffsets[index] ?? 0;
     let end = this.#chapterOffsets[index + 1] ?? this.#contentSize;
@@ -713,15 +764,16 @@ export class SectionView {
       const otherSide = this.#vertical ? "width" : "height";
       const contentRect = this.#contentRange.getBoundingClientRect();
       const rootRect = documentElement.getBoundingClientRect();
-      // offset caused by column break at the start of the page
-      // which seem to be supported only by WebKit and only for horizontal writing
+      // Where the content begins: pages on, after a column break or a margin
+      // longer than the page at the start of it.
       const contentStart = this.#vertical
-        ? 0
+        ? contentRect.top - rootRect.top
         : this.#rtl
           ? rootRect.right - contentRect.right
           : contentRect.left - rootRect.left;
       const contentSize = contentStart + contentRect[side];
-      const pageCount = Math.ceil(contentSize / this.#size);
+      // A rounding error past the last page begins no other.
+      const pageCount = Math.ceil((contentSize - 0.5) / this.#size);
       const expandedSize = pageCount * this.#size;
       if (unchangedIsSettled && expandedSize === measured) return;
       this.#contentSize = expandedSize;

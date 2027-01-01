@@ -811,16 +811,29 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
   margin-top: 0.5em;
 }
 
-/* What is quoted stands in a block of its own, the same quiet card as a table
-   or code, in the strength of the answer around it: words of the book are not
-   fainter than what is said about them. */
+/* What is quoted is set in, in the answer's own type and strength, with one
+   quotation mark hung beside its first line. No frame: that is for a table and
+   code. The mark's top is the top of the first line's characters, whatever the
+   line height. Georgia's, because a text face's own mark is too slight alone. */
 .ra-chat-markdown blockquote {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-surface);
-  background-color: var(--color-surface);
-  padding: 0.625rem 0.875rem;
+  position: relative;
+  border: 0;
+  padding-inline: 1.75em 0;
   font-style: normal;
   color: inherit;
+}
+.ra-chat-markdown blockquote::before {
+  content: "“";
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc((var(--ra-content-line-height) - 1) * 0.19em - 0.06em);
+  font: 2.6em / 1 Georgia, serif;
+  color: var(--color-fg-subtle);
+}
+/* The pair a model typed around the whole quotation, which the hung mark
+   stands for (quotation-marks.ts): still in the text, not shown twice. */
+.ra-typed-quotation-mark {
+  display: none;
 }
 .ra-chat-markdown blockquote > * + * {
   margin-top: calc(var(--ra-block-gap) * 0.5);

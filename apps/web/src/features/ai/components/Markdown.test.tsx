@@ -20,6 +20,31 @@ test("a line in bold titles its part, also where the text goes on right after it
   expect(dom.screen.getByText("The chapter opens.").tagName).toBe("P");
 });
 
+test("marks typed around a whole quotation are set apart from it, and the reader's mark on its words is still found", async () => {
+  const mark = {
+    id: "m",
+    color: "yellow",
+    style: "highlight",
+    quote: "every year",
+    prefix: "“Greed is there ",
+    suffix: ".”",
+    start: 13,
+  };
+  for (const settled of [false, true]) {
+    await dom.render(
+      <Markdown key={String(settled)} settled={settled} marks={[mark]}>
+        {"> “Greed is *there* every year.”\n\nHe says “greed”."}
+      </Markdown>,
+    );
+    const quotation = dom.screen.getByRole("blockquote");
+    expect(quotation.textContent!.trim()).toBe("“Greed is there every year.”");
+    // What the stylesheet hides has no role of its own.
+    const typed = [...dom.document.querySelectorAll(".ra-typed-quotation-mark")];
+    expect(typed.map((each) => each.textContent)).toEqual(["“", "”"]);
+    expect(dom.screen.getByRole("mark").textContent).toBe("every year");
+  }
+});
+
 const show = (key: string, settled: boolean, text: string) =>
   dom.render(
     <ToastProvider>

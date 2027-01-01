@@ -14,78 +14,22 @@
  * made-up books, `run-corpus-probe.ts --walk` walks a folder of real ones.
  */
 import type { View } from "@foliate/view";
-
-export type WalkProblem = {
-  kind: "stuck" | "failed" | "hung" | "repeated" | "skipped" | "blank" | "unseen" | "lost";
-  /** The section of the reading order it is about. */
-  index: number;
-  message: string;
-};
-
-export type Walk = {
-  /** Pages (or screens, in scrolled flow) from the first to the last. */
-  pages: number;
-  /** Pages back from the last to the first. */
-  pagesBack: number;
-  /** Sections shown, in the order they came. */
-  sections: number[];
-  problems: WalkProblem[];
-  /** The walk ended for lack of time, not because the book ended. */
-  unfinished: boolean;
-};
-
-export type WalkOptions = {
-  /** How long one turn may take. */
-  turnMs?: number;
-  /** When to give up on a long book. */
-  budgetMs?: number;
-  /** Blank pages in a row before it is a complaint: a turn that shows nothing new looks like one that did nothing. */
-  blankRun?: number;
-  /** Also turn back to the first page. */
-  back?: boolean;
-  /** Look for text that is on no page. */
-  text?: boolean;
-  /** Words the book holds: a chapter that lost its text on the way in has nothing that could be missed. */
-  words?: readonly string[];
-  /** Problems after which the walk stops. */
-  most?: number;
-};
+import { walkPages } from "./page-walk";
+import {
+  empty,
+  frames,
+  overlap,
+  TimedOut,
+  within,
+  type Box,
+  type Walk,
+  type WalkOptions,
+  type WalkProblem,
+} from "./walking";
 
 const SHOWN = "img, svg, video, canvas, object, iframe, audio, hr, math, input, button";
 /** Text of these never stands on a page by itself. */
 const UNSEEN_TEXT = "script, style, title, noscript, template, rt, rp, svg, math, video, audio, object, iframe, select";
-
-class TimedOut extends Error {}
-
-/** `promise`, or a failure once it has been waited for that long. */
-export async function within<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new TimedOut(`no answer in ${ms} ms`)), ms);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-const frames = (count: number) =>
-  new Promise<void>((resolve) => {
-    const step = () => (count-- > 0 ? requestAnimationFrame(step) : resolve());
-    step();
-  });
-
-type Box = { left: number; top: number; right: number; bottom: number };
-const overlap = (a: Box, b: Box): Box => ({
-  left: Math.max(a.left, b.left),
-  top: Math.max(a.top, b.top),
-  right: Math.min(a.right, b.right),
-  bottom: Math.min(a.bottom, b.bottom),
-});
-const empty = (box: Box) => box.right - box.left < 1 || box.bottom - box.top < 1;
 
 /** The part of a section's frame that shows, in the frame's own coordinates: the page, less what the engine clips away. */
 function shownArea(frame: HTMLElement, page: Box): Box {
@@ -181,6 +125,8 @@ class Section {
   #meantToShow(node: Text): boolean {
     const win = this.doc.defaultView!;
     const style = win.getComputedStyle(node.parentElement!);
+    // In a `<details>` the reader has not opened.
+    if (!node.parentElement!.checkVisibility()) return false;
     if (style.visibility !== "visible" || parseFloat(style.fontSize) < 1) return false;
     for (let at = node.parentElement; at; at = at.parentElement)
       if (win.getComputedStyle(at).opacity === "0") return false;
@@ -255,7 +201,8 @@ export async function walkBook(view: View, options: WalkOptions = {}): Promise<W
   const { turnMs = 8000, budgetMs = Infinity, blankRun = 3, back = true, text = true, words = [], most = 12 } = options;
   const book = view.book;
   const renderer = view.renderer;
-  if (!book || !renderer || !("setChapterStarts" in renderer)) throw new Error("No reflowable book is open");
+  if (!book || !renderer) throw new Error("No book is open");
+  if (!("setChapterStarts" in renderer)) return walkPages(view, renderer, options);
   const walk: Walk = { pages: 0, pagesBack: 0, sections: [], problems: [], unfinished: false };
   const deadline = performance.now() + budgetMs;
   const report = (kind: WalkProblem["kind"], index: number, message: string) =>

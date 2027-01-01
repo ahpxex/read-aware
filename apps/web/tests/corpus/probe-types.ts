@@ -1,5 +1,5 @@
 /** Shapes exchanged between the corpus probe page (`probe.ts`) and its runner. */
-import type { Walk } from "@tests/helpers/book-walk";
+import type { Walk } from "@tests/helpers/walking";
 
 export type OpenSummary = {
   /** The import routing decision: file name / MIME first, then content sniffing. */

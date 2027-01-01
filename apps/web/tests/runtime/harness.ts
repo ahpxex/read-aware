@@ -37,6 +37,7 @@ import { runDocumentLayoutRegressions } from "./reader-document-layout-regressio
 import { runCustomTypographyRegressions } from "./reader-custom-typography-regressions";
 import { runTypographyFuzz } from "./reader-typography-fuzz";
 import { runMessyBooks, runMessyKinds } from "./messy-books";
+import { runMessyFiles, runMessyFormatKinds } from "./messy-formats";
 import { runMarkLines } from "./reader-mark-lines";
 import { runSectionCspRegressions } from "./reader-section-csp-regressions";
 import { runReaderViewRegressions } from "./reader-view-regressions";
@@ -88,6 +89,7 @@ async function run(report: RuntimeReport): Promise<void> {
     geometry,
     rangeRects,
     epubDocument,
+    xmlDocument,
   ] = await Promise.all([
     engine<typeof CFI>("epubcfi"),
     engine<typeof ViewModule>("view"),
@@ -105,10 +107,11 @@ async function run(report: RuntimeReport): Promise<void> {
     engine<typeof GeometryModule>("paginator-geometry"),
     engine<typeof import("@foliate/range-rects")>("range-rects"),
     engine<typeof import("@foliate/epub-document")>("epub-document"),
+    engine<typeof import("@foliate/xml-document")>("xml-document"),
   ]);
   const suites: [string, () => Promise<{ name: string; passed: boolean; details?: string }[]>][] = [
     ["foundation", () => runFoliateRegressions(cfi, { search, walker, tts, quote, rangeRects })],
-    ["epub", () => runEPUBRegressions({ epub, view, epubDocument })],
+    ["epub", () => runEPUBRegressions({ epub, view, epubDocument, xmlDocument })],
     ["layout", () => runLayoutRegressions({ view, fixed, fb2 })],
     ["pdf", () => runPDFRegressions({ pdf, view, fixed })],
     ["zoom", () => runZoomRegressions({ pdf, view, fixed })],
@@ -128,6 +131,11 @@ async function run(report: RuntimeReport): Promise<void> {
     ["mark-lines", () => runMarkLines(view.View, { cases: query.get("cases"), seed: query.get("seed") })],
     ["messy-kinds", () => runMessyKinds(query.get("only"))],
     ["messy-books", () => runMessyBooks({ cases: query.get("cases"), seed: query.get("seed") })],
+    ["messy-format-kinds", () => runMessyFormatKinds(query.get("only"))],
+    [
+      "messy-files",
+      () => runMessyFiles({ cases: query.get("cases"), seed: query.get("seed"), only: query.get("only") }),
+    ],
     ["page-content", () => runPageContentRegressions(view.View, query.get("only"))],
     ["section-csp", () => runSectionCspRegressions(view.View)],
     ["fit", () => runFitRegressions(view.View)],

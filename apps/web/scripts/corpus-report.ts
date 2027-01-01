@@ -8,7 +8,7 @@
  * the numbers behind it, and the report shows screenshots and mismatch samples so a person
  * can overrule a heuristic.
  */
-import type { Walk } from "@tests/helpers/book-walk";
+import type { Walk } from "@tests/helpers/walking";
 import type { ChapterSummary, OpenResult, RenderSample, RenderSetup, TocSummary } from "@tests/corpus/probe-types";
 
 export type ConsoleEntry = { level: "exception" | "error" | "warning"; text: string };

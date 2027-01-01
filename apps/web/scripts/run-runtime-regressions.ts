@@ -5,6 +5,7 @@
  *   bun run test:runtime reader-view zoom          # those suites alone
  *   bun run test:runtime reader-view --only=note   # reader view tests whose name contains it
  *   bun run test:runtime --without=messy-kinds,messy-books       # all the others
+ *   bun run test:runtime messy-files --only=mobi   # random damaged files of one format
  *   bun run test:runtime typography-fuzz --cases=2000 --seed=7   # random pages, longer or again
  *   CHROME_PATH=/path/to/chrome bun run test:runtime
  *

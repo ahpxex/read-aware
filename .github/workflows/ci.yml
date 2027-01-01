@@ -53,9 +53,11 @@ jobs:
       matrix:
         include:
           - part: the engine and the reader
-            suites: --without=messy-kinds,messy-books
+            suites: --without=messy-kinds,messy-books,messy-format-kinds,messy-files
           - part: messy books from cover to cover
             suites: messy-kinds messy-books
+          - part: messy files of every other format from cover to cover
+            suites: messy-format-kinds messy-files
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # No bun-version: setup-bun reads packageManager from package.json.

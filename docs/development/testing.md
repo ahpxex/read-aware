@@ -187,7 +187,8 @@ bun run test:runtime typography-fuzz --cases=2000 --seed=7
 检查的是屏幕上看得到的内容，不是引擎自己报告的位置。共用的部分在 `apps/web/tests/helpers`：`messy-book.ts` 造书（文件、包、样式和内容各有哪些毛病都列在这里），`messy-book-arbitrary.ts` 随机组合，`book-walk.ts` 翻书。三处用它们：
 
 - 运行时套件 `messy-kinds` 把每种毛病单独放进一本书，用三种阅读模式各读一遍，再读一遍 `known-messy-books.ts` 里曾经读不通的书；`messy-books` 随机组合毛病、模式和窗口，默认 64 本。
-- `apps/desktop/e2e/messy-books.e2e.ts` 在真实的应用里导入并读完其中一批：那里是 WebKit，书由原生端读出。
+- 其余十几种格式（PDF、MOBI、AZW3、FB2、CBZ、CBR、CBT、DOCX、ODT、RTF、Markdown、HTML、TXT）各有一张毛病表，在 `messy-format.ts` 说明的 `messy-pdf.ts`、`messy-palm.ts` 等文件里。套件 `messy-format-kinds` 把每种毛病单独试一遍，再读一遍 `known-messy-files.ts`；`messy-files` 随机组合毛病，一半的文件还会被截断、改掉或删掉一段字节，默认 96 个。字节坏了的文件可以打不开，但要马上说出来；打开了，就要能翻到头。
+- `apps/desktop/e2e/messy-books.e2e.ts` 和 `messy-formats.e2e.ts` 在真实的应用里导入并读完其中一批：那里是 WebKit，书由原生端读出。
 - `scripts/run-corpus-probe.ts --walk` 用同样的规则读一个文件夹里的真书，不进 CI。
 
 跑得更久，或重现一次失败（在 `apps/web` 里）：
@@ -196,10 +197,12 @@ bun run test:runtime typography-fuzz --cases=2000 --seed=7
 bun run test:runtime messy-books --cases=250
 bun run test:runtime messy-books --seed=7
 bun run test:runtime messy-kinds --only=known
+bun run test:runtime messy-format-kinds --only="pdf lostPage"   # 一种格式的一种毛病
+bun run test:runtime messy-files --only=mobi --cases=200         # 一种格式的随机文件
 bun scripts/run-corpus-probe.ts ~/Books --walk 600   # 每本书每种模式最多读多少秒
 ```
 
-失败时打印种子和收缩后的书：在根因处修复，再把那本书写进 `known-messy-books.ts`。遇到新的一类毛病，在 `messy-book.ts` 里加一种，它会同时进入固定和随机的测试。`reader-typography` workflow 每晚用新种子跑得更久。
+失败时打印种子和收缩后的书：在根因处修复，再把那本书写进 `known-messy-books.ts`（EPUB）或 `known-messy-files.ts`。遇到新的一类毛病，在 `messy-book.ts` 或那种格式的表里加一种，它会同时进入固定和随机的测试。`reader-typography` workflow 每晚用新种子跑得更久。
 
 ## Agent 的工具：模型怎么调都成立的规则
 

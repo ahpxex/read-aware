@@ -5,7 +5,8 @@
  * book's first page wherever it was open.
  */
 import type { View } from "@foliate/view";
-import { walkBook, type WalkOptions } from "./book-walk";
+import { walkBook } from "./book-walk";
+import type { WalkOptions } from "./walking";
 
 Object.assign(window, {
   walkOpenBook: async (options: WalkOptions) => {

@@ -10,6 +10,10 @@
  * `messy-book-arbitrary.ts` makes them at random.
  */
 import { strToU8, zipSync, type Zippable } from "fflate";
+import { markOf, paragraphText } from "./messy-text";
+import { damageEntry, withoutDirectory } from "./zip-damage";
+
+export { markOf };
 
 /** What can be wrong with a chapter's own file. Every one of these was met in a real book or is a converter's known habit. */
 export const FILE_FAULTS = {
@@ -167,6 +171,9 @@ export const PACKAGE_FAULTS = {
   backslashes: "its archive names its folders with backslashes",
   damagedStyles: "its stylesheet in the archive is damaged",
   declarationSpace: "its package document starts with white space",
+  noContainer: "nothing in it says where its package document is",
+  lostContainer: "it names a package document that is not there",
+  noDirectory: "its archive lost the list of its entries, as when a download breaks off",
 } as const;
 export type PackageFault = keyof typeof PACKAGE_FAULTS;
 
@@ -179,23 +186,6 @@ export type MessyReading = {
   width: number;
   height: number;
 };
-
-const WORDS = {
-  latin: "the river ran on past the mill and nobody on the bank spoke for a while".split(" "),
-  han: "这是一本中文书我们在阅读时使用自己喜欢的字体".split(""),
-  arabic: "هذا كتاب عربي نقرأ به الخط الذي نحب".split(" "),
-};
-
-/** Each paragraph opens and ends with a mark of its own, so a test can look for it. */
-export const markOf = (chapter: number, paragraph: number, end: "a" | "z" = "a") => `c${chapter}p${paragraph}${end}`;
-
-function paragraphText(chapter: number, paragraph: number, { script, length }: MessyChapter): string {
-  const words = WORDS[script];
-  const space = script === "han" ? "" : " ";
-  let text = "";
-  for (let at = paragraph; text.length < length; at++) text += words[at % words.length]! + space;
-  return `${markOf(chapter, paragraph)} ${text.trim()} ${markOf(chapter, paragraph, "z")}`;
-}
 
 const SVG = (width: number, height: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#456"/></svg>`;
@@ -312,8 +302,9 @@ export function messyEpub(book: MessyBook): Uint8Array {
 
   const files: Record<string, Uint8Array | string> = {};
   if (!has("noMimetype")) files.mimetype = "application/epub+zip";
-  files["META-INF/container.xml"] =
-    `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="${folder}package.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`;
+  if (!has("noContainer"))
+    files["META-INF/container.xml"] =
+      `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="${has("lostContainer") ? "gone.opf" : `${folder}package.opf`}" media-type="application/oebps-package+xml"/></rootfiles></container>`;
   if (has("brokenDisplayOptions"))
     files["META-INF/com.apple.ibooks.display-options.xml"] =
       `<display_options><platform name="*"><option name="fixed-layout">false</platform>`;
@@ -372,22 +363,8 @@ export function messyEpub(book: MessyBook): Uint8Array {
     ];
   const zip = zipSync(zippable);
   if (has("damagedStyles")) corrupt.push(`${inText}book.css`);
-  for (const path of corrupt) damage(zip, entryOf(path));
-  return zip;
-}
-
-/** Overwrite part of a stored entry, so that it no longer adds up to its checksum. */
-function damage(zip: Uint8Array, path: string): void {
-  const name = strToU8(path);
-  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
-  for (let at = 0; at + 30 + name.length < zip.length; at++) {
-    if (view.getUint32(at, true) !== 0x04034b50 || view.getUint16(at + 26, true) !== name.length) continue;
-    if (!name.every((byte, index) => zip[at + 30 + index] === byte)) continue;
-    const data = at + 30 + name.length + view.getUint16(at + 28, true);
-    zip.fill(0xff, data + 40, data + 80);
-    return;
-  }
-  throw new Error(`No entry ${path} to damage`);
+  for (const path of corrupt) damageEntry(zip, entryOf(path));
+  return has("noDirectory") ? withoutDirectory(zip) : zip;
 }
 
 /** A chapter with nothing wrong, several pages long. */

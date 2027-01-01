@@ -44,7 +44,7 @@ jobs:
   messy-books:
     name: random messy books (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # No bun-version: setup-bun reads packageManager from package.json.
@@ -56,3 +56,10 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           RUNTIME_REGRESSION_TIMEOUT_MS: "1800000"
         run: bun run test:runtime messy-books --cases=5000
+      - name: Files of every other format, with a few faults each and bytes damaged
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          RUNTIME_REGRESSION_TIMEOUT_MS: "1800000"
+        run: bun run test:runtime messy-files --cases=5000

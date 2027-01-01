@@ -6112,7 +6112,9 @@ Groupings (`shelfFacets`), Daily Goal (`sections`, `readerStatus`), Dictionary
 card beside the words that goes with the selection; answers of several plugins stand in
 the same card. The app has no switch for it: the plugin declares a toggle among its own
 `settings`, off by default, and answers null while it is off (Dictionary: "Show right
-away when I select"). Every selection asks, so `glance` keeps nothing and changes
+away when I select"). Because it hears of every selection, `glance` needs `reading:read`,
+as reading the session's selection does; without it the registration is refused. Every
+selection asks, so `glance` keeps nothing and changes
 nothing; null shows no card. `input.language`
 is the tag the book declares for the words. A view whose answer came too late to be
 shown is told `onClose({ reason: "replaced" })`.

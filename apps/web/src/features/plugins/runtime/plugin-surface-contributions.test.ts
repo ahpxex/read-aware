@@ -115,7 +115,7 @@ test("a section hears nothing of a book that is not the plugin's, and is not on 
 });
 
 test("an action that speaks of selected words by itself hears none of a book that is not the plugin's", async () => {
-  const { context, close } = fixture([], one);
+  const { context, close } = fixture(["reading:read"], one);
   try {
     const heard: string[] = [];
     context.contributions.selectionActions.register({
@@ -135,6 +135,21 @@ test("an action that speaks of selected words by itself hears none of a book tha
     expect(await action!.glance!(words("mine"))).toMatchObject({ markdown: "of mine" });
     expect(await action!.glance!(words("other"))).toBeNull();
     expect(heard).toEqual(["of mine"]);
+  } finally {
+    close();
+  }
+});
+
+test("only a plugin that may read along hears what is selected before it is chosen", () => {
+  const { context, close } = fixture([], one);
+  try {
+    const action = { id: "say", title: "Say", run: () => {} };
+    expect(() => context.contributions.selectionActions.register({ ...action, glance: () => null })).toThrow(
+      "requires reading:read",
+    );
+    expect(getDefaultStore().get(selectionActionsAtom)).toEqual([]);
+    context.contributions.selectionActions.register(action);
+    expect(getDefaultStore().get(selectionActionsAtom)).toHaveLength(1);
   } finally {
     close();
   }

@@ -1433,6 +1433,7 @@ export type PluginSelectionAction = {
    * chose it, in a small card beside the words that goes with the selection. Answers of several
    * plugins stand in the same card.
    *
+   * Requires `reading:read`, as it hears of every selection; without it registration is refused.
    * Whether to answer is the plugin's own setting, off until the reader turns it on: give the
    * manifest a toggle, and return null while it is off. Every selection asks, so keep nothing and
    * change nothing here: that is for `run`. Null also where there is nothing to say (words the

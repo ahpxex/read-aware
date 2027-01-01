@@ -1,4 +1,4 @@
-import { canUseContribution, type ContributionId, type ReadingIntentScope } from "@read-aware/core";
+import { AppError, canUseContribution, type ContributionId, type ReadingIntentScope } from "@read-aware/core";
 import type { DomainActor } from "@/platform/domain-actor";
 import { registerSyncTransport } from "@/platform/sync/transport-registry";
 import { pluginObjectAccessDenied, runFenced } from "@/domain/plugin-object-access";
@@ -190,16 +190,22 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
       },
     })),
     uriHandlers: stateful(normalizeUriHandler, pluginUriRegistry.register),
-    selectionActions: stateful(normalizeSelectionAction, registerSelectionActionContribution, ({ run, glance }) => ({
-      run: forItsBooks(run, (input) => [input.book.id, input.range?.bookId]),
-      // Nobody chose it on these words: of a book the plugin was not given it is not told, and says nothing.
-      ...(glance && {
-        glance: (input) => {
-          const bookIds = [input.book.id, ...(input.range ? [input.range.bookId] : [])];
-          return itsBooks(bookIds).length === bookIds.length ? glance(input) : null;
-        },
-      }),
-    })),
+    selectionActions: stateful(normalizeSelectionAction, registerSelectionActionContribution, ({ run, glance }) => {
+      // `run` is told of words the reader chose it on; `glance` of everything they select, as a plugin that
+      // may read along is (`reading.queries.session`). It takes the same consent.
+      if (glance && !permissions.has("reading:read"))
+        throw new AppError("plugin/permission-denied", "Selection action glance() requires reading:read");
+      return {
+        run: forItsBooks(run, (input) => [input.book.id, input.range?.bookId]),
+        // Nobody chose it on these words: of a book the plugin was not given it is not told, and says nothing.
+        ...(glance && {
+          glance: (input) => {
+            const bookIds = [input.book.id, ...(input.range ? [input.range.bookId] : [])];
+            return itsBooks(bookIds).length === bookIds.length ? glance(input) : null;
+          },
+        }),
+      };
+    }),
     headerActions: stateful(normalizeHeaderAction, registerHeaderActionContribution, ({ view }) => ({
       view: forItsBooks(view, (input) => [input.book?.id]),
     })),

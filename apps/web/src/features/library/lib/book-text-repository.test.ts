@@ -459,6 +459,31 @@ test("concurrent readers share extraction, and cold PDF queries see completed ca
   expect(await bad.repo.snapshot("book")).toMatchObject({ status: "partial", text: "unknown" });
 });
 
+test("waiting for a text ends at its limit or with its caller, and the extraction goes on", async () => {
+  const resume = deferred<string>();
+  const h = harness(makeBook([() => resume.promise]));
+  h.source({ format: "pdf", contentVersion: "sha256:a" });
+  expect(await h.repo.awaitText("book", 5)).toMatchObject({ status: "preparing", text: "unknown", chapterCount: 0 });
+  const stopped = new AbortController();
+  const waiting = h.repo.awaitText("book", 60_000, { signal: stopped.signal });
+  stopped.abort(new Error("reader stopped the reply"));
+  await expect(waiting).rejects.toThrow("reader stopped the reply");
+  const next = h.repo.awaitText("book", 60_000);
+  resume.resolve(prose);
+  expect(await next).toMatchObject({ status: "ready", text: "available", chapterCount: 1 });
+  expect(await h.repo.awaitText("book", 0)).toMatchObject({ status: "ready" });
+  expect(h.parses()).toBe(1);
+  expect(h.signals[0]!.aborted).toBe(false);
+
+  const broken = deferred<string>();
+  const bad = harness(makeBook([() => broken.promise.then(() => Promise.reject(Error("parse read")))]));
+  bad.source({ format: "pdf", contentVersion: "sha256:a" });
+  expect(await bad.repo.awaitText("book", 5)).toMatchObject({ status: "preparing" });
+  const failing = bad.repo.awaitText("book", 60_000);
+  broken.resolve("");
+  await expect(failing).rejects.toMatchObject({ code: "library/text-extraction-failed" });
+});
+
 test("a retry verifying a durable finalized record clears a previous in-process failure", async () => {
   const complete = harness();
   await complete.repo.ensure("book");

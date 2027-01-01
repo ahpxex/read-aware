@@ -122,6 +122,13 @@ export const getDigestChapterSource = (
   origin?: DomainActor,
 ) => repository.chapter(bookId, index, version, signal, origin);
 
+/** See `BookTextRepository.awaitText`. */
+export const awaitBookText = (
+  bookId: string,
+  waitMs: number,
+  signal?: AbortSignal,
+  origin?: DomainActor,
+): Promise<BookTextSnapshot> => repository.awaitText(bookId, waitMs, { signal, origin });
 /** The current source's chapters, extracting the text first when needed (a PDF is not waited for). */
 export async function getBookTextChapters(bookId: string, origin?: DomainActor): Promise<readonly ChapterMeta[]> {
   return (await repository.ensure(bookId, false, origin))?.chapters ?? [];

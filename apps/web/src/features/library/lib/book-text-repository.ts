@@ -426,6 +426,44 @@ export class BookTextRepository {
     return result.state;
   }
 
+  /**
+   * Ask for the book's text and wait for it up to `waitMs`. An extraction
+   * still running then goes on, and the answer says so ("preparing"): only the
+   * wait ends, as it does when `signal` aborts. A failure within the wait is
+   * thrown.
+   */
+  async awaitText(
+    bookId: string,
+    waitMs: number,
+    options: { signal?: AbortSignal; origin?: DomainActor } = {},
+  ): Promise<BookTextSnapshot> {
+    const { signal, origin } = options;
+    signal?.throwIfAborted();
+    const text = this.request(bookId, true, { origin });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let abort: (() => void) | undefined;
+    try {
+      const ready = await Promise.race([
+        text,
+        new Promise<null>((resolve, reject) => {
+          timer = setTimeout(() => resolve(null), waitMs);
+          abort = () => reject(signal!.reason);
+          signal?.addEventListener("abort", abort, { once: true });
+        }),
+      ]);
+      if (ready) return ready.state;
+    } finally {
+      clearTimeout(timer);
+      if (abort) signal?.removeEventListener("abort", abort);
+      // The job records and logs a failure that comes after the wait; the next request meets it.
+      void text.catch(() => {});
+    }
+    const { errorCode: _settledBefore, ...state } = await this.snapshot(bookId);
+    signal?.throwIfAborted();
+    // The source may still be on its way from another device, before any extraction has started.
+    return state.status === "ready" ? state : { ...state, status: "preparing" };
+  }
+
   private preparationSourceConditions(source: TextSource, rebuild: boolean, busy: boolean): OperationCondition[] {
     if (rebuild && busy)
       return [{ kind: "capacity", state: "unavailable", reason: "text-rebuild-busy", errorCode: "library/text-busy" }];
